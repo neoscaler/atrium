@@ -1,6 +1,8 @@
 { pkgs, lib, ... }:
 
 let
+  # Neueres devenv interpoliert $DEVENV_ROOT in env nicht mehr; Root selbst aufloesen.
+  root = let envRoot = builtins.getEnv "DEVENV_ROOT"; in if envRoot != "" then envRoot else toString ./.;
   # aapt2-Version, die AGP 8.13.2 erwartet; als Nix-Derivation gepatcht (NixOS kann
   # das generische Linux-Binary sonst nicht ausfuehren).
   aapt2Version = "8.13.2-14304508";
@@ -20,7 +22,7 @@ in
 {
   languages.java = {
     enable = true;
-    package = pkgs.jdk21;
+    jdk.package = pkgs.jdk21;
   };
 
   packages = [
@@ -31,11 +33,8 @@ in
   ];
 
   env = {
-    ANDROID_HOME = "$DEVENV_ROOT/.sdk";
-    ANDROID_SDK_ROOT = "$DEVENV_ROOT/.sdk";
-    # AGP liest aapt2FromMavenOverride als Projekt-Property; per env override setzen
-    # (ueberschreibt das von AGP heruntergeladene Binary, das auf NixOS nicht startet).
-    ORG_GRADLE_PROJECT_android.aapt2FromMavenOverride = "${aapt2}/bin/aapt2";
+    ANDROID_HOME = "${root}/.sdk";
+    ANDROID_SDK_ROOT = "${root}/.sdk";
   };
 
   enterShell = ''
@@ -43,5 +42,14 @@ in
     echo "JDK:        $(java -version 2>&1 | head -1)"
     echo "Android SDK: $ANDROID_HOME"
     bash scripts/setup-android-sdk.sh
+    # aapt2-Override (NixOS): gepunktete env vars ueberleben direnv nicht und
+    # local.properties landet nicht als AGP-Projekt-Property; daher user-level
+    # ~/.gradle/gradle.properties (maschinenlokal, nicht im Repo). Ueberschreibt das
+    # von AGP heruntergeladene Binary, das auf NixOS nicht startet.
+    mkdir -p "$HOME/.gradle"
+    touch "$HOME/.gradle/gradle.properties"
+    grep -v '^android.aapt2FromMavenOverride=' "$HOME/.gradle/gradle.properties" > "$HOME/.gradle/gradle.properties.tmp" || true
+    echo "android.aapt2FromMavenOverride=${aapt2}/bin/aapt2" >> "$HOME/.gradle/gradle.properties.tmp"
+    mv "$HOME/.gradle/gradle.properties.tmp" "$HOME/.gradle/gradle.properties"
   '';
 }
