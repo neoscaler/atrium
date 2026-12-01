@@ -76,6 +76,9 @@ scripts/dev.sh                # build + tests + adb install + App starten
 - Nie `--no-daemon` in der Dev-Loop (Daemon warm: ~2 s, kalt ~36 s).
 - `ORG_GRADLE_PROJECT_android.aapt2FromMavenOverride` setzt devenv automatisch (NixOS-aapt2-Patch); auf normalem Linux nicht nötig.
 - CI: `.github/workflows/ci.yml` (JDK 21, SDK 36, `assembleDebug + testDebugUnitTest`, APK-Artefakt).
+- Release: `.github/workflows/release.yml` bei Tag `v*` oder Release published — `assembleRelease`
+  (debug-signiert, Version aus Tag via `-PversionName/-PversionCode`), APK als Artefakt + am Release angehängt
+  (`atrium-<version>.apk`).
 
 ## Phasen-Status
 

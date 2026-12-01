@@ -12,12 +12,15 @@ android {
         applicationId = "app.atrium"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "0.1.0"
+        // Version aus CI-Properties (Tag), lokal Fallback
+        versionCode = (findProperty("versionCode") as String?)?.toIntOrNull() ?: 1
+        versionName = (findProperty("versionName") as String?) ?: "0.1.0"
     }
     buildTypes {
         release {
             isMinifyEnabled = false
+            // Kein Keystore-Secret im Repo: Release mit Debug-Key signieren (nur eigene Geräte)
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
 }

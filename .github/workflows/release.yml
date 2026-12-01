@@ -1,0 +1,66 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    # Gepinnt: ubuntu-latest wechselt das Basis-OS (26.04); SDK liegt im Image bei $ANDROID_HOME
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      # Kein Drittanbieter-Action nötig: Runner-Image bringt SDK + cmdline-tools mit
+      - name: Android SDK sicherstellen (android-36, build-tools 36)
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - name: Version aus Tag
+        id: version
+        run: echo "name=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+
+      # Release-APK (debug-signiert, siehe app/build.gradle.kts) + Unit-Tests
+      - name: Build and test
+        run: ./gradlew :app:assembleRelease testDebugUnitTest --no-daemon
+          -PversionName=${{ steps.version.outputs.name }}
+          -PversionCode=${{ github.run_number }}
+
+      - name: APK umbenennen
+        run: cp app/build/outputs/apk/release/app-release.apk "atrium-${{ steps.version.outputs.name }}.apk"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: atrium-${{ steps.version.outputs.name }}.apk
+          path: atrium-${{ steps.version.outputs.name }}.apk
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: Atrium ${{ steps.version.outputs.name }}
+          files: atrium-${{ steps.version.outputs.name }}.apk
+          replace_assets: true
