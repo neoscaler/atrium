@@ -14,24 +14,23 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.NavigateBefore
-import androidx.compose.material.icons.filled.NavigateNext
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -47,6 +46,7 @@ import app.atrium.core.model.MediaKind
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import com.composables.icons.lucide.R as LucideR
 import javax.inject.Inject
 import kotlinx.coroutines.delay
 
@@ -88,16 +88,24 @@ fun PlayerScreen(
         if (state.loading && current == null) {
             Text(
                 text = "Lade Medien …",
-                color = Color.White,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.align(Alignment.Center),
             )
         }
         state.error?.let { error ->
-            Text(
-                text = error,
-                color = MaterialTheme.colorScheme.error,
+            Column(
                 modifier = Modifier.align(Alignment.Center),
-            )
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(
+                    text = error,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.error,
+                )
+                TextButton(onClick = { viewModel.reload() }) { Text("Erneut versuchen") }
+            }
         }
 
         if (current != null) {
@@ -129,6 +137,38 @@ fun PlayerScreen(
             }
         }
 
+        // Dezente Scrims hinter Overlays/Steuerung, damit Text auf hellen Fotos lesbar bleibt
+        val showTopScrim = state.settings.showClock ||
+            (state.settings.showWeather && state.weather != null) ||
+            (state.settings.showMemoryBadge && current != null)
+        val showBottomScrim = (state.settings.showExif && current != null) || state.showControls
+        if (showTopScrim) {
+            Box(
+                Modifier
+                    .align(Alignment.TopStart)
+                    .fillMaxWidth()
+                    .height(220.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color.Black.copy(alpha = 0.5f), Color.Transparent),
+                        ),
+                    ),
+            )
+        }
+        if (showBottomScrim) {
+            Box(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(200.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color.Transparent, Color.Black.copy(alpha = 0.55f)),
+                        ),
+                    ),
+            )
+        }
+
         // Overlays
         if (state.settings.showClock) {
             ClockOverlay(modifier = Modifier.align(Alignment.TopStart))
@@ -149,27 +189,36 @@ fun PlayerScreen(
             ExifOverlay(asset = current, modifier = Modifier.align(Alignment.BottomStart))
         }
 
-        // Steuerleiste (Auto-Hide)
+        // Steuerleiste (Auto-Hide) als transluzente Pill
         if (state.showControls) {
-            Row(
+            Surface(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
                     .padding(24.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically,
+                shape = MaterialTheme.shapes.extraLarge,
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
+                contentColor = MaterialTheme.colorScheme.onSurface,
             ) {
-                IconButton(onClick = { viewModel.onInput(DisplayInput.Previous) }) {
-                    Icon(Icons.Default.NavigateBefore, contentDescription = "Zurück", tint = Color.White, modifier = Modifier.size(32.dp))
-                }
-                FloatingActionButton(onClick = { viewModel.togglePause() }) {
-                    Icon(if (state.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, contentDescription = "Pause/Play")
-                }
-                IconButton(onClick = { viewModel.onInput(DisplayInput.Next) }) {
-                    Icon(Icons.Default.NavigateNext, contentDescription = "Weiter", tint = Color.White, modifier = Modifier.size(32.dp))
-                }
-                IconButton(onClick = onOpenSettings) {
-                    Icon(Icons.Default.Settings, contentDescription = "Einstellungen", tint = Color.White, modifier = Modifier.size(32.dp))
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IconButton(onClick = { viewModel.onInput(DisplayInput.Previous) }) {
+                        Icon(painterResource(LucideR.drawable.lucide_ic_chevron_left), contentDescription = "Zurück", modifier = Modifier.size(24.dp))
+                    }
+                    FloatingActionButton(onClick = { viewModel.togglePause() }) {
+                        Icon(
+                            painterResource(if (state.isPlaying) LucideR.drawable.lucide_ic_pause else LucideR.drawable.lucide_ic_play),
+                            contentDescription = "Pause/Play",
+                        )
+                    }
+                    IconButton(onClick = { viewModel.onInput(DisplayInput.Next) }) {
+                        Icon(painterResource(LucideR.drawable.lucide_ic_chevron_right), contentDescription = "Weiter", modifier = Modifier.size(24.dp))
+                    }
+                    IconButton(onClick = onOpenSettings) {
+                        Icon(painterResource(LucideR.drawable.lucide_ic_settings), contentDescription = "Einstellungen", modifier = Modifier.size(24.dp))
+                    }
                 }
             }
         }

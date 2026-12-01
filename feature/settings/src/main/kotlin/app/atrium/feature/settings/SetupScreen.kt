@@ -9,8 +9,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -34,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.atrium.core.model.DiscoveredServer
+import com.composables.icons.lucide.R as LucideR
 
 @Composable
 fun SetupScreen(
@@ -119,7 +119,7 @@ fun SetupScreen(
             }
 
             TextButton(onClick = { showQrScanner = true }, modifier = Modifier.fillMaxWidth()) {
-                Icon(Icons.Default.QrCodeScanner, contentDescription = null)
+                Icon(painterResource(LucideR.drawable.lucide_ic_qr_code), contentDescription = null)
                 Text("QR-Code scannen")
             }
 

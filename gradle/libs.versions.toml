@@ -11,6 +11,7 @@ media3 = "1.10.1"
 camerax = "1.4.1"
 mlkitBarcode = "17.3.0"
 zxing = "3.5.3"
+lucideIcons = "2.2.1"
 datastore = "1.1.1"
 securityCrypto = "1.1.0-alpha07"
 coroutines = "1.9.0"
@@ -41,7 +42,7 @@ compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
 compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
 compose-foundation = { module = "androidx.compose.foundation:foundation" }
 compose-material3 = { module = "androidx.compose.material3:material3" }
-compose-material-icons-extended = { module = "androidx.compose.material:material-icons-extended" }
+compose-icons-lucide = { module = "com.composables:icons-lucide-android", version.ref = "lucideIcons" }
 compose-window-size = { module = "androidx.compose.material3:material3-window-size-class" }
 hilt-android = { module = "com.google.dagger:hilt-android", version.ref = "hilt" }
 hilt-compiler = { module = "com.google.dagger:hilt-compiler", version.ref = "hilt" }

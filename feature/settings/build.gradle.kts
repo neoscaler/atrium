@@ -20,7 +20,7 @@ dependencies {
     api(libs.compose.ui)
     api(libs.compose.foundation)
     api(libs.compose.material3)
-    api(libs.compose.material.icons.extended)
+    api(libs.compose.icons.lucide)
     api(libs.compose.window.size)
     implementation(libs.compose.ui.tooling.preview)
     implementation(libs.androidx.lifecycle.viewmodel.compose)

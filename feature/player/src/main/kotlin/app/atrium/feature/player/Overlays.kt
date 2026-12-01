@@ -4,12 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.filled.AcUnit
-import androidx.compose.material.icons.filled.Cloud
-import androidx.compose.material.icons.filled.Thunderstorm
-import androidx.compose.material.icons.filled.Umbrella
-import androidx.compose.material.icons.filled.WbCloudy
-import androidx.compose.material.icons.filled.WbSunny
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -23,10 +19,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.size
 import app.atrium.core.model.MediaAsset
+import com.composables.icons.lucide.R as LucideR
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 import kotlinx.coroutines.delay
 
 @Composable
@@ -47,7 +45,7 @@ fun ClockOverlay(
             color = MaterialTheme.colorScheme.onSurface,
         )
         Text(
-            text = now.format(DateTimeFormatter.ofPattern("EEEE, d. MMMM yyyy", java.util.Locale.GERMANY)),
+            text = now.format(DateTimeFormatter.ofPattern("EEEE, d. MMMM yyyy", Locale.GERMANY)),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -92,8 +90,11 @@ fun ExifOverlay(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         asset.takenAt?.take(10)?.let { date ->
+            val pretty = runCatching {
+                LocalDate.parse(date).format(DateTimeFormatter.ofPattern("d. MMM yyyy", Locale.GERMANY))
+            }.getOrDefault(date)
             Text(
-                text = "· $date",
+                text = "· $pretty",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
             )
@@ -109,14 +110,14 @@ fun WeatherOverlay(
     val kind = app.atrium.core.model.wmoToKind(weather.weatherCode)
     Row(
         modifier = modifier.padding(24.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            imageVector = kind.icon(),
+            painter = painterResource(kind.iconRes()),
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.size(36.dp),
+            modifier = Modifier.size(28.dp),
         )
         Text(
             text = "${weather.temperatureC.toInt()}°C",
@@ -126,18 +127,15 @@ fun WeatherOverlay(
     }
 }
 
-private fun app.atrium.core.model.WeatherKind.icon(): androidx.compose.ui.graphics.vector.ImageVector {
-    val icons = androidx.compose.material.icons.Icons.Filled
-    return when (this) {
-        app.atrium.core.model.WeatherKind.CLEAR -> icons.WbSunny
-        app.atrium.core.model.WeatherKind.MAINLY_CLEAR -> icons.WbSunny
-        app.atrium.core.model.WeatherKind.PARTLY_CLOUDY -> icons.WbCloudy
-        app.atrium.core.model.WeatherKind.OVERCAST -> icons.Cloud
-        app.atrium.core.model.WeatherKind.FOG -> icons.WbCloudy
-        app.atrium.core.model.WeatherKind.DRIZZLE -> icons.Umbrella
-        app.atrium.core.model.WeatherKind.RAIN -> icons.Umbrella
-        app.atrium.core.model.WeatherKind.SNOW -> icons.AcUnit
-        app.atrium.core.model.WeatherKind.SHOWERS -> icons.Umbrella
-        app.atrium.core.model.WeatherKind.THUNDERSTORM -> icons.Thunderstorm
-    }
+private fun app.atrium.core.model.WeatherKind.iconRes(): Int = when (this) {
+    app.atrium.core.model.WeatherKind.CLEAR -> LucideR.drawable.lucide_ic_sun
+    app.atrium.core.model.WeatherKind.MAINLY_CLEAR -> LucideR.drawable.lucide_ic_cloud_sun
+    app.atrium.core.model.WeatherKind.PARTLY_CLOUDY -> LucideR.drawable.lucide_ic_cloud_sun
+    app.atrium.core.model.WeatherKind.OVERCAST -> LucideR.drawable.lucide_ic_cloud
+    app.atrium.core.model.WeatherKind.FOG -> LucideR.drawable.lucide_ic_cloud_fog
+    app.atrium.core.model.WeatherKind.DRIZZLE -> LucideR.drawable.lucide_ic_cloud_drizzle
+    app.atrium.core.model.WeatherKind.RAIN -> LucideR.drawable.lucide_ic_cloud_rain
+    app.atrium.core.model.WeatherKind.SNOW -> LucideR.drawable.lucide_ic_cloud_snow
+    app.atrium.core.model.WeatherKind.SHOWERS -> LucideR.drawable.lucide_ic_cloud_rain_wind
+    app.atrium.core.model.WeatherKind.THUNDERSTORM -> LucideR.drawable.lucide_ic_cloud_lightning
 }

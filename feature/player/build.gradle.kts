@@ -21,7 +21,7 @@ dependencies {
     api(libs.compose.ui)
     api(libs.compose.foundation)
     api(libs.compose.material3)
-    api(libs.compose.material.icons.extended)
+    api(libs.compose.icons.lucide)
     api(libs.coil.compose)
     api(libs.media3.exoplayer)
     implementation(libs.compose.ui.tooling.preview)
