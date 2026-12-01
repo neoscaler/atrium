@@ -11,7 +11,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-// Nacht-Schema für das 10-Fuß-Display: nahe Schwarz, neutrale Akzente statt Default-M3-Lila.
+// Night scheme for the 10-foot display: near black, neutral accents instead of default M3 purple.
 private val NightDarkScheme = darkColorScheme(
     primary = Color(0xFFE8E8EA),
     onPrimary = Color(0xFF141416),

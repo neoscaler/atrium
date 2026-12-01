@@ -51,11 +51,11 @@ fun SetupScreen(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("Atrium einrichten", style = MaterialTheme.typography.headlineMedium)
+            Text("Set up atrium", style = MaterialTheme.typography.headlineMedium)
             Text(
-                text = "Server-URL und API-Key findest du in Immich unter " +
-                    "Account-Einstellungen → API-Schlüssel. Der Key wird nur lokal " +
-                    "verschlüsselt gespeichert.",
+                text = "Find the server URL and API key in Immich under " +
+                    "Account settings → API keys. The key is stored only locally, " +
+                    "encrypted.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -64,7 +64,7 @@ fun SetupScreen(
                 value = state.serverUrl,
                 onValueChange = viewModel::onServerUrlChange,
                 label = { Text("Server-URL") },
-                placeholder = { Text("https://immich.example.de") },
+                placeholder = { Text("https://immich.example.com") },
                 singleLine = true,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -90,12 +90,12 @@ fun SetupScreen(
                 if (state.scanning) {
                     CircularProgressIndicator(strokeWidth = 2.dp)
                 } else {
-                    Text("Immich im Netzwerk suchen")
+                    Text("Search for Immich on the network")
                 }
             }
 
             if (state.discovered.isNotEmpty()) {
-                Text("Gefundene Server:", style = MaterialTheme.typography.titleSmall)
+                Text("Discovered servers:", style = MaterialTheme.typography.titleSmall)
                 LazyColumn(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -114,13 +114,13 @@ fun SetupScreen(
                 if (state.validating) {
                     CircularProgressIndicator(strokeWidth = 2.dp)
                 } else {
-                    Text("Verbinden & speichern")
+                    Text("Connect & save")
                 }
             }
 
             TextButton(onClick = { showQrScanner = true }, modifier = Modifier.fillMaxWidth()) {
                 Icon(painterResource(LucideR.drawable.lucide_ic_qr_code), contentDescription = null)
-                Text("QR-Code scannen")
+                Text("Scan QR code")
             }
 
             state.message?.let { message ->
@@ -140,7 +140,7 @@ fun SetupScreen(
     if (showQrScanner) {
         AlertDialog(
             onDismissRequest = { showQrScanner = false },
-            title = { Text("QR-Code scannen") },
+            title = { Text("Scan QR code") },
             text = {
                 QrScanner(
                     onResult = { raw ->

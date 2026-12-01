@@ -78,8 +78,8 @@ class ImmichRepositoryImpl @Inject constructor(
 
     private fun <T, R : OperationResponse<T>> R.unwrap(): T = when (this) {
         is OperationResponseSuccess<*> -> @Suppress("UNCHECKED_CAST") (this as OperationResponseSuccess<T>).body
-        is OperationResponseUnknownFailure -> error("Immich-Fehler: HTTP $statusCode")
-        is OperationResponseFailure<*> -> error("Immich-Fehler: $body")
-        else -> error("Immich-Fehler: unbekannte Antwort")
+        is OperationResponseUnknownFailure -> error("Immich error: HTTP $statusCode")
+        is OperationResponseFailure<*> -> error("Immich error: $body")
+        else -> error("Immich error: unknown response")
     }
 }

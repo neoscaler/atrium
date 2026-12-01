@@ -9,8 +9,8 @@ import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 
 /**
- * Kombinierter Owner für Compose in einem Service ohne Activity:
- * Lifecycle + ViewModelStore + SavedStateRegistry, an die ComposeView gehängt.
+ * Combined owner for Compose in a service without an activity:
+ * Lifecycle + ViewModelStore + SavedStateRegistry, attached to the ComposeView.
  */
 class DreamOwner : LifecycleOwner, ViewModelStoreOwner, SavedStateRegistryOwner {
 

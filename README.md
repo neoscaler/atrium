@@ -1,78 +1,78 @@
-# Atrium — Native Immich Display
+# atrium — Native Immich Display
 
-Native Android-App (Kotlin + Jetpack Compose), die ein Android-Tablet — z. B. ein
-Google Pixel Tablet im Dock — in ein Smart-Home-Display und einen nativen
-Bildschirmschoner (Android `DreamsService`) verwandelt. Direkte Kommunikation mit
-einem Immich-Server per API-Key, ohne WebView, Middleware oder Docker-Container.
+Native Android app (Kotlin + Jetpack Compose) that turns an Android tablet — e.g. a
+Google Pixel Tablet in its dock — into a smart-home display and a native
+screensaver (Android `DreamsService`). Talks directly to an Immich server via
+API key, no WebView, no middleware, no Docker container.
 
-## Tech-Stack
+## Tech stack
 
-- Kotlin 2.x, Coroutines/Flow, Jetpack Compose (Material 3, Edge-to-Edge)
+- Kotlin 2.x, Coroutines/Flow, Jetpack Compose (Material 3, edge-to-edge)
 - Clean Architecture + UDF; Hilt (DI)
-- Ktor 3 (HTTP), kotlinx.serialization; Immich-API-Client per Codegen aus dem
-  offiziellen OpenAPI-Spec (siehe `codegen/`), gepinnt auf Immich v3.x
-- Coil 3 (Bilder), Media3 ExoPlayer (Video), DataStore + EncryptedSharedPreferences
-- Setup: LAN-Autoerkennung (Port 2283, `GET /api/server/version`), manuelle
-  Eingabe mit Autofill, QR-Scan (`atrium://setup?server=…&key=…` oder JSON-QR)
+- Ktor 3 (HTTP), kotlinx.serialization; Immich API client generated from the
+  official OpenAPI spec (see `codegen/`), pinned to Immich v3.x
+- Coil 3 (images), Media3 ExoPlayer (video), DataStore + EncryptedSharedPreferences
+- Setup: LAN auto-discovery (port 2283, `GET /api/server/version`), manual
+  input with autofill, QR scan (`atrium://setup?server=…&key=…` or JSON QR)
 
-## Voraussetzungen
+## Prerequisites
 
-- **Empfohlen: devenv + direnv** (reproduzierbares NixOS-Setup):
+- **Recommended: devenv + direnv** (reproducible NixOS setup):
   ```sh
-  nix shell nixpkgs#devenv -c devenv shell   # oder: direnv allow
+  nix shell nixpkgs#devenv -c devenv shell   # or: direnv allow
   ```
-  `devenv.nix` stellt JDK 21, Gradle 8, das Android SDK (`.sdk/`, per
-  `scripts/setup-android-sdk.sh` idempotent) und ein gepatchtes `aapt2`
-  (Nix-Derivation, via `ORG_GRADLE_PROJECT_android.aapt2FromMavenOverride`)
-  bereit. `.envrc` aktiviert direnv.
-- Ohne devenv: JDK 21 + Android SDK 36 manuell, `sdk.dir` in `local.properties`.
-- Immich-Server v3.x mit API-Key (Scopes: `asset.read`, `asset.view`,
+  `devenv.nix` provides JDK 21, Gradle 8, the Android SDK (`.sdk/`, via
+  `scripts/setup-android-sdk.sh`, idempotent) and a patched `aapt2`
+  (Nix derivation, via `ORG_GRADLE_PROJECT_android.aapt2FromMavenOverride`).
+  `.envrc` enables direnv.
+- Without devenv: JDK 21 + Android SDK 36 manually, `sdk.dir` in `local.properties`.
+- Immich server v3.x with an API key (scopes: `asset.read`, `asset.view`,
   `asset.download`, `album.read`, `person.read`, `memory.read`)
 
-## Build & Entwicklung
+## Build & development
 
 ```sh
-./gradlew :app:assembleDebug     # APK bauen
-./gradlew testDebugUnitTest      # oder: scripts/test.sh
-scripts/dev.sh                   # build + tests + adb install + App starten
+./gradlew :app:assembleDebug     # build APK
+./gradlew testDebugUnitTest      # or: scripts/test.sh
+scripts/dev.sh                   # build + tests + adb install + launch app
 ```
 
-Beschleunigung (gemessen auf diesem Repo, mit Daemon):
+Speed (measured on this repo, with daemon):
 
-- Daemon + Configuration Cache + Build Cache: **~2 s** für `assembleDebug + testDebugUnitTest` ohne Änderungen (kalter Daemon ~36 s)
-- `scripts/compile.sh` — nur `:app:compileDebugKotlin`, **~4 s**
-- `scripts/watch.sh` — `--continuous`: baut bei jeder Dateiänderung automatisch neu
-- `configureondemand`, `nonTransitiveRClass`, KSP incrementell, Compose Strong Skipping, Test-`maxParallelForks`
-- Faustregel: nie `--no-daemon` in der Entwicklung verwenden
+- Daemon + Configuration Cache + Build Cache: **~2 s** for `assembleDebug + testDebugUnitTest` with no changes (cold daemon ~36 s)
+- `scripts/compile.sh` — only `:app:compileDebugKotlin`, **~4 s**
+- `scripts/watch.sh` — `--continuous`: rebuilds automatically on every file change
+- `configureondemand`, `nonTransitiveRClass`, incremental KSP, Compose Strong Skipping, test `maxParallelForks`
+- Rule of thumb: never use `--no-daemon` in the dev loop
 
-CI baut identisch (`.github/workflows/ci.yml`).
+CI builds identically (`.github/workflows/ci.yml`).
 
-## Modulstruktur
+## Module structure
 
 ```
-app/                  Application, MainActivity, Deep-Link-Handling
+app/                  Application, MainActivity, deep-link handling
 core/common           Dispatchers, Logger, DeepLinkBus
 core/model            ServerConfig, AppSettings, DiscoveredServer, …
-core/network          Ktor/OkHttp-Basis, LAN-Discovery, Server-Probe
-core/datastore        EncryptedSharedPreferences (Key), DataStore (Settings)
-core/designsystem     M3-Theme
-core/ui               wiederverwendbare Compose-Komponenten
-core/input            DisplayInput-Abstraktion (Touch jetzt, D-Pad/TV später)
-domain                Repository-Interfaces
-data/immich           generierter API-Client (src/generated) + Repository
-data/weather          Open-Meteo-Client
-data/settings         Repository-Implementierungen
-feature/settings      Setup-Screen (LAN-Scan, Felder, QR, Validierung)
-feature/player        Player-UDF, Layouts, Overlays (Phase 3+4)
-feature/dream         DreamsService-Host (Phase 5)
-codegen/              eigener Gradle-9-Build: Immich-Spec → Kotlin/Ktor-Client
+core/network          Ktor/OkHttp base, LAN discovery, server probe
+core/datastore        EncryptedSharedPreferences (key), DataStore (settings)
+core/designsystem     M3 theme
+core/ui               reusable Compose components
+core/input            DisplayInput abstraction (touch now, D-Pad/TV later)
+domain                Repository interfaces
+data/immich           generated API client (src/generated) + repository
+data/weather          Open-Meteo client
+data/settings         Repository implementations
+feature/settings      Setup screen (LAN scan, fields, QR, validation)
+feature/player        Player UDF, layouts, overlays (phase 3+4)
+feature/dream         DreamsService host (phase 5)
+codegen/              own Gradle 9 build: Immich spec → Kotlin/Ktor client
 ```
 
-Abhängigkeitsregel: `feature/*` hängt nur von `domain` + `core/*` ab.
-`core:input` + Size-Classes halten den Player TV-kompatibel (Android-TV-Target folgt
-nach stabilem Tablet-Betrieb).
+Dependency rule: `feature/*` depends only on `domain` + `core/*`.
+`core:input` + size classes keep the player TV-compatible (Android TV target
+follows once tablet operation is stable).
 
-## Immich-Spec aktualisieren
+## Updating the Immich spec
 
- siehe `codegen/README.md` (neuen Commit in `codegen/SPEC_PIN.txt` eintragen,
- `spec/immich-openapi-specs.json` neu laden, `gradle generateImmich` mit Gradle 9).
+  see `codegen/README.md` (enter the new commit in `codegen/SPEC_PIN.txt`,
+  reload `spec/immich-openapi-specs.json`, run `gradle generateImmich` with Gradle 9).

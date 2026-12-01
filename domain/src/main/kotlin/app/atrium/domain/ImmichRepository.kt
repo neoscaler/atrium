@@ -14,7 +14,7 @@ interface ImmichRepository {
 
     suspend fun searchAssets(query: AssetQuery = AssetQuery()): AssetPage
 
-    /** Gesichts-Boxen eines Assets (normalisiert 0..1), für Smart Cropping. */
+    /** Face boxes of an asset (normalized 0..1), for smart cropping. */
     suspend fun facesFor(assetId: String): List<FaceBox>
 
     /** Memories vom Typ "on this day" als MediaAssets inkl. Badge-Text. */

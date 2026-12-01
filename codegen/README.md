@@ -1,16 +1,16 @@
-# Codegen: Immich-API-Client
+# Codegen: Immich API client
 
-Generiert einen type-sicheren Kotlin/Ktor-Client aus dem offiziellen Immich-OpenAPI-Spec.
+Generates a type-safe Kotlin/Ktor client from the official Immich OpenAPI spec.
 
-- Spec: `spec/immich-openapi-specs.json`, gepinnt auf Commit `SPEC_PIN.txt` (Immich v3.4.0-rc.0).
-- Generator: Litote `openapi-ktor-client-generator` (Gradle-Plugin), braucht Gradle 9+.
-- Output: `../data/immich/src/generated` (wird committed, Hauptbuild braucht keinen Codegen-Lauf).
+- Spec: `spec/immich-openapi-specs.json`, pinned to the commit in `SPEC_PIN.txt` (Immich v3.4.0-rc.0).
+- Generator: Litote `openapi-ktor-client-generator` (Gradle plugin), needs Gradle 9+.
+- Output: `../data/immich/src/generated` (committed; the main build needs no codegen run).
 
-## Neu generieren (z. B. nach Immich-Update)
+## Regenerate (e.g. after an Immich update)
 
 ```sh
-# 1. Neuen Spec-Pin holen (siehe SPEC_PIN.txt aktualisieren)
+# 1. Fetch the new spec pin (see updating SPEC_PIN.txt)
 curl -sfL "https://raw.githubusercontent.com/immich-app/immich/<COMMIT>/open-api/immich-openapi-specs.json" -o spec/immich-openapi-specs.json
-# 2. Generieren mit Gradle 9
+# 2. Generate with Gradle 9
 gradle generateImmich
 ```

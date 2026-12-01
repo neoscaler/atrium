@@ -1,8 +1,8 @@
 package app.atrium.core.input
 
 /**
- * Eingabe-Abstraktion für den Player. App-Modus liefert Touch-Gesten,
- * ein späteres TV-Target liefert D-Pad-/Fernbedienungs-Events.
+ * Input abstraction for the player. App mode delivers touch gestures,
+ * a later TV target delivers D-Pad/remote events.
  */
 sealed interface DisplayInput {
     data object Next : DisplayInput

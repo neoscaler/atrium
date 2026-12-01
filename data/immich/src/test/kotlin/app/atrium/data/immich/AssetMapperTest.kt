@@ -81,8 +81,8 @@ class AssetMapperTest {
     @Test
     fun memoryBadgeCountsYears() {
         val now = LocalDate.of(2026, 12, 1)
-        assertEquals("Vor 2 Jahren", AssetMapper.memoryBadge("2024-06-15T10:30:00Z", now))
-        assertEquals("Vor 1 Jahr", AssetMapper.memoryBadge("2025-12-01T08:00:00Z", now))
+        assertEquals("2 years ago", AssetMapper.memoryBadge("2024-06-15T10:30:00Z", now))
+        assertEquals("1 year ago", AssetMapper.memoryBadge("2025-12-01T08:00:00Z", now))
         assertNull(AssetMapper.memoryBadge("2026-11-30T08:00:00Z", now))
         assertNull(AssetMapper.memoryBadge("kaputt", now))
     }

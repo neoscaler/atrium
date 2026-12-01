@@ -25,7 +25,7 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      # Kein Drittanbieter-Action nötig: Runner-Image bringt SDK + cmdline-tools mit
+      # No third-party action needed: runner image ships SDK + cmdline-tools
       - name: Android SDK sicherstellen (android-36, build-tools 36)
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null

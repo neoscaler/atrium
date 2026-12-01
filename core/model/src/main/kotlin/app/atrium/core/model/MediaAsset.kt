@@ -6,7 +6,7 @@ enum class MediaKind {
 }
 
 /**
- * Gesichts-Bounding-Box, normalisiert auf 0..1 relativ zur Originalbild-Größe.
+ * Face bounding box, normalized to 0..1 relative to the original image size.
  */
 data class FaceBox(
     val x1: Float,

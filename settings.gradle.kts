@@ -12,7 +12,7 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "Atrium"
+rootProject.name = "atrium"
 
 include(
     ":app",

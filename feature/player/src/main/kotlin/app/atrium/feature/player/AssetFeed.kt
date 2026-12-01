@@ -10,7 +10,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.withContext
 
 /**
- * Lädt die Asset-Liste passend zu den Settings aus den aktivierten Quellen.
+ * Loads the asset list matching the settings from the enabled sources.
  */
 class AssetFeed @Inject constructor(
     private val repository: ImmichRepository,

@@ -205,7 +205,7 @@ fun PlayerScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     IconButton(onClick = { viewModel.onInput(DisplayInput.Previous) }) {
-                        Icon(painterResource(LucideR.drawable.lucide_ic_chevron_left), contentDescription = "Zurück", modifier = Modifier.size(24.dp))
+                        Icon(painterResource(LucideR.drawable.lucide_ic_chevron_left), contentDescription = "Back", modifier = Modifier.size(24.dp))
                     }
                     FloatingActionButton(onClick = { viewModel.togglePause() }) {
                         Icon(
@@ -214,10 +214,10 @@ fun PlayerScreen(
                         )
                     }
                     IconButton(onClick = { viewModel.onInput(DisplayInput.Next) }) {
-                        Icon(painterResource(LucideR.drawable.lucide_ic_chevron_right), contentDescription = "Weiter", modifier = Modifier.size(24.dp))
+                        Icon(painterResource(LucideR.drawable.lucide_ic_chevron_right), contentDescription = "Next", modifier = Modifier.size(24.dp))
                     }
                     IconButton(onClick = onOpenSettings) {
-                        Icon(painterResource(LucideR.drawable.lucide_ic_settings), contentDescription = "Einstellungen", modifier = Modifier.size(24.dp))
+                        Icon(painterResource(LucideR.drawable.lucide_ic_settings), contentDescription = "Settings", modifier = Modifier.size(24.dp))
                     }
                 }
             }

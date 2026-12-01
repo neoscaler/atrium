@@ -157,12 +157,12 @@ class PlayerViewModel @Inject constructor(
                             index = 0,
                             faces = emptyList(),
                             loading = false,
-                            error = if (assets.isEmpty()) "Keine Medien in den gewählten Quellen gefunden." else null,
+                            error = if (assets.isEmpty()) "No media found in the selected sources." else null,
                         )
                     }
                 },
                 onFailure = { e ->
-                    _state.update { it.copy(loading = false, error = "Fehler beim Laden: ${e.message}") }
+                    _state.update { it.copy(loading = false, error = "Load error: ${e.message}") }
                 },
             )
         }

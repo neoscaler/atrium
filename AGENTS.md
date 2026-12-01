@@ -1,93 +1,93 @@
-# AGENTS.md — Atrium
+# AGENTS.md — atrium
 
-Native Android-App (Kotlin + Jetpack Compose): Android-Tablet (z. B. Pixel Tablet im Dock)
-wird zum Smart-Home-Display + nativer Bildschirmschoner (DreamsService). Direkte
-Immich-v3-API per API-Key — kein WebView, keine Middleware, kein Docker.
+Native Android app (Kotlin + Jetpack Compose): an Android tablet (e.g. Pixel Tablet in its dock)
+becomes a smart-home display + native screensaver (DreamsService). Direct
+Immich v3 API via API key — no WebView, no middleware, no Docker.
 
-## Sprache & Kommunikation
+## Language & communication
 
-- Antworten und Doku auf **Deutsch**, Code/APIs/Terms auf Englisch.
+- Answers and docs in **English**, code/APIs/terms in English.
 - Conventional Commits (`feat:`, `fix:`, `chore:`, `perf:`, `ci:`, …).
-- Code **fachlich** strukturieren (nach Domäne, nicht nach Technik).
-- Kommentare nur wenn nicht selbsterklärend — kein Code-Nacherzählen.
-- Rückfragen/Entscheidungen über das `question`-Tool, nie als Fließtext.
+- Structure code **by domain**, not by technology.
+- Comments only when not self-explanatory — no code narration.
+- Questions/decisions via the `question` tool, never as prose.
 
-## Tech-Stack (gepinnt, siehe `gradle/libs.versions.toml`)
+## Tech stack (pinned, see `gradle/libs.versions.toml`)
 
 Kotlin 2.2.20 · AGP 8.13.2 (compileSdk/targetSdk 36, minSdk 28, JVM 17) · Compose BOM
-2025.09.01 (Material 3 **1.4 = Expressive**, UI responsiv via WindowSizeClass) · Hilt 2.57.2
+2025.09.01 (Material 3 **1.4 = Expressive**, responsive UI via WindowSizeClass) · Hilt 2.57.2
 (KSP 2.2.20-2.0.4) · Ktor 3.3.3 + kotlinx.serialization · Coil 3.3.0 · Media3 1.10.1 ·
 CameraX 1.4.1 + ML Kit Barcode + ZXing · DataStore + EncryptedSharedPreferences (Keystore) ·
-LeakCanary (debug) · Open-Meteo (Wetter, keyless). Gradle 8.14.8 (Wrapper).
+LeakCanary (debug) · Open-Meteo (weather, keyless). Gradle 8.14.8 (wrapper).
 
-## Architektur
+## Architecture
 
-Clean Architecture + UDF. Abhängigkeitsregel: `feature/*` hängt nur von `domain` +
-`core/*` (Ausnahme: Medien-Factories in `core:media`).
+Clean Architecture + UDF. Dependency rule: `feature/*` depends only on `domain` +
+`core/*` (exception: media factories in `core:media`).
 
 ```
-app/            AtriumApp (Hilt), MainActivity (Config-Gate, Deep Link atrium://setup)
+app/            AtriumApp (Hilt), MainActivity (config gate, deep link atrium://setup)
 core/common     Dispatchers, Logger, DeepLinkBus
 core/model      ServerConfig, MediaAsset, FaceBox, Album/Person, AppSettings, …
-core/network    Ktor/OkHttp-Basis, LAN-Discovery (Port 2283, GET /api/server/version), ServerProbe (validateToken)
+core/network    Ktor/OkHttp base, LAN discovery (port 2283, GET /api/server/version), ServerProbe (validateToken)
 core/datastore  SecureStore (EncryptedSharedPreferences), SettingsStore (DataStore)
-core/designsystem  M3-Theme
-core/ui         SmartCrop (pure Geometrie + Tests)
-core/input      DisplayInput (Touch jetzt, D-Pad/Android-TV später)
-core/media      ImmichMediaFactory: Coil-ImageLoader + Media3-DataSource mit x-api-key (nur Immich-Host), Caches gedeckelt für 24/7
-domain          Repository-Interfaces (SecureConfigRepository, AppSettingsRepository, ImmichRepository)
-data/immich     generierter API-Client (src/generated, aus offiziellem Spec) + ImmichRepositoryImpl + Mapper
-data/weather    Open-Meteo (geplant)
-data/settings   Repository-Implementierungen
-data/immich/codegen  eigener Gradle-9-Build: Immich-Spec → Kotlin/Ktor-Client (siehe codegen/README.md)
-feature/settings  Setup (LAN-Scan, Felder, QR-Scan, Deep Link, validateToken) + Settings (M3 Expressive, Rail auf Tablets)
-feature/player  PlayerViewModel (UDF), AssetFeed, PlayerScreen, Overlays, Gesten via DisplayInput
-feature/dream   DreamsService (Phase 5)
+core/designsystem  M3 theme
+core/ui         SmartCrop (pure geometry + tests)
+core/input      DisplayInput (touch now, D-Pad/Android TV later)
+core/media      ImmichMediaFactory: Coil ImageLoader + Media3 DataSource with x-api-key (Immich host only), caches capped for 24/7
+domain          Repository interfaces (SecureConfigRepository, AppSettingsRepository, ImmichRepository)
+data/immich     generated API client (src/generated, from official spec) + ImmichRepositoryImpl + Mapper
+data/weather    Open-Meteo (planned)
+data/settings   Repository implementations
+data/immich/codegen  own Gradle 9 build: Immich spec → Kotlin/Ktor client (see codegen/README.md)
+feature/settings  Setup (LAN scan, fields, QR scan, deep link, validateToken) + Settings (M3 Expressive, rail on tablets)
+feature/player  PlayerViewModel (UDF), AssetFeed, PlayerScreen, Overlays, gestures via DisplayInput
+feature/dream   DreamsService (phase 5)
 ```
 
-## Festgelegte Entscheidungen
+## Established decisions
 
-- HTTP: **Ktor 3** überall. DI: **Hilt**.
-- Immich-Client: **Codegen aus offiziellem OpenAPI-Spec** (Litote-Plugin, Gradle 9 in `codegen/`),
-  gepinnt auf Immich **v3.4.0-rc.0** (Commit `codegen/SPEC_PIN.txt`), `allowedPaths` schlank,
-  **v3 only**. Regenerieren: siehe `codegen/README.md`.
-- **Android TV später** (nach stabilem Tablet); `core:input` + Size-Classes halten TV-kompatibel.
-- Video: **bis Ende, dann nächstes Asset** (stumm), Auto-Loop nur konfigurierbar.
-- Setup: LAN-Autoerkennung → manuelle Felder → QR (`atrium://setup?server=…&key=…` oder JSON);
-  Key nach `validateToken` sofort in EncryptedSharedPreferences, nie loggen.
-- API-Key-Scopes: `asset.read`, `asset.view`, `asset.download`, `album.read`, `person.read`, `memory.read` (+ optional `tag.read`, `asset.statistics`).
-- Gesichts-Boxen: `/faces` → `AssetFaceResponseDto`, auf 0..1 normalisiert (Smart Crop).
-- Memories: `searchMemories(type = ON_THIS_DAY)`, Badge „Vor N Jahren".
-- Features einzeln per Settings-Schalter: Ken Burns, Crossfade, Shuffle, Uhr, EXIF, Memory-Badge, Wetter; Quellen: Alle/Alben/Personen/Favoriten/Erinnerungen.
-- UI: Material 3 Expressive, Phone = TopBar, Tablet (Expanded) = Navigation Rail.
-- 24/7: Coil Memory-Cache 10 % Heap, Disk 512 MB, eine ExoPlayer-Instanz, State hält nur IDs/URLs.
+- HTTP: **Ktor 3** everywhere. DI: **Hilt**.
+- Immich client: **codegen from the official OpenAPI spec** (Litote plugin, Gradle 9 in `codegen/`),
+  pinned to Immich **v3.4.0-rc.0** (commit `codegen/SPEC_PIN.txt`), slim `allowedPaths`,
+  **v3 only**. Regenerate: see `codegen/README.md`.
+- **Android TV later** (after stable tablet); `core:input` + size classes stay TV-compatible.
+- Video: **play to end, then next asset** (muted), auto-loop only configurable.
+- Setup: LAN auto-discovery → manual fields → QR (`atrium://setup?server=…&key=…` or JSON);
+  key goes into EncryptedSharedPreferences right after `validateToken`, never logged.
+- API key scopes: `asset.read`, `asset.view`, `asset.download`, `album.read`, `person.read`, `memory.read` (+ optional `tag.read`, `asset.statistics`).
+- Face boxes: `/faces` → `AssetFaceResponseDto`, normalized to 0..1 (smart crop).
+- Memories: `searchMemories(type = ON_THIS_DAY)`, badge "N years ago".
+- Features individually toggleable in Settings: Ken Burns, crossfade, shuffle, clock, EXIF, memory badge, weather; sources: all/albums/persons/favorites/memories.
+- UI: Material 3 Expressive, phone = top bar, tablet (expanded) = navigation rail.
+- 24/7: Coil memory cache 10 % heap, disk 512 MB, one ExoPlayer instance, state holds only IDs/URLs.
 
-## Entwicklung (NixOS)
+## Development (NixOS)
 
 ```sh
-direnv allow                  # devenv: JDK 21, Android SDK (.sdk/), gepatchtes aapt2
+direnv allow                  # devenv: JDK 21, Android SDK (.sdk/), patched aapt2
 ./gradlew :app:assembleDebug  # APK
-scripts/test.sh               # Unit-Tests
-scripts/compile.sh            # schnellster Compile-Loop (~4 s)
-scripts/watch.sh              # --continuous Rebuild
-scripts/dev.sh                # build + tests + adb install + App starten
+scripts/test.sh               # unit tests
+scripts/compile.sh            # fastest compile loop (~4 s)
+scripts/watch.sh              # --continuous rebuild
+scripts/dev.sh                # build + tests + adb install + launch app
 ```
 
-- Nie `--no-daemon` in der Dev-Loop (Daemon warm: ~2 s, kalt ~36 s).
-- `ORG_GRADLE_PROJECT_android.aapt2FromMavenOverride` setzt devenv automatisch (NixOS-aapt2-Patch); auf normalem Linux nicht nötig.
-- CI: `.github/workflows/ci.yml` (JDK 21, SDK 36, `assembleDebug + testDebugUnitTest`, APK-Artefakt).
-- Release: `.github/workflows/release.yml` bei Tag `v*` oder Release published — `assembleRelease`
-  (debug-signiert, Version aus Tag via `-PversionName/-PversionCode`), APK als Artefakt + am Release angehängt
-  (`atrium-<version>.apk`).
+- Never `--no-daemon` in the dev loop (warm daemon: ~2 s, cold ~36 s).
+- `ORG_GRADLE_PROJECT_android.aapt2FromMavenOverride` is set automatically by devenv (NixOS aapt2 patch); not needed on regular Linux.
+- CI: `.github/workflows/ci.yml` (JDK 21, SDK 36, `assembleDebug + testDebugUnitTest`, APK artifact).
+- Release: `.github/workflows/release.yml` on tag `v*` or release published — `assembleRelease`
+  (debug-signed, version from tag via `-PversionName/-PversionCode`), APK as artifact + attached to the
+  release (`atrium-<version>.apk`).
 
-## Phasen-Status
+## Phase status
 
-0 ✅ Fundament · 1 ✅ Setup/Security (LAN-Scan, QR, Deep Link, Keystore) · 2 ✅ Immich-Datenlayer
-(codegen, Repository, Mapper, Tests) · 3 ✅ Player-UDF + Settings-UI · 4 ⏳ Feinschliff Layouts ·
-5 ⏳ **DreamsService** (nächste Phase) · 6 ⏳ Wetter + QR-Config-Teilen · 7 ⏳ 24/7-Härtung (Watchdog, 8h-Stresstest) ·
-8 ⏳ Android-TV-Target
+0 ✅ Foundation · 1 ✅ Setup/Security (LAN scan, QR, deep link, Keystore) · 2 ✅ Immich data layer
+(codegen, repository, mapper, tests) · 3 ✅ Player UDF + Settings UI · 4 ⏳ Layout polish ·
+5 ⏳ **DreamsService** (next phase) · 6 ⏳ Weather + QR config sharing · 7 ⏳ 24/7 hardening (watchdog, 8h stress test) ·
+8 ⏳ Android TV target
 
-## Test-Stand
+## Test status
 
-13 Unit-Tests grün (ServerConfig, QrPayloadParser, AssetMapper, SmartCrop).
-Smoke auf Emulator (connectedAndroidTest) folgt mit Phase 5/7.
+13 unit tests green (ServerConfig, QrPayloadParser, AssetMapper, SmartCrop).
+Emulator smoke test (connectedAndroidTest) follows with phase 5/7.

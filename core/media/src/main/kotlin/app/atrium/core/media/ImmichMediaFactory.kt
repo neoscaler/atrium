@@ -23,8 +23,8 @@ private const val DISK_CACHE_BYTES = 512L * 1024 * 1024
 
 /**
  * Baut Coil-ImageLoader und Media3-HttpDataSource mit x-api-key-Header
- * (nur für den konfigurierten Immich-Host). Rebuild bei Config-Wechsel.
- * Caches bewusst klein für 24/7-Betrieb.
+ * (only for the configured Immich host). Rebuild on config change.
+ * Caches deliberately small for 24/7 operation.
  */
 @Singleton
 class ImmichMediaFactory @Inject constructor(

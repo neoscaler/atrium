@@ -1,4 +1,4 @@
 #!/usr/bin/env bash
-# Continuous Build: kompiliert bei jeder Dateiänderung neu.
+# Continuous build: recompiles on every file change.
 set -euo pipefail
 exec ./gradlew :app:assembleDebug testDebugUnitTest --continuous

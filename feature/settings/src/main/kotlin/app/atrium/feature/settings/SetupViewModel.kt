@@ -70,12 +70,12 @@ class SetupViewModel @Inject constructor(
                 it.copy(
                     serverUrl = parsed.serverUrl,
                     apiKey = parsed.apiKey,
-                    message = "QR-Code übernommen. Bitte prüfen und verbinden.",
+                    message = "QR code applied. Please review and connect.",
                     isError = false,
                 )
             }
         } else {
-            _state.update { it.copy(message = "QR-Code nicht erkannt.", isError = true) }
+            _state.update { it.copy(message = "QR code not recognized.", isError = true) }
         }
     }
 
@@ -92,9 +92,9 @@ class SetupViewModel @Inject constructor(
                     scanning = false,
                     discovered = found,
                     message = if (found.isEmpty()) {
-                        "Kein Immich-Server im lokalen Netzwerk gefunden (Port 2283)."
+                        "No Immich server found on the local network (port 2283)."
                     } else {
-                        "${found.size} Immich-Server gefunden."
+                        "${found.size} Immich server(s) found."
                     },
                     isError = found.isEmpty(),
                 )
@@ -106,7 +106,7 @@ class SetupViewModel @Inject constructor(
         val url = _state.value.serverUrl.trim().trimEnd('/')
         val key = _state.value.apiKey.trim()
         if (url.isBlank() || key.isBlank()) {
-            _state.update { it.copy(message = "Server-URL und API-Key eingeben.", isError = true) }
+            _state.update { it.copy(message = "Enter server URL and API key.", isError = true) }
             return
         }
         viewModelScope.launch(dispatchers.io) {
@@ -118,7 +118,7 @@ class SetupViewModel @Inject constructor(
                         it.copy(
                             validating = false,
                             configured = true,
-                            message = "Verbunden: Immich ${info.version} (${info.user ?: "unbekannter Nutzer"})",
+                            message = "Connected: Immich ${info.version} (${info.user ?: "unknown user"})",
                             isError = false,
                         )
                     }
@@ -127,7 +127,7 @@ class SetupViewModel @Inject constructor(
                     _state.update {
                         it.copy(
                             validating = false,
-                            message = "Verbindung fehlgeschlagen: ${error.message}",
+                            message = "Connection failed: ${error.message}",
                             isError = true,
                         )
                     }

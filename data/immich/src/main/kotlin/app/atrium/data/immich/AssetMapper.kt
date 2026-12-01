@@ -48,12 +48,12 @@ object AssetMapper {
         )
     }
 
-    /** "Vor N Jahren" aus einem ISO-Datum (memoryAt), null wenn < 1 Jahr. */
+    /** "N years ago" from an ISO date (memoryAt), null if < 1 year. */
     fun memoryBadge(memoryAt: String, now: LocalDate = LocalDate.now()): String? {
         val date = runCatching {
             LocalDate.parse(memoryAt.take(10), DateTimeFormatter.ISO_LOCAL_DATE)
         }.getOrNull() ?: return null
         val years = now.year - date.year - if (now.dayOfYear < date.dayOfYear) 1 else 0
-        return if (years >= 1) "Vor $years ${if (years == 1) "Jahr" else "Jahren"}" else null
+        return if (years >= 1) "$years ${if (years == 1) "year" else "years"} ago" else null
     }
 }

@@ -7,7 +7,7 @@
     <application
         android:name=".AtriumApp"
         android:allowBackup="true"
-        android:label="Atrium"
+        android:label="atrium"
         android:supportsRtl="true"
         android:theme="@style/AtriumTheme">
         <activity

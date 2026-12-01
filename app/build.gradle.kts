@@ -19,7 +19,7 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
-            // Kein Keystore-Secret im Repo: Release mit Debug-Key signieren (nur eigene Geräte)
+            // No keystore secret in the repo: sign release with debug key (own devices only)
             signingConfig = signingConfigs.getByName("debug")
         }
     }

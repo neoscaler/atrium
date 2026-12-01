@@ -15,8 +15,8 @@ import kotlinx.serialization.json.jsonPrimitive
 import javax.inject.Inject
 
 /**
- * Prüft Server-URL + API-Key gegen einen Immich-Server:
- * GET /api/server/version (unauthenticated) und POST /api/auth/validateToken.
+ * Validates server URL + API key against an Immich server:
+ * GET /api/server/version (unauthenticated) and POST /api/auth/validateToken.
  */
 class ServerProbe @Inject constructor(
     private val httpClient: HttpClient,
@@ -30,18 +30,18 @@ class ServerProbe @Inject constructor(
                 val root = baseUrl.trim().trimEnd('/')
                 val versionResponse = httpClient.get("$root/api/server/version")
                 if (!versionResponse.status.isSuccess()) {
-                    error("Server nicht erreichbar (HTTP ${versionResponse.status.value})")
+                    error("Server unreachable (HTTP ${versionResponse.status.value})")
                 }
                 val version = runCatching {
                     json.parseToJsonElement(versionResponse.bodyAsText())
                         .jsonObject["version"]?.jsonPrimitive?.content
-                }.getOrNull() ?: "unbekannt"
+                }.getOrNull() ?: "unknown"
 
                 val authResponse = httpClient.post("$root/api/auth/validateToken") {
                     header("x-api-key", apiKey)
                 }
                 if (!authResponse.status.isSuccess()) {
-                    error("API-Key abgelehnt (HTTP ${authResponse.status.value})")
+                    error("API key rejected (HTTP ${authResponse.status.value})")
                 }
                 val user = runCatching {
                     json.parseToJsonElement(authResponse.bodyAsText())

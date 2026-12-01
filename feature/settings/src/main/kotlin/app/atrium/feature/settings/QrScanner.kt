@@ -92,12 +92,12 @@ fun QrScanner(
             )
         } else {
             Text(
-                text = "Kamera-Berechtigung erforderlich, um QR-Codes zu scannen.",
+                text = "Camera permission required to scan QR codes.",
                 modifier = Modifier.align(Alignment.Center),
             )
         }
         Button(onClick = onDismiss, modifier = Modifier.align(Alignment.BottomCenter)) {
-            Text("Abbrechen")
+            Text("Cancel")
         }
     }
 }

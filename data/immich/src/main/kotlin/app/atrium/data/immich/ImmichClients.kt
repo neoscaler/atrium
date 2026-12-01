@@ -20,8 +20,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * Hält die generierten API-Clients. Baut sie bei Config-Änderung neu
- * (Basis-URL + x-api-key sitzen in der ClientConfiguration).
+ * Holds the generated API clients. Rebuilds them on config change
+ * (base URL + x-api-key live in the ClientConfiguration).
  */
 @Singleton
 class ImmichClients @Inject constructor(
@@ -73,7 +73,7 @@ class ImmichClients @Inject constructor(
     }
 
     suspend fun current(): Clients = mutex.withLock {
-        clients ?: error("Immich ist nicht konfiguriert")
+        clients ?: error("Immich is not configured")
     }
 
     fun baseUrlOrNull(): String? = clients?.baseUrl

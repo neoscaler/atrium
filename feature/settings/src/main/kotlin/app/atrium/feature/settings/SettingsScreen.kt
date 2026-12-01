@@ -87,10 +87,10 @@ fun SettingsScreen(
     }
 
     if (isWide) {
-        // Tablet: Scaffold sorgt für Statusleisten-Inset, Rail links
+        // Tablet: Scaffold handles status-bar inset, rail on the left
         Scaffold(
             topBar = {
-                TopAppBar(title = { Text("Einstellungen", style = MaterialTheme.typography.headlineSmall) })
+                TopAppBar(title = { Text("Settings", style = MaterialTheme.typography.headlineSmall) })
             },
         ) { padding ->
             Row(Modifier.fillMaxSize().padding(padding)) {
@@ -98,8 +98,8 @@ fun SettingsScreen(
                     NavigationRailItem(
                         selected = true,
                         onClick = onClose,
-                        icon = { Icon(painterResource(LucideR.drawable.lucide_ic_arrow_left), contentDescription = "Zurück") },
-                        label = { Text("Zurück") },
+                        icon = { Icon(painterResource(LucideR.drawable.lucide_ic_arrow_left), contentDescription = "Back") },
+                        label = { Text("Back") },
                     )
                 }
                 content(Modifier.weight(1f))
@@ -109,10 +109,10 @@ fun SettingsScreen(
         Scaffold(
             topBar = {
                 TopAppBar(
-                    title = { Text("Einstellungen", style = MaterialTheme.typography.headlineSmall) },
+                    title = { Text("Settings", style = MaterialTheme.typography.headlineSmall) },
                     navigationIcon = {
                         IconButton(onClick = onClose) {
-                            Icon(painterResource(LucideR.drawable.lucide_ic_arrow_left), contentDescription = "Zurück")
+                            Icon(painterResource(LucideR.drawable.lucide_ic_arrow_left), contentDescription = "Back")
                         }
                     },
                 )
@@ -143,24 +143,24 @@ private fun SettingsContent(
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         SectionCard("Server") {
-            Text(serverUrl ?: "nicht verbunden", style = MaterialTheme.typography.bodyLarge)
+            Text(serverUrl ?: "not connected", style = MaterialTheme.typography.bodyLarge)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilledTonalButton(onClick = onDisconnect) {
-                    Text("Verbindung trennen")
+                    Text("Disconnect")
                 }
                 OutlinedButton(onClick = { showQrShare = true }) {
-                    Text("Per QR teilen")
+                    Text("Share via QR")
                 }
             }
             Text(
-                text = "Als Bildschirmschoner (Dock/Laden): Android-Einstellungen → " +
-                    "Display → Bildschirmschoner → Atrium wählen.",
+                text = "As screensaver (dock/charging): Android Settings → " +
+                    "Display → Screensaver → select atrium.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
 
-        SectionCard("Quellen") {
+        SectionCard("Sources") {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 DisplaySource.entries.forEach { source ->
                     androidx.compose.material3.FilterChip(
@@ -176,20 +176,20 @@ private fun SettingsContent(
             }
             if (DisplaySource.ALBUMS in settings.sources) {
                 OutlinedButton(onClick = { showAlbumPicker = true }) {
-                    Text(if (settings.albumIds.isEmpty()) "Alben wählen (alle)" else "Alben wählen (${settings.albumIds.size})")
+                    Text(if (settings.albumIds.isEmpty()) "Select albums (all)" else "Select albums (${settings.albumIds.size})")
                 }
             }
             if (DisplaySource.PEOPLE in settings.sources) {
                 OutlinedButton(onClick = { showPersonPicker = true }) {
-                    Text(if (settings.personIds.isEmpty()) "Personen wählen (alle)" else "Personen wählen (${settings.personIds.size})")
+                    Text(if (settings.personIds.isEmpty()) "Select people (all)" else "Select people (${settings.personIds.size})")
                 }
             }
-            if (catalogLoading) Text("Lade Alben/Personen …", style = MaterialTheme.typography.bodyMedium)
+            if (catalogLoading) Text("Loading albums/people …", style = MaterialTheme.typography.bodyMedium)
             catalogError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
         }
 
-        SectionCard("Anzeige") {
-            Text("Intervall: ${settings.displayIntervalSeconds} s", style = MaterialTheme.typography.bodyLarge)
+        SectionCard("Display") {
+            Text("Interval: ${settings.displayIntervalSeconds} s", style = MaterialTheme.typography.bodyLarge)
             Slider(
                 value = settings.displayIntervalSeconds.toFloat(),
                 onValueChange = { onUpdate { s -> s.copy(displayIntervalSeconds = it.toInt().coerceIn(5, 120)) } },
@@ -197,16 +197,16 @@ private fun SettingsContent(
                 steps = 22,
                 modifier = Modifier.fillMaxWidth(),
             )
-            ToggleRow("Zufällige Reihenfolge", settings.shuffle) { onUpdate { s -> s.copy(shuffle = it) } }
+            ToggleRow("Shuffle", settings.shuffle) { onUpdate { s -> s.copy(shuffle = it) } }
             ToggleRow("Crossfade", settings.crossfadeEnabled) { onUpdate { s -> s.copy(crossfadeEnabled = it) } }
-            ToggleRow("Ken-Burns-Effekt", settings.kenBurnsEnabled) { onUpdate { s -> s.copy(kenBurnsEnabled = it) } }
+            ToggleRow("Ken Burns effect", settings.kenBurnsEnabled) { onUpdate { s -> s.copy(kenBurnsEnabled = it) } }
         }
 
         SectionCard("Overlays") {
-            ToggleRow("Uhr & Datum", settings.showClock) { onUpdate { s -> s.copy(showClock = it) } }
-            ToggleRow("Aufnahmeort & EXIF", settings.showExif) { onUpdate { s -> s.copy(showExif = it) } }
-            ToggleRow("Erinnerungs-Badge", settings.showMemoryBadge) { onUpdate { s -> s.copy(showMemoryBadge = it) } }
-            ToggleRow("Wetter", settings.showWeather) {
+            ToggleRow("Clock & date", settings.showClock) { onUpdate { s -> s.copy(showClock = it) } }
+            ToggleRow("Location & EXIF", settings.showExif) { onUpdate { s -> s.copy(showExif = it) } }
+            ToggleRow("Memory badge", settings.showMemoryBadge) { onUpdate { s -> s.copy(showMemoryBadge = it) } }
+            ToggleRow("Weather", settings.showWeather) {
                 onUpdate { s -> s.copy(showWeather = it) }
             }
             if (settings.showWeather) {
@@ -214,16 +214,16 @@ private fun SettingsContent(
                     OutlinedTextField(
                         value = settings.weatherLatitude?.toString() ?: "",
                         onValueChange = { v -> onUpdate { s -> s.copy(weatherLatitude = v.toDoubleOrNull()) } },
-                        label = { Text("Breitengrad") },
+                        label = { Text("Latitude") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.weight(1f),
-                        supportingText = { Text("leer = Ort des Fotos") },
+                        supportingText = { Text("empty = photo location") },
                     )
                     OutlinedTextField(
                         value = settings.weatherLongitude?.toString() ?: "",
                         onValueChange = { v -> onUpdate { s -> s.copy(weatherLongitude = v.toDoubleOrNull()) } },
-                        label = { Text("Längengrad") },
+                        label = { Text("Longitude") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.weight(1f),
@@ -237,7 +237,7 @@ private fun SettingsContent(
         val cfg = config
         AlertDialog(
             onDismissRequest = { showQrShare = false },
-            title = { Text("Config per QR") },
+            title = { Text("Config via QR") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (cfg != null) {
@@ -247,24 +247,24 @@ private fun SettingsContent(
                                 "&key=" + java.net.URLEncoder.encode(cfg.apiKey, "UTF-8"),
                         )
                         Text(
-                            text = "Enthält Server-URL UND API-Key im Klartext. Nur auf eigene Geräte scannen.",
+                            text = "Contains server URL AND API key in plain text. Scan only on your own devices.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
                         )
                     } else {
-                        Text("Nicht verbunden.")
+                        Text("Not connected.")
                     }
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showQrShare = false }) { Text("Schließen") }
+                TextButton(onClick = { showQrShare = false }) { Text("Close") }
             },
         )
     }
 
     if (showAlbumPicker) {
         PickerDialog(
-            title = "Alben wählen",
+            title = "Select albums",
             items = albums.map { it.id to it.name },
             selected = settings.albumIds,
             onConfirm = { onUpdate { s -> s.copy(albumIds = it) } },
@@ -273,7 +273,7 @@ private fun SettingsContent(
     }
     if (showPersonPicker) {
         PickerDialog(
-            title = "Personen wählen",
+            title = "Select people",
             items = people.map { it.id to (it.name ?: it.id.take(8)) },
             selected = settings.personIds,
             onConfirm = { onUpdate { s -> s.copy(personIds = it) } },
@@ -337,7 +337,7 @@ private fun PickerDialog(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 if (items.isEmpty()) {
-                    item { Text("Keine Einträge gefunden.") }
+                    item { Text("No entries found.") }
                 }
                 items(items, key = { it.first }) { (id, label) ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -354,21 +354,21 @@ private fun PickerDialog(
         },
         confirmButton = {
             TextButton(onClick = { onConfirm(selection); onDismiss() }) {
-                Text("Übernehmen")
+                Text("Apply")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Abbrechen") }
+            TextButton(onClick = onDismiss) { Text("Cancel") }
         },
     )
 }
 
 private fun sourceLabel(source: DisplaySource): String = when (source) {
-    DisplaySource.ALL -> "Alle"
-    DisplaySource.ALBUMS -> "Alben"
-    DisplaySource.PEOPLE -> "Personen"
-    DisplaySource.FAVORITES -> "Favoriten"
-    DisplaySource.MEMORIES -> "Erinnerungen"
+    DisplaySource.ALL -> "All"
+    DisplaySource.ALBUMS -> "Albums"
+    DisplaySource.PEOPLE -> "People"
+    DisplaySource.FAVORITES -> "Favorites"
+    DisplaySource.MEMORIES -> "Memories"
 }
 
 @Composable
@@ -396,7 +396,7 @@ private fun QrCodeImage(
     }
     Image(
         bitmap = bitmap.asImageBitmap(),
-        contentDescription = "QR-Code",
+        contentDescription = "QR code",
         modifier = modifier.size(240.dp),
     )
 }

@@ -60,7 +60,7 @@ class ServerDiscovery @Inject constructor(
                 val version = runCatching {
                     json.parseToJsonElement(response.bodyAsText())
                         .jsonObject["version"]?.jsonPrimitive?.content
-                }.getOrNull() ?: "unbekannt"
+                }.getOrNull() ?: "unknown"
                 return url to version
             }
         }

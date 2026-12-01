@@ -97,8 +97,8 @@ fun AssetImage(
 }
 
 /**
- * Video über die einzelne, wiederverwendete ExoPlayer-Instanz.
- * Spielt bis zum Ende, dann meldet es onEnded (Player wechselt zum nächsten Asset).
+ * Video via the single, reused ExoPlayer instance.
+ * Plays to the end, then reports onEnded (player advances to the next asset).
  */
 @Composable
 fun AssetVideo(
@@ -145,7 +145,7 @@ fun AssetVideo(
     }
 }
 
-/** Unscharfes Hintergrund-Fill für Hochkantbilder. */
+/** Blurred background fill for portrait images. */
 @Composable
 fun BlurredBackground(
     asset: MediaAsset,

@@ -12,8 +12,8 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Speichert Server-URL und API-Key verschlüsselt (MasterKey im Android Keystore).
- * Niemals in Logs oder DataStore schreiben.
+ * Stores server URL and API key encrypted (master key in the Android Keystore).
+ * Never write them to logs or DataStore.
  */
 @Singleton
 class SecureStore @Inject constructor(

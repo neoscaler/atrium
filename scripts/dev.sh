@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Baut, testet, installiert auf verbundenem Geraet/Emulator und startet die App.
+# Builds, tests, installs on the connected device/emulator and launches the app.
 set -euo pipefail
 ./gradlew :app:assembleDebug testDebugUnitTest
 adb install -r app/build/outputs/apk/debug/app-debug.apk

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installiert Android SDK (platform 36, build-tools 36) idempotent nach $ANDROID_HOME.
+# Installs Android SDK (platform 36, build-tools 36) idempotently into $ANDROID_HOME.
 set -euo pipefail
 SDK="${ANDROID_HOME:-$PWD/.sdk}"
 mkdir -p "$SDK/cmdline-tools"
@@ -16,4 +16,4 @@ fi
 yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" --licenses >/dev/null 2>&1 || true
 "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" \
   "platforms;android-36" "build-tools;36.0.0" "platform-tools" >/dev/null
-echo "Android SDK bereit: $SDK"
+echo "Android SDK ready: $SDK"

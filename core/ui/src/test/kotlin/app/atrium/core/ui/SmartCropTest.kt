@@ -37,7 +37,7 @@ class SmartCropTest {
 
     @Test
     fun offsetStaysWithinSlack() {
-        // Gesicht extrem unten: Verschiebung darf slack nicht überschreiten
+        // Face at the very bottom: shift must not exceed slack
         val faces = listOf(FaceBox(0.4f, 0.98f, 0.6f, 1.0f))
         val (_, ty) = SmartCrop.faceOffset(2000f, 1000f, 1000, 2000, faces)
         assertTrue("ty=$ty must be within [-3000, 0]", ty in -3000f..0f)
