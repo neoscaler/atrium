@@ -4,6 +4,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.filled.AcUnit
+import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.Thunderstorm
+import androidx.compose.material.icons.filled.Umbrella
+import androidx.compose.material.icons.filled.WbCloudy
+import androidx.compose.material.icons.filled.WbSunny
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -16,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.size
 import app.atrium.core.model.MediaAsset
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -90,5 +98,46 @@ fun ExifOverlay(
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
             )
         }
+    }
+}
+
+@Composable
+fun WeatherOverlay(
+    weather: app.atrium.core.model.WeatherNow,
+    modifier: Modifier = Modifier,
+) {
+    val kind = app.atrium.core.model.wmoToKind(weather.weatherCode)
+    Row(
+        modifier = modifier.padding(24.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = kind.icon(),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.size(36.dp),
+        )
+        Text(
+            text = "${weather.temperatureC.toInt()}°C",
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+    }
+}
+
+private fun app.atrium.core.model.WeatherKind.icon(): androidx.compose.ui.graphics.vector.ImageVector {
+    val icons = androidx.compose.material.icons.Icons.Filled
+    return when (this) {
+        app.atrium.core.model.WeatherKind.CLEAR -> icons.WbSunny
+        app.atrium.core.model.WeatherKind.MAINLY_CLEAR -> icons.WbSunny
+        app.atrium.core.model.WeatherKind.PARTLY_CLOUDY -> icons.WbCloudy
+        app.atrium.core.model.WeatherKind.OVERCAST -> icons.Cloud
+        app.atrium.core.model.WeatherKind.FOG -> icons.WbCloudy
+        app.atrium.core.model.WeatherKind.DRIZZLE -> icons.Umbrella
+        app.atrium.core.model.WeatherKind.RAIN -> icons.Umbrella
+        app.atrium.core.model.WeatherKind.SNOW -> icons.AcUnit
+        app.atrium.core.model.WeatherKind.SHOWERS -> icons.Umbrella
+        app.atrium.core.model.WeatherKind.THUNDERSTORM -> icons.Thunderstorm
     }
 }

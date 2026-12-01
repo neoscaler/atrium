@@ -133,6 +133,12 @@ fun PlayerScreen(
         if (state.settings.showClock) {
             ClockOverlay(modifier = Modifier.align(Alignment.TopStart))
         }
+        if (state.settings.showWeather && state.weather != null) {
+            WeatherOverlay(
+                weather = state.weather!!,
+                modifier = Modifier.align(Alignment.TopCenter),
+            )
+        }
         if (state.settings.showMemoryBadge && current != null) {
             MemoryBadgeOverlay(
                 asset = current,

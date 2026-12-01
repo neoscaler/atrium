@@ -27,4 +27,6 @@ data class AppSettings(
     val albumIds: Set<String> = emptySet(),
     val personIds: Set<String> = emptySet(),
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val weatherLatitude: Double? = null,
+    val weatherLongitude: Double? = null,
 )

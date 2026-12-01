@@ -6,6 +6,7 @@ import app.atrium.core.common.AppDispatchers
 import app.atrium.core.model.Album
 import app.atrium.core.model.AppSettings
 import app.atrium.core.model.Person
+import app.atrium.core.model.ServerConfig
 import app.atrium.domain.AppSettingsRepository
 import app.atrium.domain.ImmichRepository
 import app.atrium.domain.SecureConfigRepository
@@ -28,6 +29,7 @@ class SettingsViewModel @Inject constructor(
     data class UiState(
         val settings: AppSettings = AppSettings(),
         val serverUrl: String? = null,
+        val config: ServerConfig? = null,
         val albums: List<Album> = emptyList(),
         val people: List<Person> = emptyList(),
         val catalogLoading: Boolean = false,
@@ -43,7 +45,7 @@ class SettingsViewModel @Inject constructor(
         }
         viewModelScope.launch {
             configRepository.serverConfig.collect { config ->
-                _state.update { it.copy(serverUrl = config?.baseUrl) }
+                _state.update { it.copy(serverUrl = config?.baseUrl, config = config) }
             }
         }
         loadCatalog()

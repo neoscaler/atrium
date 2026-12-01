@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
@@ -53,6 +54,8 @@ class SettingsStore @Inject constructor(
         themeMode = this[Keys.THEME_MODE]
             ?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
             ?: ThemeMode.SYSTEM,
+        weatherLatitude = this[Keys.WEATHER_LAT],
+        weatherLongitude = this[Keys.WEATHER_LON],
     )
 
     private fun AppSettings.writeTo(prefs: MutablePreferences) {
@@ -68,6 +71,8 @@ class SettingsStore @Inject constructor(
         prefs[Keys.ALBUM_IDS] = albumIds
         prefs[Keys.PERSON_IDS] = personIds
         prefs[Keys.THEME_MODE] = themeMode.name
+        if (weatherLatitude != null) prefs[Keys.WEATHER_LAT] = weatherLatitude!! else prefs.remove(Keys.WEATHER_LAT)
+        if (weatherLongitude != null) prefs[Keys.WEATHER_LON] = weatherLongitude!! else prefs.remove(Keys.WEATHER_LON)
     }
 
     private object Keys {
@@ -83,5 +88,7 @@ class SettingsStore @Inject constructor(
         val ALBUM_IDS = stringSetPreferencesKey("album_ids")
         val PERSON_IDS = stringSetPreferencesKey("person_ids")
         val THEME_MODE = stringPreferencesKey("theme_mode")
+        val WEATHER_LAT = doublePreferencesKey("weather_lat")
+        val WEATHER_LON = doublePreferencesKey("weather_lon")
     }
 }

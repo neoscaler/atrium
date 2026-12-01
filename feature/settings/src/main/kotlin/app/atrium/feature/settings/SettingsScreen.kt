@@ -8,7 +8,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
@@ -56,6 +59,7 @@ fun SettingsScreen(
         SettingsContent(
             settings = settings,
             serverUrl = state.serverUrl,
+            config = state.config,
             albums = state.albums,
             people = state.people,
             catalogLoading = state.catalogLoading,
@@ -108,6 +112,7 @@ fun SettingsScreen(
 private fun SettingsContent(
     settings: AppSettings,
     serverUrl: String?,
+    config: app.atrium.core.model.ServerConfig?,
     albums: List<Album>,
     people: List<Person>,
     catalogLoading: Boolean,
@@ -119,13 +124,19 @@ private fun SettingsContent(
 ) {
     var showAlbumPicker by remember { mutableStateOf(false) }
     var showPersonPicker by remember { mutableStateOf(false) }
+    var showQrShare by remember { mutableStateOf(false) }
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(24.dp)) {
         // Server
         SectionTitle("Server")
         Text(serverUrl ?: "nicht verbunden", style = MaterialTheme.typography.bodyLarge)
-        androidx.compose.material3.FilledTonalButton(onClick = onDisconnect) {
-            Text("Verbindung trennen")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            androidx.compose.material3.FilledTonalButton(onClick = onDisconnect) {
+                Text("Verbindung trennen")
+            }
+            androidx.compose.material3.OutlinedButton(onClick = { showQrShare = true }) {
+                Text("Per QR teilen")
+            }
         }
         Text(
             text = "Als Bildschirmschoner (Dock/Laden): Android-Einstellungen → " +
@@ -181,9 +192,63 @@ private fun SettingsContent(
         ToggleRow("Uhr & Datum", settings.showClock) { onUpdate { s -> s.copy(showClock = it) } }
         ToggleRow("Aufnahmeort & EXIF", settings.showExif) { onUpdate { s -> s.copy(showExif = it) } }
         ToggleRow("Erinnerungs-Badge", settings.showMemoryBadge) { onUpdate { s -> s.copy(showMemoryBadge = it) } }
-        ToggleRow("Wetter (demnächst)", settings.showWeather, enabled = false) {
+        ToggleRow("Wetter", settings.showWeather) {
             onUpdate { s -> s.copy(showWeather = it) }
         }
+        if (settings.showWeather) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                androidx.compose.material3.OutlinedTextField(
+                    value = settings.weatherLatitude?.toString() ?: "",
+                    onValueChange = { v -> onUpdate { s -> s.copy(weatherLatitude = v.toDoubleOrNull()) } },
+                    label = { Text("Breitengrad") },
+                    singleLine = true,
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                        keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal,
+                    ),
+                    modifier = Modifier.weight(1f),
+                    supportingText = { Text("leer = Ort des Fotos") },
+                )
+                androidx.compose.material3.OutlinedTextField(
+                    value = settings.weatherLongitude?.toString() ?: "",
+                    onValueChange = { v -> onUpdate { s -> s.copy(weatherLongitude = v.toDoubleOrNull()) } },
+                    label = { Text("Längengrad") },
+                    singleLine = true,
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                        keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal,
+                    ),
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+
+    if (showQrShare) {
+        val cfg = config
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showQrShare = false },
+            title = { Text("Config per QR") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (cfg != null) {
+                        QrCodeImage(
+                            content = "atrium://setup?server=" +
+                                java.net.URLEncoder.encode(cfg.baseUrl, "UTF-8") +
+                                "&key=" + java.net.URLEncoder.encode(cfg.apiKey, "UTF-8"),
+                        )
+                        Text(
+                            text = "Enthält Server-URL UND API-Key im Klartext. Nur auf eigene Geräte scannen.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    } else {
+                        Text("Nicht verbunden.")
+                    }
+                }
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = { showQrShare = false }) { Text("Schließen") }
+            },
+        )
     }
 
     if (showAlbumPicker) {
@@ -274,4 +339,34 @@ private fun sourceLabel(source: DisplaySource): String = when (source) {
     DisplaySource.PEOPLE -> "Personen"
     DisplaySource.FAVORITES -> "Favoriten"
     DisplaySource.MEMORIES -> "Erinnerungen"
+}
+
+@Composable
+private fun QrCodeImage(
+    content: String,
+    sizePx: Int = 512,
+    modifier: Modifier = Modifier,
+) {
+    val matrix = remember(content) {
+        com.google.zxing.qrcode.QRCodeWriter().encode(
+            content,
+            com.google.zxing.BarcodeFormat.QR_CODE,
+            sizePx,
+            sizePx,
+        )
+    }
+    val bitmap = remember(content) {
+        android.graphics.Bitmap.createBitmap(sizePx, sizePx, android.graphics.Bitmap.Config.ARGB_8888).apply {
+            for (x in 0 until sizePx) {
+                for (y in 0 until sizePx) {
+                    setPixel(x, y, if (matrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
+                }
+            }
+        }
+    }
+    androidx.compose.foundation.Image(
+        bitmap = bitmap.asImageBitmap(),
+        contentDescription = "QR-Code",
+        modifier = modifier.size(240.dp),
+    )
 }

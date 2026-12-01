@@ -13,6 +13,7 @@ import app.atrium.core.designsystem.AtriumTheme
 import app.atrium.core.media.ImmichMediaFactory
 import app.atrium.domain.AppSettingsRepository
 import app.atrium.domain.ImmichRepository
+import app.atrium.domain.WeatherRepository
 import app.atrium.feature.player.AssetFeed
 import app.atrium.feature.player.PlayerScreen
 import app.atrium.feature.player.PlayerViewModel
@@ -44,11 +45,14 @@ class AtriumDream : DreamService() {
     lateinit var settingsRepository: AppSettingsRepository
 
     @Inject
+    lateinit var weatherRepository: WeatherRepository
+
+    @Inject
     lateinit var dispatchers: AppDispatchers
 
     // Hilt verbietet ViewModel-Injection; manuell aus @Inject-Constructor bauen.
     private val playerViewModel: PlayerViewModel by lazy {
-        PlayerViewModel(feed, repository, settingsRepository, dispatchers)
+        PlayerViewModel(feed, repository, settingsRepository, weatherRepository, dispatchers)
     }
 
     private lateinit var owner: DreamOwner

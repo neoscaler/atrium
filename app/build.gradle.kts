@@ -29,6 +29,7 @@ dependencies {
     implementation(project(":core:designsystem"))
     implementation(project(":domain"))
     implementation(project(":data:immich"))
+    implementation(project(":data:weather"))
     implementation(project(":data:settings"))
     implementation(project(":feature:settings"))
     implementation(project(":feature:player"))

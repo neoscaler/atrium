@@ -8,6 +8,8 @@ import app.atrium.core.model.AppSettings
 import app.atrium.core.model.FaceBox
 import app.atrium.core.model.MediaAsset
 import app.atrium.core.model.MediaKind
+import app.atrium.core.model.WeatherNow
+import app.atrium.domain.WeatherRepository
 import app.atrium.domain.AppSettingsRepository
 import app.atrium.domain.ImmichRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -24,6 +26,7 @@ class PlayerViewModel @Inject constructor(
     private val feed: AssetFeed,
     private val repository: ImmichRepository,
     private val settingsRepository: AppSettingsRepository,
+    private val weatherRepository: WeatherRepository,
     private val dispatchers: AppDispatchers,
 ) : ViewModel() {
 
@@ -36,6 +39,7 @@ class PlayerViewModel @Inject constructor(
         val loading: Boolean = true,
         val error: String? = null,
         val settings: AppSettings = AppSettings(),
+        val weather: WeatherNow? = null,
     ) {
         val current: MediaAsset? get() = assets.getOrNull(index)
         val next: MediaAsset? get() = assets.getOrNull(index + 1)
@@ -45,6 +49,11 @@ class PlayerViewModel @Inject constructor(
     val state: StateFlow<UiState> = _state.asStateFlow()
 
     private var feedKey: String = ""
+    private var lastWeatherLoad = 0L
+
+    companion object {
+        const val WEATHER_REFRESH_MS = 10 * 60 * 1000L
+    }
 
     init {
         viewModelScope.launch {
@@ -72,7 +81,7 @@ class PlayerViewModel @Inject constructor(
             }
         }
         viewModelScope.launch {
-            // Gesichter des aktuellen Assets für Smart Crop nachladen
+            // Gesichter + Wetter des aktuellen Assets nachladen
             _state.collect { s ->
                 val current = s.current
                 if (current != null) {
@@ -82,6 +91,22 @@ class PlayerViewModel @Inject constructor(
                         _state.update { it.copy(faces = faces) }
                     }
                 }
+                loadWeatherIfNeeded(s)
+            }
+        }
+    }
+
+    private fun loadWeatherIfNeeded(s: UiState) {
+        if (!s.settings.showWeather) return
+        val now = System.currentTimeMillis()
+        if (now - lastWeatherLoad < WEATHER_REFRESH_MS) return
+        val current = s.current
+        val lat = current?.latitude ?: s.settings.weatherLatitude ?: return
+        val lon = current?.longitude ?: s.settings.weatherLongitude ?: return
+        lastWeatherLoad = now
+        viewModelScope.launch(dispatchers.io) {
+            weatherRepository.currentWeather(lat, lon).onSuccess { weather ->
+                _state.update { it.copy(weather = weather) }
             }
         }
     }
