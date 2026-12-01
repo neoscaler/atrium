@@ -32,6 +32,7 @@ dependencies {
     implementation(project(":data:settings"))
     implementation(project(":feature:settings"))
     implementation(project(":feature:player"))
+    implementation(project(":feature:dream"))
     implementation(project(":core:ui"))
     implementation(project(":core:media"))
 

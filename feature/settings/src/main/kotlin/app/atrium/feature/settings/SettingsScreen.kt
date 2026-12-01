@@ -127,6 +127,12 @@ private fun SettingsContent(
         androidx.compose.material3.FilledTonalButton(onClick = onDisconnect) {
             Text("Verbindung trennen")
         }
+        Text(
+            text = "Als Bildschirmschoner (Dock/Laden): Android-Einstellungen → " +
+                "Display → Bildschirmschoner → Atrium wählen.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
 
         // Quellen
         SectionTitle("Quellen")

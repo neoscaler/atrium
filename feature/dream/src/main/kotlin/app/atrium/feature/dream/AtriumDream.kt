@@ -1,0 +1,102 @@
+package app.atrium.feature.dream
+
+import android.content.Intent
+import android.service.dreams.DreamService
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.ComposeView
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.media3.exoplayer.ExoPlayer
+import app.atrium.core.common.AppDispatchers
+import app.atrium.core.designsystem.AtriumTheme
+import app.atrium.core.media.ImmichMediaFactory
+import app.atrium.domain.AppSettingsRepository
+import app.atrium.domain.ImmichRepository
+import app.atrium.feature.player.AssetFeed
+import app.atrium.feature.player.PlayerScreen
+import app.atrium.feature.player.PlayerViewModel
+import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
+
+/**
+ * Nativer Android-Bildschirmschoner (DreamService). Hostet denselben Player
+ * wie der App-Modus. Compose bekommt eigene Lifecycle/ViewModel/SavedState-Owner
+ * via CompositionLocalProvider (Service hat keine Activity-ViewTree-Owner).
+ * Aktivierung: Android-Einstellungen → Display → Bildschirmschoner → Atrium.
+ */
+@AndroidEntryPoint
+class AtriumDream : DreamService() {
+
+    @Inject
+    lateinit var mediaFactory: ImmichMediaFactory
+
+    @Inject
+    lateinit var exoPlayer: ExoPlayer
+
+    @Inject
+    lateinit var feed: AssetFeed
+
+    @Inject
+    lateinit var repository: ImmichRepository
+
+    @Inject
+    lateinit var settingsRepository: AppSettingsRepository
+
+    @Inject
+    lateinit var dispatchers: AppDispatchers
+
+    // Hilt verbietet ViewModel-Injection; manuell aus @Inject-Constructor bauen.
+    private val playerViewModel: PlayerViewModel by lazy {
+        PlayerViewModel(feed, repository, settingsRepository, dispatchers)
+    }
+
+    private lateinit var owner: DreamOwner
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        setInteractive(false)
+        setFullscreen(true)
+
+        owner = DreamOwner()
+        owner.onCreate()
+
+        val composeView = ComposeView(this)
+        composeView.setContent {
+            CompositionLocalProvider(
+                LocalLifecycleOwner provides owner,
+                LocalViewModelStoreOwner provides owner,
+            ) {
+                AtriumTheme(darkTheme = true) {
+                    PlayerScreen(
+                        onOpenSettings = {
+                            startActivity(
+                                Intent().setClassName(packageName, "$packageName.MainActivity")
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                            )
+                        },
+                        mediaFactory = mediaFactory,
+                        exoPlayer = exoPlayer,
+                        viewModel = playerViewModel,
+                    )
+                }
+            }
+        }
+        setContentView(composeView)
+    }
+
+    override fun onDreamingStarted() {
+        super.onDreamingStarted()
+        owner.onStartResume()
+    }
+
+    override fun onDreamingStopped() {
+        owner.onPauseStop()
+        super.onDreamingStopped()
+    }
+
+    override fun onDetachedFromWindow() {
+        owner.onDestroy()
+        super.onDetachedFromWindow()
+    }
+}
