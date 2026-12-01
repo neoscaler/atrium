@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -136,11 +137,13 @@ fun PlayerScreen(
         }
 
         // Subtle scrims behind overlays/controls so text stays readable on bright photos
-        val showTopScrim = state.settings.showClock ||
-            (state.settings.showWeather && state.weather != null) ||
+        val weather = state.weather
+        val compact = LocalConfiguration.current.screenWidthDp < 600
+        val showTopBar = state.settings.showClock ||
+            (state.settings.showWeather && weather != null) ||
             (state.settings.showMemoryBadge && current != null)
-        val showBottomScrim = (state.settings.showExif && current != null) || state.showControls
-        if (showTopScrim) {
+        val showBottomBar = (state.settings.showExif && current != null) || state.showControls
+        if (showTopBar) {
             Box(
                 Modifier
                     .align(Alignment.TopStart)
@@ -153,7 +156,7 @@ fun PlayerScreen(
                     ),
             )
         }
-        if (showBottomScrim) {
+        if (showBottomBar) {
             Box(
                 Modifier
                     .align(Alignment.BottomCenter)
@@ -167,56 +170,75 @@ fun PlayerScreen(
             )
         }
 
-        // Overlays
-        if (state.settings.showClock) {
-            ClockOverlay(modifier = Modifier.align(Alignment.TopStart))
-        }
-        if (state.settings.showWeather && state.weather != null) {
-            WeatherOverlay(
-                weather = state.weather!!,
-                modifier = Modifier.align(Alignment.TopCenter),
-            )
-        }
-        if (state.settings.showMemoryBadge && current != null) {
-            MemoryBadgeOverlay(
-                asset = current,
-                modifier = Modifier.align(Alignment.TopEnd),
-            )
-        }
-        if (state.settings.showExif && current != null) {
-            ExifOverlay(asset = current, modifier = Modifier.align(Alignment.BottomStart))
-        }
-
-        // Control bar (auto-hide) as translucent pill
-        if (state.showControls) {
-            Surface(
+        // Top bar: clock left, weather + memory badge right — one row, no overlap
+        if (showTopBar) {
+            Row(
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(24.dp),
-                shape = MaterialTheme.shapes.extraLarge,
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
-                contentColor = MaterialTheme.colorScheme.onSurface,
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp, vertical = 20.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top,
             ) {
+                if (state.settings.showClock) {
+                    ClockOverlay(compact = compact)
+                }
                 Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    IconButton(onClick = { viewModel.onInput(DisplayInput.Previous) }) {
-                        Icon(painterResource(LucideR.drawable.lucide_ic_chevron_left), contentDescription = "Back", modifier = Modifier.size(24.dp))
+                    if (state.settings.showWeather && weather != null) {
+                        WeatherOverlay(weather = weather, compact = compact)
                     }
-                    FloatingActionButton(onClick = { viewModel.togglePause() }) {
-                        Icon(
-                            painterResource(if (state.isPlaying) LucideR.drawable.lucide_ic_pause else LucideR.drawable.lucide_ic_play),
-                            contentDescription = "Pause/Play",
-                            modifier = Modifier.size(24.dp),
-                        )
+                    if (state.settings.showMemoryBadge && current != null) {
+                        MemoryBadgeOverlay(asset = current, compact = compact)
                     }
-                    IconButton(onClick = { viewModel.onInput(DisplayInput.Next) }) {
-                        Icon(painterResource(LucideR.drawable.lucide_ic_chevron_right), contentDescription = "Next", modifier = Modifier.size(24.dp))
-                    }
-                    IconButton(onClick = onOpenSettings) {
-                        Icon(painterResource(LucideR.drawable.lucide_ic_settings), contentDescription = "Settings", modifier = Modifier.size(24.dp))
+                }
+            }
+        }
+
+        // Bottom bar: EXIF left, control pill right — one row, no overlap
+        if (showBottomBar) {
+            Row(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(24.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (state.settings.showExif && current != null) {
+                    ExifOverlay(asset = current, modifier = Modifier.weight(1f, fill = false))
+                }
+                // Control bar (auto-hide) as translucent pill
+                if (state.showControls) {
+                    Surface(
+                        shape = MaterialTheme.shapes.extraLarge,
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            IconButton(onClick = { viewModel.onInput(DisplayInput.Previous) }) {
+                                Icon(painterResource(LucideR.drawable.lucide_ic_chevron_left), contentDescription = "Back", modifier = Modifier.size(24.dp))
+                            }
+                            FloatingActionButton(onClick = { viewModel.togglePause() }) {
+                                Icon(
+                                    painterResource(if (state.isPlaying) LucideR.drawable.lucide_ic_pause else LucideR.drawable.lucide_ic_play),
+                                    contentDescription = "Pause/Play",
+                                    modifier = Modifier.size(24.dp),
+                                )
+                            }
+                            IconButton(onClick = { viewModel.onInput(DisplayInput.Next) }) {
+                                Icon(painterResource(LucideR.drawable.lucide_ic_chevron_right), contentDescription = "Next", modifier = Modifier.size(24.dp))
+                            }
+                            IconButton(onClick = onOpenSettings) {
+                                Icon(painterResource(LucideR.drawable.lucide_ic_settings), contentDescription = "Settings", modifier = Modifier.size(24.dp))
+                            }
+                        }
                     }
                 }
             }

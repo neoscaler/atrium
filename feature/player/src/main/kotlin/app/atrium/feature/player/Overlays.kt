@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -18,6 +17,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.atrium.core.model.MediaAsset
 import com.composables.icons.lucide.R as LucideR
@@ -27,8 +28,11 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.coroutines.delay
 
+// Padding liegt in den Overlay-Reihen in PlayerScreen, nicht hier.
+
 @Composable
 fun ClockOverlay(
+    compact: Boolean,
     modifier: Modifier = Modifier,
 ) {
     var now by remember { mutableStateOf(LocalDateTime.now()) }
@@ -38,10 +42,10 @@ fun ClockOverlay(
             delay(1_000)
         }
     }
-    Column(modifier = modifier.padding(24.dp), horizontalAlignment = Alignment.Start) {
+    Column(modifier = modifier, horizontalAlignment = Alignment.Start) {
         Text(
             text = now.format(DateTimeFormatter.ofPattern("HH:mm")),
-            style = MaterialTheme.typography.displayLarge,
+            style = if (compact) MaterialTheme.typography.displayMedium else MaterialTheme.typography.displayLarge,
             color = MaterialTheme.colorScheme.onSurface,
         )
         Text(
@@ -55,18 +59,19 @@ fun ClockOverlay(
 @Composable
 fun MemoryBadgeOverlay(
     asset: MediaAsset,
+    compact: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val badge = asset.memoryBadge ?: return
     Surface(
-        modifier = modifier.padding(24.dp),
+        modifier = modifier,
         shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.85f),
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
     ) {
         Text(
             text = badge,
-            style = MaterialTheme.typography.titleMedium,
+            style = if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.titleMedium,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
         )
     }
@@ -80,7 +85,7 @@ fun ExifOverlay(
     val location = listOfNotNull(asset.city, asset.country).joinToString(", ")
     if (location.isBlank()) return
     Row(
-        modifier = modifier.padding(24.dp),
+        modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -88,6 +93,8 @@ fun ExifOverlay(
             text = location,
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
         asset.takenAt?.take(10)?.let { date ->
             val pretty = runCatching {
@@ -97,6 +104,8 @@ fun ExifOverlay(
                 text = "· $pretty",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -105,11 +114,12 @@ fun ExifOverlay(
 @Composable
 fun WeatherOverlay(
     weather: app.atrium.core.model.WeatherNow,
+    compact: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val kind = app.atrium.core.model.wmoToKind(weather.weatherCode)
     Row(
-        modifier = modifier.padding(24.dp),
+        modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -117,11 +127,11 @@ fun WeatherOverlay(
             painter = painterResource(kind.iconRes()),
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.size(28.dp),
+            modifier = Modifier.size(if (compact) 24.dp else 28.dp),
         )
         Text(
             text = "${weather.temperatureC.toInt()}°C",
-            style = MaterialTheme.typography.headlineSmall,
+            style = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.onSurface,
         )
     }

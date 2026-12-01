@@ -1,23 +1,25 @@
 package app.atrium.demo
 
-import app.atrium.core.common.AppDispatchers
-import app.atrium.core.designsystem.AtriumTheme
-import app.atrium.core.input.DisplayInput
-import app.atrium.core.model.AppSettings
-import app.atrium.core.model.WeatherNow
-import app.atrium.domain.AppSettingsRepository
-import app.atrium.domain.WeatherRepository
-import app.atrium.feature.player.AssetFeed
-import app.atrium.feature.player.PlayerScreen
-import app.atrium.feature.player.PlayerViewModel
 import android.content.Context
 import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.media3.exoplayer.ExoPlayer
+import app.atrium.core.common.AppDispatchers
+import app.atrium.core.designsystem.AtriumTheme
+import app.atrium.core.input.DisplayInput
+import app.atrium.core.model.AppSettings
 import app.atrium.core.model.AssetQuery
+import app.atrium.core.model.WeatherNow
+import app.atrium.domain.AppSettingsRepository
 import app.atrium.domain.ImmichRepository
+import app.atrium.domain.WeatherRepository
+import app.atrium.feature.player.AssetFeed
+import app.atrium.feature.player.PlayerScreen
+import app.atrium.feature.player.PlayerViewModel
+import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
 import coil3.ImageLoader
+import com.android.resources.ScreenOrientation
 import java.io.File
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,33 +27,16 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * Headless UI-Screenshots des Players mit Demo-Daten (kein Emulator, kein Immich) via Paparazzi.
- * Ausführen:  ./gradlew :app:recordPaparazziDebug   → PNGs in app/src/test/snapshots/
- *             ./gradlew :app:testPaparazziDebug     → vergleicht gegen die Goldens (CI-geeignet)
+ * Headless UI screenshots of the player with demo data (no emulator, no Immich) via Paparazzi.
+ * Run:  ./gradlew :app:recordPaparazziDebug   → PNGs in app/src/test/snapshots/
+ *       ./gradlew :app:verifyPaparazziDebug   → compares against goldens (CI-ready)
  */
 class PlayerScreenshotTest {
 
     @get:Rule
     val paparazzi = Paparazzi()
 
-    @Test
-    fun `generiert Screenshots der Demo-Assets inkl Controls`() {
-        val context = paparazzi.context
-        val imageLoader = ImageLoader.Builder(context).build()
-        // ExoPlayer.Builder crasht under Robolectric (registerDeviceIdChangeListener);
-        // demo assets are images only, so a no-op proxy is enough.
-        val exoPlayer = java.lang.reflect.Proxy.newProxyInstance(
-            ExoPlayer::class.java.classLoader,
-            arrayOf(ExoPlayer::class.java),
-        ) { _, method, _ ->
-            when (method.returnType) {
-                java.lang.Boolean.TYPE -> false
-                java.lang.Integer.TYPE -> 0
-                java.lang.Long.TYPE -> 0L
-                else -> null
-            }
-        } as ExoPlayer
-
+    private fun makeViewModel(context: Context): PlayerViewModel {
         val settingsFlow = MutableStateFlow(
             AppSettings(
                 displayIntervalSeconds = 3600,
@@ -72,43 +57,87 @@ class PlayerScreenshotTest {
                 Result.success(WeatherNow(temperatureC = 18.5, weatherCode = 2, isDay = true))
         }
         val dispatchers = AppDispatchers()
-        // Coil lädt android.resource:// unter Robolectric nicht zuverlässig — auf file:// umbiegen
+        // Coil does not load android.resource:// reliably under Robolectric — rewrite to file://
         val fake = FakeImmichRepository().withFileUrls(context)
-        val viewModel = PlayerViewModel(
+        return PlayerViewModel(
             feed = AssetFeed(fake, dispatchers),
             repository = fake,
             settingsRepository = settingsRepo,
             weatherRepository = weatherRepo,
             dispatchers = dispatchers,
         )
+    }
 
-        val render: @Composable () -> Unit = {
-            AtriumTheme(darkTheme = true) {
-                PlayerScreen(
-                    onOpenSettings = {},
-                    imageLoader = imageLoader,
-                    exoPlayer = exoPlayer,
-                    viewModel = viewModel,
-                )
-            }
+    private fun render(player: PlayerViewModel, imageLoader: ImageLoader, exoPlayer: ExoPlayer): @Composable () -> Unit = {
+        AtriumTheme(darkTheme = true) {
+            PlayerScreen(
+                onOpenSettings = {},
+                imageLoader = imageLoader,
+                exoPlayer = exoPlayer,
+                viewModel = player,
+            )
         }
+    }
 
-        paparazzi.snapshot(name = "00_warmup") { render() } // Feed + Bilder laden
+    // ExoPlayer.Builder crashes under Robolectric (registerDeviceIdChangeListener);
+    // demo assets are images only, so a no-op proxy is enough.
+    private fun noopExoPlayer(): ExoPlayer =
+        java.lang.reflect.Proxy.newProxyInstance(
+            ExoPlayer::class.java.classLoader,
+            arrayOf(ExoPlayer::class.java),
+        ) { _, method, _ ->
+            when (method.returnType) {
+                java.lang.Boolean.TYPE -> false
+                java.lang.Integer.TYPE -> 0
+                java.lang.Long.TYPE -> 0L
+                else -> null
+            }
+        } as ExoPlayer
+
+    @Test
+    fun `phone portrait`() {
+        val context = paparazzi.context
+        val imageLoader = ImageLoader.Builder(context).build()
+        val viewModel = makeViewModel(context)
+        val exoPlayer = noopExoPlayer()
+        val render = render(viewModel, imageLoader, exoPlayer)
+
+        paparazzi.snapshot(name = "phone_00_warmup") { render() }
         Thread.sleep(2500)
 
-        paparazzi.snapshot(name = "01_first_asset") { render() }
+        paparazzi.snapshot(name = "phone_01_first_asset") { render() }
         viewModel.onInput(DisplayInput.Tap)
-        paparazzi.snapshot(name = "02_controls") { render() }
+        paparazzi.snapshot(name = "phone_02_controls") { render() }
         viewModel.onInput(DisplayInput.Tap)
 
         repeat(5) { i ->
             viewModel.advance()
             Thread.sleep(800)
-            paparazzi.snapshot(name = "asset_${i + 2}") { render() }
+            paparazzi.snapshot(name = "phone_asset_${i + 2}") { render() }
         }
     }
 
-    /** Kopiert die Demo-Drawables ins cacheDir und rewritet die URIs auf file://. */
+    @Test
+    fun `landscape wide`() {
+        // PIXEL_TABLET (2560x1600) crasht den Test-JVM (native graphics SIGABRT) — PIXEL landscape reicht
+        paparazzi.unsafeUpdateConfig(
+            deviceConfig = DeviceConfig.PIXEL.copy(orientation = ScreenOrientation.LANDSCAPE),
+        )
+        val context = paparazzi.context
+        val imageLoader = ImageLoader.Builder(context).build()
+        val viewModel = makeViewModel(context)
+        val exoPlayer = noopExoPlayer()
+        val render = render(viewModel, imageLoader, exoPlayer)
+
+        paparazzi.snapshot(name = "landscape_00_warmup") { render() }
+        Thread.sleep(2500)
+
+        paparazzi.snapshot(name = "landscape_01_first_asset") { render() }
+        viewModel.onInput(DisplayInput.Tap)
+        paparazzi.snapshot(name = "landscape_02_controls") { render() }
+    }
+
+    /** Copies the demo drawables into cacheDir and rewrites URIs to file://. */
     private fun FakeImmichRepository.withFileUrls(context: Context): ImmichRepository {
         val delegate = this
         val dir = File(context.cacheDir, "demo-photos").apply { mkdirs() }
