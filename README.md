@@ -17,16 +17,29 @@ einem Immich-Server per API-Key, ohne WebView, Middleware oder Docker-Container.
 
 ## Voraussetzungen
 
-- JDK 21, Android SDK (compileSdk 35) — unter NixOS z. B.:
-  `nix shell nixpkgs#jdk21` und `sdk.dir` in `local.properties` setzen
+- **Empfohlen: devenv + direnv** (reproduzierbares NixOS-Setup):
+  ```sh
+  nix shell nixpkgs#devenv -c devenv shell   # oder: direnv allow
+  ```
+  `devenv.nix` stellt JDK 21, Gradle 8, das Android SDK (`.sdk/`, per
+  `scripts/setup-android-sdk.sh` idempotent) und ein gepatchtes `aapt2`
+  (Nix-Derivation, via `ORG_GRADLE_PROJECT_android.aapt2FromMavenOverride`)
+  bereit. `.envrc` aktiviert direnv.
+- Ohne devenv: JDK 21 + Android SDK 36 manuell, `sdk.dir` in `local.properties`.
 - Immich-Server v3.x mit API-Key (Scopes: `asset.read`, `asset.view`,
   `asset.download`, `album.read`, `person.read`, `memory.read`)
 
-## Build
+## Build & Entwicklung
 
 ```sh
-./gradlew :app:assembleDebug
+./gradlew :app:assembleDebug     # APK bauen
+./gradlew testDebugUnitTest      # oder: scripts/test.sh
+scripts/dev.sh                   # build + tests + adb install + App starten
 ```
+
+Beschleunigung: Gradle Configuration Cache + Parallel + Build Cache sind in
+`gradle.properties` aktiv, `configureondemand` spart Modul-Konfiguration,
+KSP ist inkrementell. CI baut identisch (`.github/workflows/ci.yml`).
 
 ## Modulstruktur
 
