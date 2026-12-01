@@ -9,3 +9,6 @@ captures/
 .sdk/
 .devenv/
 result
+
+# Paparazzi golden images (regenerierbar via :app:recordPaparazziDebug)
+app/src/test/snapshots/

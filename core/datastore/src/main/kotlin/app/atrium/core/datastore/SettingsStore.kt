@@ -56,6 +56,7 @@ class SettingsStore @Inject constructor(
             ?: ThemeMode.SYSTEM,
         weatherLatitude = this[Keys.WEATHER_LAT],
         weatherLongitude = this[Keys.WEATHER_LON],
+        demoMode = this[Keys.DEMO_MODE] ?: false,
     )
 
     private fun AppSettings.writeTo(prefs: MutablePreferences) {
@@ -73,6 +74,7 @@ class SettingsStore @Inject constructor(
         prefs[Keys.THEME_MODE] = themeMode.name
         if (weatherLatitude != null) prefs[Keys.WEATHER_LAT] = weatherLatitude!! else prefs.remove(Keys.WEATHER_LAT)
         if (weatherLongitude != null) prefs[Keys.WEATHER_LON] = weatherLongitude!! else prefs.remove(Keys.WEATHER_LON)
+        prefs[Keys.DEMO_MODE] = demoMode
     }
 
     private object Keys {
@@ -90,5 +92,6 @@ class SettingsStore @Inject constructor(
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val WEATHER_LAT = doublePreferencesKey("weather_lat")
         val WEATHER_LON = doublePreferencesKey("weather_lon")
+        val DEMO_MODE = booleanPreferencesKey("demo_mode")
     }
 }

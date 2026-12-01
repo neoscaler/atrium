@@ -62,6 +62,7 @@ import com.composables.icons.lucide.R as LucideR
 fun SettingsScreen(
     onClose: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
+    showDemoToggle: Boolean = false,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val isWide = calculateWindowSizeClass(androidx.compose.ui.platform.LocalContext.current as android.app.Activity)
@@ -76,6 +77,7 @@ fun SettingsScreen(
             people = state.people,
             catalogLoading = state.catalogLoading,
             catalogError = state.catalogError,
+            showDemoToggle = showDemoToggle,
             onUpdate = viewModel::update,
             onDisconnect = viewModel::disconnect,
             onReloadCatalog = viewModel::loadCatalog,
@@ -132,6 +134,7 @@ private fun SettingsContent(
     people: List<Person>,
     catalogLoading: Boolean,
     catalogError: String?,
+    showDemoToggle: Boolean,
     onUpdate: ((AppSettings) -> AppSettings) -> Unit,
     onDisconnect: () -> Unit,
     onReloadCatalog: () -> Unit,
@@ -158,6 +161,11 @@ private fun SettingsContent(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (showDemoToggle) {
+                ToggleRow("Demo-Modus (lokale Beispieldaten, ohne Immich)", settings.demoMode) {
+                    onUpdate { s -> s.copy(demoMode = it) }
+                }
+            }
         }
 
         SectionCard("Sources") {

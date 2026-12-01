@@ -35,6 +35,9 @@ in
   env = {
     ANDROID_HOME = "${root}/.sdk";
     ANDROID_SDK_ROOT = "${root}/.sdk";
+    # Robolectric NATIVE-Grafik (libandroid_graphics aus android-all) braucht libz;
+    # auf NixOS sonst Bitmap.createBitmap -> null in Compose-Screenshot-Tests.
+    LD_LIBRARY_PATH = lib.makeLibraryPath [ pkgs.zlib ];
   };
 
   enterShell = ''

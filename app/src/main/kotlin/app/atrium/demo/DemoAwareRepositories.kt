@@ -1,0 +1,59 @@
+package app.atrium.demo
+
+import app.atrium.BuildConfig
+import app.atrium.core.model.Album
+import app.atrium.core.model.AssetPage
+import app.atrium.core.model.AssetQuery
+import app.atrium.core.model.FaceBox
+import app.atrium.core.model.MediaAsset
+import app.atrium.core.model.Person
+import app.atrium.core.model.WeatherNow
+import app.atrium.data.immich.ImmichRepositoryImpl
+import app.atrium.data.weather.OpenMeteoRepository
+import app.atrium.domain.AppSettingsRepository
+import app.atrium.domain.ImmichRepository
+import app.atrium.domain.WeatherRepository
+import javax.inject.Inject
+import kotlinx.coroutines.flow.first
+
+/**
+ * Leitet im Demo-Modus (nur Debug-Builds) auf lokale Beispieldaten um,
+ * sonst an das echte Immich-Repository durch.
+ */
+class DemoAwareImmichRepository @Inject constructor(
+    private val real: ImmichRepositoryImpl,
+    private val fake: FakeImmichRepository,
+    private val settingsRepository: AppSettingsRepository,
+) : ImmichRepository {
+
+    private suspend fun demoActive() = BuildConfig.DEBUG && settingsRepository.settings.first().demoMode
+
+    override suspend fun albums(): List<Album> = if (demoActive()) fake.albums() else real.albums()
+
+    override suspend fun people(): List<Person> = if (demoActive()) fake.people() else real.people()
+
+    override suspend fun searchAssets(query: AssetQuery): AssetPage =
+        if (demoActive()) fake.searchAssets(query) else real.searchAssets(query)
+
+    override suspend fun facesFor(assetId: String): List<FaceBox> =
+        if (demoActive()) fake.facesFor(assetId) else real.facesFor(assetId)
+
+    override suspend fun memoriesOnThisDay(): List<MediaAsset> =
+        if (demoActive()) fake.memoriesOnThisDay() else real.memoriesOnThisDay()
+}
+
+/** Gleiches Prinzip fürs Wetter: im Demo-Modus feste Beispieldaten statt Open-Meteo. */
+class DemoAwareWeatherRepository @Inject constructor(
+    private val real: OpenMeteoRepository,
+    private val settingsRepository: AppSettingsRepository,
+) : WeatherRepository {
+
+    private suspend fun demoActive() = BuildConfig.DEBUG && settingsRepository.settings.first().demoMode
+
+    override suspend fun currentWeather(latitude: Double, longitude: Double): Result<WeatherNow> =
+        if (demoActive()) {
+            Result.success(WeatherNow(temperatureC = 18.5, weatherCode = 2, isDay = true))
+        } else {
+            real.currentWeather(latitude, longitude)
+        }
+}

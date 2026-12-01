@@ -3,11 +3,14 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.hilt)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.paparazzi)
 }
 android {
     namespace = "app.atrium"
     compileSdk = libs.versions.compileSdk.get().toInt()
     compileSdkMinor = libs.versions.compileSdkMinor.get().toInt()
+    buildFeatures { buildConfig = true }
+    testOptions { unitTests.isIncludeAndroidResources = true }
     defaultConfig {
         applicationId = "app.atrium"
         minSdk = libs.versions.minSdk.get().toInt()
@@ -54,6 +57,8 @@ dependencies {
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
     debugImplementation(libs.leakcanary)
+    testImplementation(libs.junit)
+    testImplementation(libs.paparazzi)
 }
 
 android {

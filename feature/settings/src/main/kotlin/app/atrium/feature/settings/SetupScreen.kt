@@ -38,6 +38,7 @@ import com.composables.icons.lucide.R as LucideR
 @Composable
 fun SetupScreen(
     viewModel: SetupViewModel = hiltViewModel(),
+    onStartDemo: (() -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var showQrScanner by remember { mutableStateOf(false) }
@@ -121,6 +122,12 @@ fun SetupScreen(
             TextButton(onClick = { showQrScanner = true }, modifier = Modifier.fillMaxWidth()) {
                 Icon(painterResource(LucideR.drawable.lucide_ic_qr_code), contentDescription = null)
                 Text("Scan QR code")
+            }
+
+            onStartDemo?.let { startDemo ->
+                TextButton(onClick = startDemo, modifier = Modifier.fillMaxWidth()) {
+                    Text("Demo-Modus mit Beispieldaten starten (nur Debug)")
+                }
             }
 
             state.message?.let { message ->

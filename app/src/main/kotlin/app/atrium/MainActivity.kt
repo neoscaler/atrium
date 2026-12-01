@@ -19,6 +19,8 @@ import androidx.media3.exoplayer.ExoPlayer
 import app.atrium.core.common.DeepLinkBus
 import app.atrium.core.designsystem.AtriumTheme
 import app.atrium.core.media.ImmichMediaFactory
+import app.atrium.core.model.AppSettings
+import app.atrium.domain.AppSettingsRepository
 import app.atrium.domain.SecureConfigRepository
 import app.atrium.feature.player.PlayerScreen
 import app.atrium.feature.settings.QrPayloadParser
@@ -47,6 +49,9 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var exoPlayer: ExoPlayer
 
+    @Inject
+    lateinit var settingsRepository: AppSettingsRepository
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -56,14 +61,20 @@ class MainActivity : ComponentActivity() {
         setContent {
             AtriumTheme {
                 val config by configRepository.serverConfig.collectAsStateWithLifecycle()
+                val settings by settingsRepository.settings.collectAsStateWithLifecycle(AppSettings())
                 var showSettings by remember { mutableStateOf(false) }
                 Surface(modifier = Modifier.fillMaxSize()) {
                     when {
-                        config == null -> SetupScreen()
-                        showSettings -> SettingsScreen(onClose = { showSettings = false })
+                        // Demo-Modus (nur Debug) umgeht das Config-Gate ohne Immich
+                        config == null && !(BuildConfig.DEBUG && settings.demoMode) ->
+                            SetupScreen(onStartDemo = if (BuildConfig.DEBUG) ::startDemo else null)
+                        showSettings -> SettingsScreen(
+                            onClose = { showSettings = false },
+                            showDemoToggle = BuildConfig.DEBUG,
+                        )
                         else -> PlayerScreen(
                             onOpenSettings = { showSettings = true },
-                            mediaFactory = mediaFactory,
+                            imageLoader = mediaFactory.imageLoader,
                             exoPlayer = exoPlayer,
                         )
                     }
@@ -84,6 +95,10 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
     }
 
+    private fun startDemo() {
+        scope.launch { settingsRepository.update { it.copy(demoMode = true) } }
+    }
+
     private fun handleDeepLink(intent: Intent?) {
         val data = intent?.data ?: return
         if (data.scheme == "atrium" && data.host == "setup") {
@@ -92,5 +107,25 @@ class MainActivity : ComponentActivity() {
                 scope.launch { deepLinkBus.emit(parsed) }
             }
         }
+        // atrium://demo?interval=3&weather=1&exif=1 — debug only, for screenshot scripts
+        if (data.scheme == "atrium" && data.host == "demo" && BuildConfig.DEBUG) {
+            scope.launch {
+                settingsRepository.update { s ->
+                    s.copy(
+                        demoMode = true,
+                        displayIntervalSeconds = data.getQueryParameter("interval")?.toIntOrNull()
+                            ?: s.displayIntervalSeconds,
+                        showWeather = truthy(data.getQueryParameter("weather")) ?: s.showWeather,
+                        showExif = truthy(data.getQueryParameter("exif")) ?: s.showExif,
+                    )
+                }
+            }
+        }
+    }
+
+    private fun truthy(value: String?): Boolean? = when (value) {
+        "1", "true" -> true
+        "0", "false" -> false
+        else -> null
     }
 }

@@ -79,7 +79,7 @@ class AtriumDream : DreamService() {
                                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                             )
                         },
-                        mediaFactory = mediaFactory,
+                        imageLoader = mediaFactory.imageLoader,
                         exoPlayer = exoPlayer,
                         viewModel = playerViewModel,
                     )

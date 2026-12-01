@@ -40,7 +40,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.exoplayer.ExoPlayer
 import app.atrium.core.input.DisplayInput
-import app.atrium.core.media.ImmichMediaFactory
 import app.atrium.core.model.MediaAsset
 import app.atrium.core.model.MediaKind
 import coil3.compose.AsyncImage
@@ -53,12 +52,11 @@ import kotlinx.coroutines.delay
 @Composable
 fun PlayerScreen(
     onOpenSettings: () -> Unit,
-    mediaFactory: ImmichMediaFactory,
+    imageLoader: coil3.ImageLoader,
     exoPlayer: ExoPlayer,
     viewModel: PlayerViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val imageLoader = mediaFactory.imageLoader
 
     LaunchedEffect(state.showControls) {
         if (state.showControls) {
@@ -137,7 +135,7 @@ fun PlayerScreen(
             }
         }
 
-        // Dezente Scrims hinter Overlays/Steuerung, damit Text auf hellen Fotos lesbar bleibt
+        // Subtle scrims behind overlays/controls so text stays readable on bright photos
         val showTopScrim = state.settings.showClock ||
             (state.settings.showWeather && state.weather != null) ||
             (state.settings.showMemoryBadge && current != null)
@@ -189,7 +187,7 @@ fun PlayerScreen(
             ExifOverlay(asset = current, modifier = Modifier.align(Alignment.BottomStart))
         }
 
-        // Steuerleiste (Auto-Hide) als transluzente Pill
+        // Control bar (auto-hide) as translucent pill
         if (state.showControls) {
             Surface(
                 modifier = Modifier
@@ -211,6 +209,7 @@ fun PlayerScreen(
                         Icon(
                             painterResource(if (state.isPlaying) LucideR.drawable.lucide_ic_pause else LucideR.drawable.lucide_ic_play),
                             contentDescription = "Pause/Play",
+                            modifier = Modifier.size(24.dp),
                         )
                     }
                     IconButton(onClick = { viewModel.onInput(DisplayInput.Next) }) {

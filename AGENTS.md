@@ -80,6 +80,11 @@ scripts/dev.sh                # build + tests + adb install + launch app
 - Release: `.github/workflows/release.yml` on tag `v*` or release published — `assembleRelease`
   (debug-signed, version from tag via `-PversionName/-PversionCode`), APK as artifact + attached to the
   release (`atrium-<version>.apk`).
+- Demo mode (debug only): `atrium://demo?interval=3&weather=1&exif=1` or button in setup —
+  `FakeImmichRepository` serves sample photos from `app/src/debug/res/drawable-nodpi` as
+  `android.resource://` URIs, no Immich/network. Headless screenshots (JVM, no emulator):
+  `./gradlew :app:recordPaparazziDebug` (PNGs in `app/src/test/snapshots/`, verify with `:app:testPaparazziDebug`);
+  emulator variant: `scripts/screenshot.sh [out-dir] [count]`.
 
 ## Phase status
 

@@ -1,0 +1,107 @@
+package app.atrium.demo
+
+import app.atrium.core.model.Album
+import app.atrium.core.model.AssetPage
+import app.atrium.core.model.AssetQuery
+import app.atrium.core.model.FaceBox
+import app.atrium.core.model.MediaAsset
+import app.atrium.core.model.MediaKind
+import app.atrium.core.model.Person
+import app.atrium.domain.ImmichRepository
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/**
+ * Serviert lokale Beispielfotos (app/src/debug/res/drawable-nodpi) als android.resource-URIs.
+ * Funktioniert komplett ohne Immich-Instanz/Netzwerk; Bilder liegen nur im Debug-APK.
+ */
+@Singleton
+class FakeImmichRepository @Inject constructor() : ImmichRepository {
+
+    private fun res(name: String) = "android.resource://app.atrium/drawable/$name"
+
+    private fun asset(
+        id: String,
+        drawable: String,
+        width: Int,
+        height: Int,
+        takenAt: String,
+        favorite: Boolean = false,
+        city: String? = null,
+        country: String? = null,
+        lat: Double? = null,
+        lon: Double? = null,
+        faces: List<FaceBox> = emptyList(),
+        memoryBadge: String? = null,
+    ) = MediaAsset(
+        id = id,
+        kind = MediaKind.IMAGE,
+        width = width,
+        height = height,
+        takenAt = takenAt,
+        isFavorite = favorite,
+        city = city,
+        country = country,
+        latitude = lat,
+        longitude = lon,
+        faces = faces,
+        memoryBadge = memoryBadge,
+        thumbnailUrl = res(drawable),
+        originalUrl = res(drawable),
+        videoUrl = null,
+    )
+
+    private val assets = listOf(
+        asset(
+            id = "demo-1", drawable = "demo_1", width = 1920, height = 1080,
+            takenAt = "2023-08-14T17:32:00.000Z", favorite = true,
+            city = "Berchtesgaden", country = "Deutschland", lat = 47.5548, lon = 12.9788,
+            memoryBadge = "Vor 3 Jahren",
+        ),
+        asset(
+            id = "demo-2", drawable = "demo_2", width = 1920, height = 1080,
+            takenAt = "2024-12-02T21:05:00.000Z", city = "Berlin", country = "Deutschland",
+            lat = 52.52, lon = 13.405,
+        ),
+        asset(
+            id = "demo-3", drawable = "demo_3", width = 1920, height = 1080,
+            takenAt = "2022-06-20T11:47:00.000Z", favorite = true,
+            city = "Schwarzwald", country = "Deutschland", lat = 48.3, lon = 8.2,
+        ),
+        asset(
+            id = "demo-4", drawable = "demo_4", width = 1920, height = 1080,
+            takenAt = "2025-07-08T15:20:00.000Z",
+            city = "Sylt", country = "Deutschland", lat = 54.9, lon = 8.3,
+        ),
+        asset(
+            id = "demo-5", drawable = "demo_5", width = 1080, height = 1920,
+            takenAt = "2024-03-15T09:12:00.000Z",
+            city = "München", country = "Deutschland", lat = 48.1351, lon = 11.582,
+        ),
+        asset(
+            id = "demo-6", drawable = "demo_6", width = 1080, height = 1920,
+            takenAt = "2022-10-01T16:40:00.000Z", favorite = true,
+            city = "Hamburg", country = "Deutschland", lat = 53.5511, lon = 9.9937,
+            faces = listOf(FaceBox(0.40f, 0.18f, 0.60f, 0.42f)),
+        ),
+    )
+
+    override suspend fun albums(): List<Album> = listOf(
+        Album(id = "demo-album-alpen", name = "Alpen 2023", assetCount = 3),
+        Album(id = "demo-album-staedte", name = "Städte", assetCount = 3),
+    )
+
+    override suspend fun people(): List<Person> = listOf(
+        Person(id = "demo-person-1", name = "Demo Person"),
+    )
+
+    override suspend fun searchAssets(query: AssetQuery): AssetPage {
+        val items = assets.filter { query.isFavorite == null || it.isFavorite == query.isFavorite }
+        return AssetPage(items = items, nextCursor = null)
+    }
+
+    override suspend fun facesFor(assetId: String): List<FaceBox> =
+        assets.firstOrNull { it.id == assetId }?.faces ?: emptyList()
+
+    override suspend fun memoriesOnThisDay(): List<MediaAsset> = assets.filter { it.memoryBadge != null }
+}

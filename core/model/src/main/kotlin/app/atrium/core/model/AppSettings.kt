@@ -29,4 +29,6 @@ data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val weatherLatitude: Double? = null,
     val weatherLongitude: Double? = null,
+    /** Nur in Debug-Builds nutzbar: serviert lokale Beispieldaten statt Immich. */
+    val demoMode: Boolean = false,
 )
