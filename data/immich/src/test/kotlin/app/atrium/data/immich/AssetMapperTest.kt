@@ -1,0 +1,89 @@
+package app.atrium.data.immich
+
+import app.atrium.core.model.MediaKind
+import app.atrium.data.immich.api.model.AssetFaceResponseDto
+import app.atrium.data.immich.api.model.AssetResponseDto
+import app.atrium.data.immich.api.model.AssetTypeEnum
+import app.atrium.data.immich.api.model.AssetVisibility
+import app.atrium.data.immich.api.model.ExifResponseDto
+import java.time.LocalDate
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class AssetMapperTest {
+
+    private fun dto(type: AssetTypeEnum = AssetTypeEnum.IMAGE) = AssetResponseDto(
+        checksum = "abc",
+        createdAt = "2026-01-01T00:00:00Z",
+        fileCreatedAt = "2026-01-01T00:00:00Z",
+        fileModifiedAt = "2026-01-01T00:00:00Z",
+        hasMetadata = true,
+        id = "asset-1",
+        isArchived = false,
+        isEdited = false,
+        isFavorite = true,
+        isOffline = false,
+        isTrashed = false,
+        localDateTime = "2024-06-15T10:30:00",
+        originalFileName = "foto.jpg",
+        originalPath = "/data/foto.jpg",
+        ownerId = "user-1",
+        type = type,
+        updatedAt = "2026-01-01T00:00:00Z",
+        visibility = AssetVisibility.TIMELINE,
+        width = 4000,
+        height = 3000,
+        exifInfo = ExifResponseDto(
+            city = "Berlin",
+            country = "Deutschland",
+            latitude = 52.52,
+            longitude = 13.405,
+            dateTimeOriginal = "2024-06-15T10:30:00",
+        ),
+    )
+
+    @Test
+    fun mapsImageAssetWithUrlsAndExif() {
+        val asset = AssetMapper.toMediaAsset(dto(), "http://immich.local:2283")!!
+        assertEquals(MediaKind.IMAGE, asset.kind)
+        assertEquals("http://immich.local:2283/api/assets/asset-1/thumbnail?size=preview", asset.thumbnailUrl)
+        assertEquals("http://immich.local:2283/api/assets/asset-1/original", asset.originalUrl)
+        assertNull(asset.videoUrl)
+        assertEquals("Berlin", asset.city)
+        assertEquals(52.52, asset.latitude!!, 0.0001)
+        assertTrue(asset.isFavorite)
+        assertEquals(false, asset.isPortrait)
+    }
+
+    @Test
+    fun mapsVideoAssetWithPlaybackUrl() {
+        val asset = AssetMapper.toMediaAsset(dto(AssetTypeEnum.VIDEO), "http://x")!!
+        assertEquals(MediaKind.VIDEO, asset.kind)
+        assertEquals("http://x/api/assets/asset-1/video/playback", asset.videoUrl)
+    }
+
+    @Test
+    fun faceBoxIsNormalizedByImageSize() {
+        val face = AssetFaceResponseDto(
+            boundingBoxX1 = 1000, boundingBoxY1 = 500,
+            boundingBoxX2 = 2000, boundingBoxY2 = 1500,
+            id = "face-1", imageWidth = 4000, imageHeight = 3000,
+            person = kotlinx.serialization.json.JsonNull,
+        )
+        val box = AssetMapper.toFaceBox(face)!!
+        assertEquals(0.25f, box.x1, 0.0001f)
+        assertEquals(0.5f, box.x2, 0.0001f)
+        assertEquals(1f / 3f, box.centerY, 0.0001f)
+    }
+
+    @Test
+    fun memoryBadgeCountsYears() {
+        val now = LocalDate.of(2026, 12, 1)
+        assertEquals("Vor 2 Jahren", AssetMapper.memoryBadge("2024-06-15T10:30:00Z", now))
+        assertEquals("Vor 1 Jahr", AssetMapper.memoryBadge("2025-12-01T08:00:00Z", now))
+        assertNull(AssetMapper.memoryBadge("2026-11-30T08:00:00Z", now))
+        assertNull(AssetMapper.memoryBadge("kaputt", now))
+    }
+}

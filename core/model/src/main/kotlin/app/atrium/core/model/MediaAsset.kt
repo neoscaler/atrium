@@ -1,0 +1,41 @@
+package app.atrium.core.model
+
+enum class MediaKind {
+    IMAGE,
+    VIDEO,
+}
+
+/**
+ * Gesichts-Bounding-Box, normalisiert auf 0..1 relativ zur Originalbild-Größe.
+ */
+data class FaceBox(
+    val x1: Float,
+    val y1: Float,
+    val x2: Float,
+    val y2: Float,
+) {
+    val centerX: Float get() = (x1 + x2) / 2f
+    val centerY: Float get() = (y1 + y2) / 2f
+    val area: Float get() = (x2 - x1).coerceAtLeast(0f) * (y2 - y1).coerceAtLeast(0f)
+}
+
+data class MediaAsset(
+    val id: String,
+    val kind: MediaKind,
+    val width: Int?,
+    val height: Int?,
+    val takenAt: String?,
+    val isFavorite: Boolean,
+    val city: String?,
+    val country: String?,
+    val latitude: Double?,
+    val longitude: Double?,
+    val faces: List<FaceBox> = emptyList(),
+    val memoryBadge: String? = null,
+    val thumbnailUrl: String,
+    val originalUrl: String,
+    val videoUrl: String?,
+) {
+    val isPortrait: Boolean
+        get() = width != null && height != null && height > width
+}

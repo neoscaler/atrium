@@ -17,6 +17,17 @@ apiClientGenerator {
             basePackage = "app.atrium.data.immich.api"
             engine = "io.ktor.client.engine.okhttp.OkHttp"
             userAgent = "Atrium/0.1.0 (Android)"
+            allowedPaths = listOf(
+                "/auth/validateToken",
+                "/search/metadata",
+                "/albums",
+                "/albums/{id}/assets",
+                "/memories",
+                "/people",
+                "/faces",
+                "/server/version",
+                "/assets/{id}",
+            )
         }
     }
 }
