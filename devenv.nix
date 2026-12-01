@@ -3,12 +3,12 @@
 let
   # Newer devenv no longer interpolates $DEVENV_ROOT into env; resolve root directly.
   root = let envRoot = builtins.getEnv "DEVENV_ROOT"; in if envRoot != "" then envRoot else toString ./.;
-  # aapt2 version expected by AGP 8.13.2; patched as a Nix derivation (NixOS cannot
+  # aapt2 version expected by AGP 9.5.3; patched as a Nix derivation (NixOS cannot
   # run the generic Linux binary otherwise).
-  aapt2Version = "8.13.2-14304508";
+  aapt2Version = "9.5.3-16666295";
   aapt2Jar = pkgs.fetchurl {
     url = "https://dl.google.com/dl/android/maven2/com/android/tools/build/aapt2/${aapt2Version}/aapt2-${aapt2Version}-linux.jar";
-    hash = "sha256-g5YJ1td21t1goCqld9lxk84+ZQzx3qq/BiMh4ju9a/Y=";
+    hash = "sha256-+hAUyxQxYi0pLvVbqHDnWILqGZh77FQWmLkS9Eai0I8=";
   };
   aapt2 = pkgs.runCommand "aapt2-nix-${aapt2Version}" { nativeBuildInputs = [ pkgs.unzip pkgs.patchelf ]; } ''
     mkdir -p tmp "$out/bin"
@@ -26,7 +26,7 @@ in
   };
 
   packages = [
-    pkgs.gradle_8 # only to bootstrap the wrapper; builds run via ./gradlew
+    pkgs.gradle_9 # bootstrap for ./gradlew and codegen (litote plugin needs Gradle 9+)
     pkgs.unzip
     pkgs.curl
     pkgs.jq

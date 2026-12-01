@@ -14,11 +14,12 @@ Immich v3 API via API key — no WebView, no middleware, no Docker.
 
 ## Tech stack (pinned, see `gradle/libs.versions.toml`)
 
-Kotlin 2.2.20 · AGP 8.13.2 (compileSdk/targetSdk 36, minSdk 28, JVM 17) · Compose BOM
-2025.09.01 (Material 3 **1.4 = Expressive**, responsive UI via WindowSizeClass) · Hilt 2.57.2
-(KSP 2.2.20-2.0.4) · Ktor 3.3.3 + kotlinx.serialization · Coil 3.3.0 · Media3 1.10.1 ·
-CameraX 1.4.1 + ML Kit Barcode + ZXing · DataStore + EncryptedSharedPreferences (Keystore) ·
-LeakCanary (debug) · Open-Meteo (weather, keyless). Gradle 8.14.8 (wrapper).
+Kotlin 2.4.21 · AGP 9.5.3 (built-in Kotlin, no kotlin-android plugin; compileSdk 37.2/targetSdk 36,
+minSdk 28, JVM 17) · Compose BOM 2026.11.01 (Material 3 **1.5 = Expressive**, responsive UI via
+WindowSizeClass) · Hilt 2.60.1 (KSP 2.3.14) · Ktor 3.6.2 + kotlinx.serialization 1.13.0 ·
+Coil 3.6.3 · Media3 1.11.1 · CameraX 1.7.0 + ML Kit Barcode + ZXing · DataStore 1.3.0 +
+EncryptedSharedPreferences (Keystore) · LeakCanary (debug) · Open-Meteo (weather, keyless).
+Gradle 9.9.3 (wrapper).
 
 ## Architecture
 
