@@ -1,0 +1,97 @@
+package app.atrium.core.media
+
+import android.content.Context
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultHttpDataSource
+import app.atrium.core.common.AppDispatchers
+import app.atrium.core.datastore.SecureStore
+import app.atrium.core.model.ServerConfig
+import coil3.ImageLoader
+import coil3.network.okhttp.OkHttpNetworkFetcherFactory
+import dagger.hilt.android.qualifiers.ApplicationContext
+import java.net.URI
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
+import okhttp3.OkHttpClient
+import okhttp3.Request
+
+private const val DISK_CACHE_BYTES = 512L * 1024 * 1024
+
+/**
+ * Baut Coil-ImageLoader und Media3-HttpDataSource mit x-api-key-Header
+ * (nur für den konfigurierten Immich-Host). Rebuild bei Config-Wechsel.
+ * Caches bewusst klein für 24/7-Betrieb.
+ */
+@Singleton
+class ImmichMediaFactory @Inject constructor(
+    @ApplicationContext private val context: Context,
+    secureStore: SecureStore,
+    dispatchers: AppDispatchers,
+) {
+    @Volatile
+    var imageLoader: ImageLoader
+
+    @Volatile
+    var httpDataSourceFactory: DefaultHttpDataSource.Factory
+
+    init {
+        CoroutineScope(dispatchers.io + SupervisorJob()).launch {
+            secureStore.config.collectLatest { config ->
+                if (config != null) rebuild(config) else Unit
+            }
+        }
+        // synchroner Initial-Build, damit Player sofort starten kann
+        secureStore.read()?.let { rebuild(it) }
+        imageLoader = buildImageLoader(null)
+        httpDataSourceFactory = buildDataSourceFactory(null)
+    }
+
+    @UnstableApi
+    private fun rebuild(config: ServerConfig) {
+        val host: String? = runCatching { URI(config.baseUrl).host }.getOrNull()
+        val auth = host?.let { it to config.apiKey }
+        imageLoader = buildImageLoader(auth)
+        httpDataSourceFactory = buildDataSourceFactory(auth)
+    }
+
+    private fun buildImageLoader(auth: Pair<String, String>?): ImageLoader {
+        val okHttp = OkHttpClient.Builder()
+            .addInterceptor { chain ->
+                val request = chain.request()
+                val host = request.url.host
+                val header = if (auth != null && host == auth.first) {
+                    request.newBuilder().header("x-api-key", auth.second).build()
+                } else {
+                    request
+                }
+                chain.proceed(header)
+            }
+            .build()
+        return ImageLoader.Builder(context)
+            .components { add(OkHttpNetworkFetcherFactory(okHttp)) }
+            .memoryCache {
+                coil3.memory.MemoryCache.Builder()
+                    .maxSizePercent(context, 0.10)
+                    .build()
+            }
+            .diskCache {
+                coil3.disk.DiskCache.Builder()
+                    .maxSizeBytes(DISK_CACHE_BYTES)
+                    .build()
+            }
+            .build()
+    }
+
+    private fun buildDataSourceFactory(auth: Pair<String, String>?): DefaultHttpDataSource.Factory {
+        val factory = DefaultHttpDataSource.Factory()
+            .setUserAgent("Atrium/0.1.0 (Android)")
+        if (auth != null) {
+            factory.setDefaultRequestProperties(mapOf("x-api-key" to auth.second))
+        }
+        return factory
+    }
+}

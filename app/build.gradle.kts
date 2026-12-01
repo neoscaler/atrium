@@ -28,8 +28,12 @@ dependencies {
     implementation(project(":core:datastore"))
     implementation(project(":core:designsystem"))
     implementation(project(":domain"))
+    implementation(project(":data:immich"))
     implementation(project(":data:settings"))
     implementation(project(":feature:settings"))
+    implementation(project(":feature:player"))
+    implementation(project(":core:ui"))
+    implementation(project(":core:media"))
 
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
@@ -40,6 +44,8 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.core.ktx)
+    implementation(libs.media3.exoplayer)
+    implementation(libs.coil.compose)
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
     debugImplementation(libs.leakcanary)
@@ -52,6 +58,6 @@ android {
     }
 }
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
-    kotlinOptions.jvmTarget = "17"
+    compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
 }
 

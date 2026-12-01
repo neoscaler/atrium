@@ -5,32 +5,32 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.media3.exoplayer.ExoPlayer
 import app.atrium.core.common.DeepLinkBus
 import app.atrium.core.designsystem.AtriumTheme
-import app.atrium.core.model.ServerConfig
+import app.atrium.core.media.ImmichMediaFactory
 import app.atrium.domain.SecureConfigRepository
+import app.atrium.feature.player.PlayerScreen
 import app.atrium.feature.settings.QrPayloadParser
+import app.atrium.feature.settings.SettingsScreen
 import app.atrium.feature.settings.SetupScreen
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -41,6 +41,12 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var deepLinkBus: DeepLinkBus
 
+    @Inject
+    lateinit var mediaFactory: ImmichMediaFactory
+
+    @Inject
+    lateinit var exoPlayer: ExoPlayer
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -50,13 +56,15 @@ class MainActivity : ComponentActivity() {
         setContent {
             AtriumTheme {
                 val config by configRepository.serverConfig.collectAsStateWithLifecycle()
+                var showSettings by remember { mutableStateOf(false) }
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    if (config == null) {
-                        SetupScreen()
-                    } else {
-                        HomeScreen(
-                            config = config!!,
-                            onLogout = { scope.launch { configRepository.clear() } },
+                    when {
+                        config == null -> SetupScreen()
+                        showSettings -> SettingsScreen(onClose = { showSettings = false })
+                        else -> PlayerScreen(
+                            onOpenSettings = { showSettings = true },
+                            mediaFactory = mediaFactory,
+                            exoPlayer = exoPlayer,
                         )
                     }
                 }
@@ -71,6 +79,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        exoPlayer.release()
         scope.cancel()
         super.onDestroy()
     }
@@ -83,27 +92,5 @@ class MainActivity : ComponentActivity() {
                 scope.launch { deepLinkBus.emit(parsed) }
             }
         }
-    }
-}
-
-@Composable
-private fun HomeScreen(
-    config: ServerConfig,
-    onLogout: () -> Unit,
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text("Atrium", style = MaterialTheme.typography.headlineMedium)
-        Text("Verbunden mit ${config.baseUrl}", style = MaterialTheme.typography.bodyLarge)
-        Text(
-            "Player folgt in Phase 3.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Button(onClick = onLogout) { Text("Verbindung trennen") }
     }
 }

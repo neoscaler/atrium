@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -28,57 +29,59 @@ class SettingsStore @Inject constructor(
 ) {
     private val dataStore = context.settingsDataStore
 
-    val settings: Flow<AppSettings> = dataStore.data.map { prefs ->
-        AppSettings(
-            displayIntervalSeconds = prefs[Keys.INTERVAL_SECONDS] ?: 15,
-            shuffle = prefs[Keys.SHUFFLE] ?: true,
-            sources = (prefs[Keys.SOURCES] ?: setOf("ALL"))
-                .mapNotNull { runCatching { DisplaySource.valueOf(it) }.getOrNull() }
-                .toSet()
-                .ifEmpty { setOf(DisplaySource.ALL) },
-            showClock = prefs[Keys.SHOW_CLOCK] ?: true,
-            showWeather = prefs[Keys.SHOW_WEATHER] ?: false,
-            showExif = prefs[Keys.SHOW_EXIF] ?: false,
-            themeMode = prefs[Keys.THEME_MODE]
-                ?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
-                ?: ThemeMode.SYSTEM,
-        )
-    }
+    val settings: Flow<AppSettings> = dataStore.data.map { it.toAppSettings() }
 
     suspend fun update(transform: (AppSettings) -> AppSettings) {
-        dataStore.edit { prefs ->
-            val current = AppSettings(
-                displayIntervalSeconds = prefs[Keys.INTERVAL_SECONDS] ?: 15,
-                shuffle = prefs[Keys.SHUFFLE] ?: true,
-                sources = (prefs[Keys.SOURCES] ?: setOf("ALL"))
-                    .mapNotNull { runCatching { DisplaySource.valueOf(it) }.getOrNull() }
-                    .toSet()
-                    .ifEmpty { setOf(DisplaySource.ALL) },
-                showClock = prefs[Keys.SHOW_CLOCK] ?: true,
-                showWeather = prefs[Keys.SHOW_WEATHER] ?: false,
-                showExif = prefs[Keys.SHOW_EXIF] ?: false,
-                themeMode = prefs[Keys.THEME_MODE]
-                    ?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
-                    ?: ThemeMode.SYSTEM,
-            )
-            val next = transform(current)
-            prefs[Keys.INTERVAL_SECONDS] = next.displayIntervalSeconds
-            prefs[Keys.SHUFFLE] = next.shuffle
-            prefs[Keys.SOURCES] = next.sources.map { it.name }.toSet()
-            prefs[Keys.SHOW_CLOCK] = next.showClock
-            prefs[Keys.SHOW_WEATHER] = next.showWeather
-            prefs[Keys.SHOW_EXIF] = next.showExif
-            prefs[Keys.THEME_MODE] = next.themeMode.name
-        }
+        dataStore.edit { prefs -> transform(prefs.toAppSettings()).writeTo(prefs) }
+    }
+
+    private fun Preferences.toAppSettings(): AppSettings = AppSettings(
+        displayIntervalSeconds = this[Keys.INTERVAL_SECONDS] ?: 15,
+        shuffle = this[Keys.SHUFFLE] ?: true,
+        kenBurnsEnabled = this[Keys.KEN_BURNS] ?: true,
+        crossfadeEnabled = this[Keys.CROSSFADE] ?: true,
+        showClock = this[Keys.SHOW_CLOCK] ?: true,
+        showWeather = this[Keys.SHOW_WEATHER] ?: false,
+        showExif = this[Keys.SHOW_EXIF] ?: false,
+        showMemoryBadge = this[Keys.SHOW_MEMORY_BADGE] ?: true,
+        sources = (this[Keys.SOURCES] ?: setOf(DisplaySource.ALL.name))
+            .mapNotNull { runCatching { DisplaySource.valueOf(it) }.getOrNull() }
+            .toSet()
+            .ifEmpty { setOf(DisplaySource.ALL) },
+        albumIds = this[Keys.ALBUM_IDS] ?: emptySet(),
+        personIds = this[Keys.PERSON_IDS] ?: emptySet(),
+        themeMode = this[Keys.THEME_MODE]
+            ?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
+            ?: ThemeMode.SYSTEM,
+    )
+
+    private fun AppSettings.writeTo(prefs: MutablePreferences) {
+        prefs[Keys.INTERVAL_SECONDS] = displayIntervalSeconds
+        prefs[Keys.SHUFFLE] = shuffle
+        prefs[Keys.KEN_BURNS] = kenBurnsEnabled
+        prefs[Keys.CROSSFADE] = crossfadeEnabled
+        prefs[Keys.SHOW_CLOCK] = showClock
+        prefs[Keys.SHOW_WEATHER] = showWeather
+        prefs[Keys.SHOW_EXIF] = showExif
+        prefs[Keys.SHOW_MEMORY_BADGE] = showMemoryBadge
+        prefs[Keys.SOURCES] = sources.map { it.name }.toSet()
+        prefs[Keys.ALBUM_IDS] = albumIds
+        prefs[Keys.PERSON_IDS] = personIds
+        prefs[Keys.THEME_MODE] = themeMode.name
     }
 
     private object Keys {
         val INTERVAL_SECONDS = intPreferencesKey("display_interval_seconds")
         val SHUFFLE = booleanPreferencesKey("shuffle")
-        val SOURCES = stringSetPreferencesKey("sources")
+        val KEN_BURNS = booleanPreferencesKey("ken_burns")
+        val CROSSFADE = booleanPreferencesKey("crossfade")
         val SHOW_CLOCK = booleanPreferencesKey("show_clock")
         val SHOW_WEATHER = booleanPreferencesKey("show_weather")
         val SHOW_EXIF = booleanPreferencesKey("show_exif")
+        val SHOW_MEMORY_BADGE = booleanPreferencesKey("show_memory_badge")
+        val SOURCES = stringSetPreferencesKey("sources")
+        val ALBUM_IDS = stringSetPreferencesKey("album_ids")
+        val PERSON_IDS = stringSetPreferencesKey("person_ids")
         val THEME_MODE = stringPreferencesKey("theme_mode")
     }
 }

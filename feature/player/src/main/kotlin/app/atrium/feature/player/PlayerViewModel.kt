@@ -1,0 +1,145 @@
+package app.atrium.feature.player
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import app.atrium.core.common.AppDispatchers
+import app.atrium.core.input.DisplayInput
+import app.atrium.core.model.AppSettings
+import app.atrium.core.model.FaceBox
+import app.atrium.core.model.MediaAsset
+import app.atrium.core.model.MediaKind
+import app.atrium.domain.AppSettingsRepository
+import app.atrium.domain.ImmichRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+@HiltViewModel
+class PlayerViewModel @Inject constructor(
+    private val feed: AssetFeed,
+    private val repository: ImmichRepository,
+    private val settingsRepository: AppSettingsRepository,
+    private val dispatchers: AppDispatchers,
+) : ViewModel() {
+
+    data class UiState(
+        val assets: List<MediaAsset> = emptyList(),
+        val index: Int = 0,
+        val isPlaying: Boolean = true,
+        val showControls: Boolean = false,
+        val faces: List<FaceBox> = emptyList(),
+        val loading: Boolean = true,
+        val error: String? = null,
+        val settings: AppSettings = AppSettings(),
+    ) {
+        val current: MediaAsset? get() = assets.getOrNull(index)
+        val next: MediaAsset? get() = assets.getOrNull(index + 1)
+    }
+
+    private val _state = MutableStateFlow(UiState())
+    val state: StateFlow<UiState> = _state.asStateFlow()
+
+    private var feedKey: String = ""
+
+    init {
+        viewModelScope.launch {
+            settingsRepository.settings.collect { settings ->
+                val key = "${settings.sources}|${settings.albumIds}|${settings.personIds}|${settings.shuffle}"
+                _state.update { it.copy(settings = settings) }
+                if (key != feedKey) {
+                    feedKey = key
+                    reload()
+                }
+            }
+        }
+        viewModelScope.launch {
+            while (true) {
+                val s = _state.value
+                val current = s.current
+                if (s.isPlaying && !s.loading && current != null && current.kind == MediaKind.IMAGE) {
+                    delay(s.settings.displayIntervalSeconds * 1000L)
+                    if (_state.value.isPlaying && _state.value.current?.id == current.id) {
+                        advance()
+                    }
+                } else {
+                    delay(500)
+                }
+            }
+        }
+        viewModelScope.launch {
+            // Gesichter des aktuellen Assets für Smart Crop nachladen
+            _state.collect { s ->
+                val current = s.current
+                if (current != null) {
+                    val faces = runCatching { repository.facesFor(current.id) }
+                        .getOrElse { emptyList() }
+                    if (_state.value.current?.id == current.id) {
+                        _state.update { it.copy(faces = faces) }
+                    }
+                }
+            }
+        }
+    }
+
+    fun onInput(input: DisplayInput) {
+        when (input) {
+            DisplayInput.Next -> advance()
+            DisplayInput.Previous -> previous()
+            DisplayInput.Tap -> _state.update { it.copy(showControls = !it.showControls) }
+            DisplayInput.Center -> _state.update { it.copy(showControls = !it.showControls) }
+            DisplayInput.Back -> _state.update { it.copy(showControls = false) }
+        }
+    }
+
+    fun togglePause() = _state.update { it.copy(isPlaying = !it.isPlaying) }
+
+    fun hideControls() = _state.update { it.copy(showControls = false) }
+
+    fun onVideoEnded() = advance()
+
+    fun advance() {
+        _state.update { s ->
+            if (s.assets.isEmpty()) return@update s
+            val nextIndex = (s.index + 1) % s.assets.size
+            s.copy(index = nextIndex, faces = emptyList(), showControls = false)
+        }
+        if (_state.value.index == 0 && _state.value.assets.isNotEmpty() && _state.value.isPlaying) {
+            // Liste durchlaufen -> neu laden (reshuffle)
+            reload()
+        }
+    }
+
+    fun previous() {
+        _state.update { s ->
+            if (s.assets.isEmpty()) return@update s
+            s.copy(index = (s.index - 1 + s.assets.size) % s.assets.size, faces = emptyList())
+        }
+    }
+
+    fun reload() {
+        viewModelScope.launch(dispatchers.io) {
+            _state.update { it.copy(loading = true, error = null) }
+            feed.load(_state.value.settings).fold(
+                onSuccess = { assets ->
+                    _state.update {
+                        it.copy(
+                            assets = assets,
+                            index = 0,
+                            faces = emptyList(),
+                            loading = false,
+                            error = if (assets.isEmpty()) "Keine Medien in den gewählten Quellen gefunden." else null,
+                        )
+                    }
+                },
+                onFailure = { e ->
+                    _state.update { it.copy(loading = false, error = "Fehler beim Laden: ${e.message}") }
+                },
+            )
+        }
+    }
+}

@@ -23,6 +23,7 @@ include(
     ":core:designsystem",
     ":core:ui",
     ":core:input",
+    ":core:media",
     ":domain",
     ":data:immich",
     ":data:weather",
