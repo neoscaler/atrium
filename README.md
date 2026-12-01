@@ -37,9 +37,15 @@ einem Immich-Server per API-Key, ohne WebView, Middleware oder Docker-Container.
 scripts/dev.sh                   # build + tests + adb install + App starten
 ```
 
-Beschleunigung: Gradle Configuration Cache + Parallel + Build Cache sind in
-`gradle.properties` aktiv, `configureondemand` spart Modul-Konfiguration,
-KSP ist inkrementell. CI baut identisch (`.github/workflows/ci.yml`).
+Beschleunigung (gemessen auf diesem Repo, mit Daemon):
+
+- Daemon + Configuration Cache + Build Cache: **~2 s** für `assembleDebug + testDebugUnitTest` ohne Änderungen (kalter Daemon ~36 s)
+- `scripts/compile.sh` — nur `:app:compileDebugKotlin`, **~4 s**
+- `scripts/watch.sh` — `--continuous`: baut bei jeder Dateiänderung automatisch neu
+- `configureondemand`, `nonTransitiveRClass`, KSP incrementell, Compose Strong Skipping, Test-`maxParallelForks`
+- Faustregel: nie `--no-daemon` in der Entwicklung verwenden
+
+CI baut identisch (`.github/workflows/ci.yml`).
 
 ## Modulstruktur
 
