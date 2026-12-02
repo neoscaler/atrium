@@ -15,13 +15,15 @@ android {
         applicationId = "app.atrium"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
+        ndk { abiFilters += setOf("arm64-v8a", "armeabi-v7a") }
         // Version aus CI-Properties (Tag), lokal Fallback
         versionCode = (findProperty("versionCode") as String?)?.toIntOrNull() ?: 1
         versionName = (findProperty("versionName") as String?) ?: "0.1.0"
     }
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             // No keystore secret in the repo: sign release with debug key (own devices only)
             signingConfig = signingConfigs.getByName("debug")
         }
