@@ -44,16 +44,20 @@ class ImmichMediaFactory @Inject constructor(
                 if (config != null) rebuild(config) else Unit
             }
         }
-        // synchroner Initial-Build, damit Player sofort starten kann
-        secureStore.read()?.let { rebuild(it) }
-        imageLoader = buildImageLoader(null)
-        httpDataSourceFactory = buildDataSourceFactory(null)
+        // synchroner Initial-Build MIT Auth, damit der Player sofort starten kann
+        val auth = secureStore.read()?.let { authFor(it) }
+        imageLoader = buildImageLoader(auth)
+        httpDataSourceFactory = buildDataSourceFactory(auth)
+    }
+
+    private fun authFor(config: ServerConfig): Pair<String, String>? {
+        val host = runCatching { URI(config.baseUrl).host }.getOrNull() ?: return null
+        return host to config.apiKey
     }
 
     @UnstableApi
     private fun rebuild(config: ServerConfig) {
-        val host: String? = runCatching { URI(config.baseUrl).host }.getOrNull()
-        val auth = host?.let { it to config.apiKey }
+        val auth = authFor(config)
         imageLoader = buildImageLoader(auth)
         httpDataSourceFactory = buildDataSourceFactory(auth)
     }
