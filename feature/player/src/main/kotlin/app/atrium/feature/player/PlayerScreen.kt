@@ -126,7 +126,7 @@ fun PlayerScreen(
                 when (asset.kind) {
                     MediaKind.IMAGE -> ImageStage(
                         asset = asset,
-                        next = if (state.next?.isPortrait == true) state.next else null,
+                        next = state.next,
                         faces = state.faces,
                         settings = state.settings,
                         imageLoader = imageLoader,
@@ -259,11 +259,22 @@ private fun ImageStage(
     imageLoader: coil3.ImageLoader,
 ) {
     val context = LocalContext.current
+    val wide = LocalConfiguration.current.screenWidthDp >= 600
     if (asset.isPortrait) {
-        // Hochkant: unscharfer Fill + Bild eingepasst; bei zwei Hochkantbildern Duo-Split
+        // Hochkant: unscharfer Fill + Bild eingepasst. Im breiten (Landscape-)Layout
+        // immer zwei Bilder nebeneinander mit Crop — der Bildschirm bleibt voll.
         Box(Modifier.fillMaxSize()) {
             BlurredBackground(asset, imageLoader)
-            if (next != null) {
+            if (wide) {
+                val neighbor = next ?: asset
+                Row(
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    PortraitImage(asset, settings, imageLoader, Modifier.weight(1f), ContentScale.Crop)
+                    PortraitImage(neighbor, settings, imageLoader, Modifier.weight(1f), ContentScale.Crop)
+                }
+            } else if (next?.isPortrait == true) {
                 Row(
                     modifier = Modifier.fillMaxSize().padding(48.dp),
                     horizontalArrangement = Arrangement.spacedBy(24.dp),
@@ -294,6 +305,7 @@ private fun PortraitImage(
     settings: app.atrium.core.model.AppSettings,
     imageLoader: coil3.ImageLoader,
     modifier: Modifier = Modifier,
+    contentScale: ContentScale = ContentScale.Fit,
 ) {
     val context = LocalContext.current
     var loadError by remember(asset.id) { mutableStateOf<String?>(null) }
@@ -305,7 +317,7 @@ private fun PortraitImage(
                 .build(),
             contentDescription = null,
             imageLoader = imageLoader,
-            contentScale = ContentScale.Fit,
+            contentScale = contentScale,
             onError = { result ->
                 loadError = result.result.throwable.message ?: "error"
                 app.atrium.core.common.AppLogger.e("Player", "portrait image failed: ${asset.thumbnailUrl}", result.result.throwable)

@@ -142,6 +142,14 @@ class PlayerScreenshotTest {
         paparazzi.snapshot(name = "landscape_01_first_asset") { render() }
         viewModel.onInput(DisplayInput.Tap)
         paparazzi.snapshot(name = "landscape_02_controls") { render() }
+        viewModel.onInput(DisplayInput.Tap)
+
+        // durch die Assets blättern — auch Hochkant-Assets im breiten Layout (Duo-Split)
+        repeat(5) { i ->
+            viewModel.advance()
+            Thread.sleep(2500)
+            paparazzi.snapshot(name = "landscape_asset_${i + 2}") { render() }
+        }
     }
 
     /** Copies the demo drawables into cacheDir and rewrites URIs to file://. */
