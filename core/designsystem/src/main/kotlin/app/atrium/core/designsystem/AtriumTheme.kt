@@ -29,6 +29,25 @@ private val NightDarkScheme = darkColorScheme(
     onError = Color(0xFF601410),
 )
 
+// Day scheme: the night scheme's grey family inverted — no stock M3 purple,
+// the near-black ink stays primary. Composed for readability, not a mechanical invert.
+private val DayLightScheme = lightColorScheme(
+    primary = Color(0xFF141416),
+    onPrimary = Color(0xFFF2F2F4),
+    primaryContainer = Color(0xFFE4E4E8),
+    onPrimaryContainer = Color(0xFF141416),
+    secondaryContainer = Color(0xFFE4E4E8),
+    onSecondaryContainer = Color(0xFF141416),
+    background = Color(0xFFFBFBFC),
+    surface = Color(0xFFFBFBFC),
+    surfaceVariant = Color(0xFFECECEE),
+    onSurface = Color(0xFF141416),
+    onSurfaceVariant = Color(0xFF5F5F68),
+    outline = Color(0xFFC6C6CC),
+    error = Color(0xFFA8352C),
+    onError = Color(0xFFFFFFFF),
+)
+
 private val AtriumTypography = Typography(
     displayLarge = TextStyle(
         fontWeight = FontWeight.Light,
@@ -45,7 +64,7 @@ fun AtriumTheme(
     content: @Composable () -> Unit,
 ) {
     MaterialTheme(
-        colorScheme = if (darkTheme) NightDarkScheme else lightColorScheme(),
+        colorScheme = if (darkTheme) NightDarkScheme else DayLightScheme,
         typography = AtriumTypography,
         content = content,
     )
