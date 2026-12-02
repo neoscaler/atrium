@@ -54,6 +54,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -156,6 +157,20 @@ private fun SettingsContent(
 
     val context = LocalContext.current
     val activity = context as? ComponentActivity
+    val versionName = remember {
+        runCatching {
+            val info = if (android.os.Build.VERSION.SDK_INT >= 33) {
+                context.packageManager.getPackageInfo(
+                    context.packageName,
+                    PackageManager.PackageInfoFlags.of(0L),
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                context.packageManager.getPackageInfo(context.packageName, 0)
+            }
+            info.versionName
+        }.getOrElse { null }
+    }
     val locationPermissions = arrayOf(
         Manifest.permission.ACCESS_FINE_LOCATION,
         Manifest.permission.ACCESS_COARSE_LOCATION,
@@ -219,18 +234,39 @@ private fun SettingsContent(
         }
 
         SectionCard("Sources") {
+            val allSelected = DisplaySource.ALL in settings.sources
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 DisplaySource.entries.forEach { source ->
+                    val coveredByAll = allSelected && source != DisplaySource.ALL && source != DisplaySource.MEMORIES
                     androidx.compose.material3.FilterChip(
                         selected = source in settings.sources,
+                        enabled = !coveredByAll,
                         onClick = {
                             onUpdate { s ->
-                                s.copy(sources = if (source in s.sources) s.sources - source else s.sources + source)
+                                if (source == DisplaySource.ALL && DisplaySource.ALL !in s.sources) {
+                                    // ALL schliesst Alben/Personen/Favoriten aus
+                                    s.copy(
+                                        sources = s.sources - setOf(
+                                            DisplaySource.ALBUMS,
+                                            DisplaySource.PEOPLE,
+                                            DisplaySource.FAVORITES,
+                                        ) + DisplaySource.ALL,
+                                    )
+                                } else {
+                                    s.copy(sources = if (source in s.sources) s.sources - source else s.sources + source)
+                                }
                             }
                         },
                         label = { Text(sourceLabel(source)) },
                     )
                 }
+            }
+            if (allSelected) {
+                Text(
+                    text = "All covers albums, people and favorites. Memories can be added on top.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
             if (DisplaySource.ALBUMS in settings.sources) {
                 OutlinedButton(onClick = { showAlbumPicker = true }) {
@@ -275,6 +311,14 @@ private fun SettingsContent(
                 )
             }
         }
+
+        Text(
+            text = "atrium ${versionName ?: "debug"}",
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 
     if (showQrShare) {
