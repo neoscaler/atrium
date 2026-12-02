@@ -43,7 +43,20 @@ jobs:
         id: version
         run: echo "name=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
 
-      # Release-APK (debug-signiert, siehe app/build.gradle.kts) + Unit-Tests
+      # Keystore + credentials aus Repo-Secrets; keystore.properties ist gitignored (siehe app/build.gradle.kts)
+      - name: Signing-Key aus Secrets
+        env:
+          ATRIUM_KEYSTORE_BASE64: ${{ secrets.ATRIUM_KEYSTORE_BASE64 }}
+          ATRIUM_KEYSTORE_PASSWORD: ${{ secrets.ATRIUM_KEYSTORE_PASSWORD }}
+          ATRIUM_KEY_ALIAS: ${{ secrets.ATRIUM_KEY_ALIAS }}
+          ATRIUM_KEY_PASSWORD: ${{ secrets.ATRIUM_KEY_PASSWORD }}
+        run: |
+          mkdir -p "$HOME/.android"
+          echo "$ATRIUM_KEYSTORE_BASE64" | base64 -d > "$HOME/.android/atrium-signing.keystore"
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+            "$HOME/.android/atrium-signing.keystore" "$ATRIUM_KEYSTORE_PASSWORD" "$ATRIUM_KEY_ALIAS" "$ATRIUM_KEY_PASSWORD" > keystore.properties
+
+      # Release-APK (signiert mit CI-Key, siehe app/build.gradle.kts) + Unit-Tests
       - name: Build and test
         run: ./gradlew :app:assembleRelease testDebugUnitTest --no-daemon
           -PversionName=${{ steps.version.outputs.name }}

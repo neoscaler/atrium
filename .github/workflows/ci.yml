@@ -31,6 +31,19 @@ jobs:
           key: gradle-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: gradle-${{ runner.os }}-
 
+      # Keystore + credentials aus Repo-Secrets; keystore.properties ist gitignored (siehe app/build.gradle.kts)
+      - name: Signing-Key aus Secrets
+        env:
+          ATRIUM_KEYSTORE_BASE64: ${{ secrets.ATRIUM_KEYSTORE_BASE64 }}
+          ATRIUM_KEYSTORE_PASSWORD: ${{ secrets.ATRIUM_KEYSTORE_PASSWORD }}
+          ATRIUM_KEY_ALIAS: ${{ secrets.ATRIUM_KEY_ALIAS }}
+          ATRIUM_KEY_PASSWORD: ${{ secrets.ATRIUM_KEY_PASSWORD }}
+        run: |
+          mkdir -p "$HOME/.android"
+          echo "$ATRIUM_KEYSTORE_BASE64" | base64 -d > "$HOME/.android/atrium-signing.keystore"
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+            "$HOME/.android/atrium-signing.keystore" "$ATRIUM_KEYSTORE_PASSWORD" "$ATRIUM_KEY_ALIAS" "$ATRIUM_KEY_PASSWORD" > keystore.properties
+
       # Compile + APK + Unit-Tests (Smoke-Test auf JVM-Ebene)
       - name: Build and test
         run: ./gradlew :app:assembleDebug testDebugUnitTest --no-daemon

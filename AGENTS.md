@@ -81,8 +81,14 @@ scripts/dev.sh                # build + tests + adb install + launch app
 - `ORG_GRADLE_PROJECT_android.aapt2FromMavenOverride` is set automatically by devenv (NixOS aapt2 patch); not needed on regular Linux.
 - CI: `.github/workflows/ci.yml` (JDK 21, SDK 36, `assembleDebug + testDebugUnitTest`, APK artifact).
 - Release: `.github/workflows/release.yml` on tag `v*` or release published — `assembleRelease`
-  (debug-signed, version from tag via `-PversionName/-PversionCode`), APK as artifact + attached to the
+  (version from tag via `-PversionName/-PversionCode`), APK as artifact + attached to the
   release (`atrium-<version>.apk`).
+- Signing: both build types sign with a local keystore outside the repo
+  (`~/.android/atrium-signing.keystore`, credentials in gitignored `keystore.properties` at repo root)
+  so the signature stays stable across machines — required for in-place updates. Without
+  `keystore.properties` both fall back to the debug key. Never commit the keystore or the properties.
+  CI/release workflows write `keystore.properties` from repo secrets: `ATRIUM_KEYSTORE_BASE64`
+  (keystore as base64), `ATRIUM_KEYSTORE_PASSWORD`, `ATRIUM_KEY_ALIAS`, `ATRIUM_KEY_PASSWORD`.
 - Demo mode (debug only): `atrium://demo?interval=3&weather=1&exif=1` or button in setup —
   `FakeImmichRepository` serves sample photos from `app/src/debug/res/drawable-nodpi` as
   `android.resource://` URIs, no Immich/network. Headless screenshots (JVM, no emulator):

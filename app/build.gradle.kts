@@ -1,3 +1,16 @@
+// Signing key lives outside the repo (public project); credentials in gitignored keystore.properties
+// (local file, or written by CI from GitHub secrets). Without it, both build types use the debug key.
+val keystoreProperties = rootProject.file("keystore.properties")
+val signingProps: Map<String, String> = if (keystoreProperties.exists()) {
+    keystoreProperties.readLines().filter { '=' in it }.associate { line ->
+        val idx = line.indexOf('=')
+        line.substring(0, idx) to line.substring(idx + 1)
+    }
+} else {
+    emptyMap()
+}
+val signingName = if (signingProps.isNotEmpty()) "atrium" else "debug"
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -20,12 +33,22 @@ android {
         versionCode = (findProperty("versionCode") as String?)?.toIntOrNull() ?: 1
         versionName = (findProperty("versionName") as String?) ?: "0.1.0"
     }
+    signingConfigs {
+        create("atrium") {
+            storeFile = file(signingProps.getValue("storeFile"))
+            storePassword = signingProps.getValue("storePassword")
+            keyAlias = signingProps.getValue("keyAlias")
+            keyPassword = signingProps.getValue("keyPassword")
+        }
+    }
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName(signingName)
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            // No keystore secret in the repo: sign release with debug key (own devices only)
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(signingName)
         }
     }
 }
