@@ -1,6 +1,7 @@
 package app.atrium.feature.player
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -21,11 +22,9 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.ui.res.painterResource
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -36,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
@@ -68,7 +68,7 @@ fun PlayerScreen(
 
     LaunchedEffect(state.showControls) {
         if (state.showControls) {
-            delay(5_000)
+            delay(3_000)
             viewModel.hideControls()
         }
     }
@@ -205,7 +205,7 @@ fun PlayerScreen(
             }
         }
 
-        // Bottom bar: EXIF left, control pill right — one row, no overlap
+        // Bottom bar: nur noch EXIF links
         if (showBottomBar) {
             Row(
                 modifier = Modifier
@@ -219,36 +219,37 @@ fun PlayerScreen(
                 if (state.settings.showExif && current != null) {
                     ExifOverlay(asset = current, modifier = Modifier.weight(1f, fill = false))
                 }
-                // Control bar (auto-hide) as translucent pill
-                if (state.showControls) {
-                    Surface(
-                        shape = MaterialTheme.shapes.extraLarge,
-                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
-                        contentColor = MaterialTheme.colorScheme.onSurface,
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            IconButton(onClick = { viewModel.onInput(DisplayInput.Previous) }) {
-                                Icon(painterResource(LucideR.drawable.lucide_ic_chevron_left), contentDescription = stringResource(R.string.player_cd_back), modifier = Modifier.size(24.dp))
-                            }
-                            FloatingActionButton(onClick = { viewModel.togglePause() }) {
-                                Icon(
-                                    painterResource(if (state.isPlaying) LucideR.drawable.lucide_ic_pause else LucideR.drawable.lucide_ic_play),
-                                    contentDescription = stringResource(R.string.player_cd_pause_play),
-                                    modifier = Modifier.size(24.dp),
-                                )
-                            }
-                            IconButton(onClick = { viewModel.onInput(DisplayInput.Next) }) {
-                                Icon(painterResource(LucideR.drawable.lucide_ic_chevron_right), contentDescription = stringResource(R.string.player_cd_next), modifier = Modifier.size(24.dp))
-                            }
-                            IconButton(onClick = onOpenSettings) {
-                                Icon(painterResource(LucideR.drawable.lucide_ic_settings), contentDescription = stringResource(R.string.player_cd_settings), modifier = Modifier.size(24.dp))
-                            }
-                        }
-                    }
+            }
+        }
+
+        // Tap-Hinweis: nur ein dezentes Slide-Icon mittig + kleines Settings-Zahnrad, blendet von selbst aus
+        AnimatedVisibility(
+            visible = state.showControls,
+            enter = fadeIn(tween(300)),
+            exit = fadeOut(tween(600)),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            Box(Modifier.fillMaxSize()) {
+                Icon(
+                    painter = painterResource(LucideR.drawable.lucide_ic_chevrons_left_right),
+                    contentDescription = null,
+                    tint = Color.White.copy(alpha = 0.55f),
+                    modifier = Modifier.align(Alignment.Center).size(44.dp),
+                )
+                IconButton(
+                    onClick = onOpenSettings,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .windowInsetsPadding(WindowInsets.safeDrawing)
+                        .padding(16.dp)
+                        .alpha(0.6f),
+                ) {
+                    Icon(
+                        painter = painterResource(LucideR.drawable.lucide_ic_settings),
+                        contentDescription = stringResource(R.string.player_cd_settings),
+                        tint = Color.White,
+                        modifier = Modifier.size(24.dp),
+                    )
                 }
             }
         }
@@ -271,13 +272,14 @@ private fun ImageStage(
         Box(Modifier.fillMaxSize()) {
             BlurredBackground(asset, imageLoader)
             if (wide) {
+                // Zwei Hochkant nebeneinander per Fit — der Blur-Fill füllt die Ränder weich
                 val neighbor = next ?: asset
                 Row(
                     modifier = Modifier.fillMaxSize(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    PortraitImage(asset, settings, imageLoader, Modifier.weight(1f), ContentScale.Crop)
-                    PortraitImage(neighbor, settings, imageLoader, Modifier.weight(1f), ContentScale.Crop)
+                    PortraitImage(asset, settings, imageLoader, Modifier.weight(1f), ContentScale.Fit)
+                    PortraitImage(neighbor, settings, imageLoader, Modifier.weight(1f), ContentScale.Fit)
                 }
             } else if (next?.isPortrait == true) {
                 Row(
@@ -322,6 +324,7 @@ private fun PortraitImage(
                 .build(),
             contentDescription = null,
             imageLoader = imageLoader,
+            placeholder = painterResource(LucideR.drawable.lucide_ic_image),
             contentScale = contentScale,
             onError = { result ->
                 loadError = result.result.throwable.message ?: "error"

@@ -23,6 +23,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -39,6 +40,7 @@ import app.atrium.core.ui.SmartCrop
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import com.composables.icons.lucide.R as LucideR
 
 /**
  * Bild mit Cover-Crop + Gesichts-Smart-Crop + optionalem Ken-Burns-Zoom.
@@ -94,6 +96,7 @@ fun AssetImage(
                 .build(),
             contentDescription = null,
             imageLoader = imageLoader,
+            placeholder = painterResource(LucideR.drawable.lucide_ic_image),
             contentScale = ContentScale.Crop,
             onError = { result ->
                 val message = result.result.throwable.message ?: result.result.throwable::class.simpleName.orEmpty()

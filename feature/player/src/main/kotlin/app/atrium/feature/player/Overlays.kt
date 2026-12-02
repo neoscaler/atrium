@@ -52,7 +52,7 @@ fun ClockOverlay(
     Column(modifier = modifier, horizontalAlignment = Alignment.Start) {
         Text(
             text = now.format(DateTimeFormatter.ofPattern("HH:mm")),
-            style = (if (compact) MaterialTheme.typography.displayMedium else MaterialTheme.typography.displayLarge).onPhoto(),
+            style = (if (compact) MaterialTheme.typography.displaySmall else MaterialTheme.typography.displayLarge).onPhoto(),
             color = Color.White,
         )
         Text(
