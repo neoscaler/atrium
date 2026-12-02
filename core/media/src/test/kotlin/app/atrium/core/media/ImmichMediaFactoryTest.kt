@@ -2,6 +2,7 @@ package app.atrium.core.media
 
 import app.atrium.core.model.ServerConfig
 import okhttp3.Request
+import okio.Path.Companion.toOkioPath
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -35,5 +36,11 @@ class ImmichMediaFactoryTest {
     @Test
     fun `ohne Auth kein Header`() {
         assertNull(request("http://immich.lan:2283/api/x").withApiKey(null).header("x-api-key"))
+    }
+
+    @Test
+    fun `disk cache hat ein Directory gesetzt`() {
+        val dir = java.io.File(System.getProperty("java.io.tmpdir"), "atrium-test-cache").toOkioPath()
+        assertEquals(dir, buildDiskCache(dir).directory)
     }
 }

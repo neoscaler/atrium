@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okio.Path.Companion.toOkioPath
 
 private const val DISK_CACHE_BYTES = 512L * 1024 * 1024
 
@@ -68,11 +69,7 @@ class ImmichMediaFactory @Inject constructor(
                     .maxSizePercent(context, 0.10)
                     .build()
             }
-            .diskCache {
-                coil3.disk.DiskCache.Builder()
-                    .maxSizeBytes(DISK_CACHE_BYTES)
-                    .build()
-            }
+            .diskCache { buildDiskCache(context.cacheDir.toOkioPath().resolve("image_cache")) }
             .build()
     }
 
@@ -85,6 +82,13 @@ class ImmichMediaFactory @Inject constructor(
         return factory
     }
 }
+
+/** Disk-Cache mit festem Directory — ohne directory wirft Coil bei jedem Load "directory == null". */
+internal fun buildDiskCache(directory: okio.Path): coil3.disk.DiskCache =
+    coil3.disk.DiskCache.Builder()
+        .directory(directory)
+        .maxSizeBytes(DISK_CACHE_BYTES)
+        .build()
 
 /** Host + API-Key aus der ServerConfig; null wenn kein Host parsebar. */
 internal fun authFor(config: ServerConfig): Pair<String, String>? {
