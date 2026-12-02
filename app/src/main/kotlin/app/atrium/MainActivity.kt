@@ -92,9 +92,13 @@ class MainActivity : ComponentActivity() {
                         config == null -> showSetup = true
                     }
                 }
+                val demoMode = BuildConfig.DEBUG && settings.demoMode
+                // Player erst mit gespeicherter Konfiguration composieren: sonst läuft sein
+                // ViewModel einmal gegen "nicht konfiguriert" und behält den Fehler.
+                val playerVisible = !showSetup && (config != null || demoMode)
                 Surface(modifier = Modifier.fillMaxSize()) {
                     when {
-                        showSetup -> SetupScreen(
+                        !playerVisible -> SetupScreen(
                             onFinished = { showSetup = false },
                             onStartDemo = if (BuildConfig.DEBUG) ::startDemo else null,
                         )
