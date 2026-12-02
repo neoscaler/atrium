@@ -33,6 +33,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -42,14 +43,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -57,8 +61,10 @@ import androidx.media3.exoplayer.ExoPlayer
 import app.atrium.core.designsystem.localizedText
 import app.atrium.core.input.DisplayInput
 import app.atrium.core.model.AppError
+import app.atrium.core.model.FaceBox
 import app.atrium.core.model.MediaAsset
 import app.atrium.core.model.MediaKind
+import app.atrium.core.ui.SmartCrop
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
@@ -195,7 +201,9 @@ fun PlayerScreen(
                 when (asset.kind) {
                     MediaKind.IMAGE -> ImageStage(
                         asset = asset,
+                        next = state.next,
                         faces = state.faces,
+                        nextFaces = state.nextFaces,
                         settings = state.settings,
                         imageLoader = imageLoader,
                     )
@@ -328,16 +336,32 @@ fun PlayerScreen(
 @Composable
 private fun ImageStage(
     asset: MediaAsset,
-    faces: List<app.atrium.core.model.FaceBox>,
+    next: MediaAsset?,
+    faces: List<FaceBox>,
+    nextFaces: List<FaceBox>,
     settings: app.atrium.core.model.AppSettings,
     imageLoader: coil3.ImageLoader,
 ) {
     val context = LocalContext.current
+    val wide = LocalConfiguration.current.screenWidthDp >= 600
     if (asset.isPortrait) {
-        // Hochkant: immer nur ein Bild (Blur-Fill + eingepasst), niemals zwei nebeneinander
         Box(Modifier.fillMaxSize()) {
-            BlurredBackground(asset, imageLoader)
-            PortraitImage(asset, settings, imageLoader, Modifier.align(Alignment.Center))
+            if (wide) {
+                // Landscape: zwei Hochkant vollflächig per Crop, nur Trennlinie dazwischen.
+                // Neighbor wird pro Asset fixiert, damit er mitten in der Slide-Transition
+                // nicht auf ein anderes Bild springt.
+                val neighbor = remember(asset.id) { next ?: asset }
+                val neighborFaces = if (neighbor.id == asset.id) faces else nextFaces
+                Row(modifier = Modifier.fillMaxSize()) {
+                    PortraitImage(asset, faces, settings, imageLoader, Modifier.weight(1f), ContentScale.Crop)
+                    VerticalDivider(thickness = 2.dp, color = Color.Black)
+                    PortraitImage(neighbor, neighborFaces, settings, imageLoader, Modifier.weight(1f), ContentScale.Crop)
+                }
+            } else {
+                // Schmal: ein Hochkant bild, Blur-Fill + eingepasst
+                BlurredBackground(asset, imageLoader)
+                PortraitImage(asset, faces, settings, imageLoader, Modifier.align(Alignment.Center))
+            }
         }
     } else {
         AssetImage(
@@ -355,13 +379,16 @@ private fun ImageStage(
 @Composable
 private fun PortraitImage(
     asset: MediaAsset,
+    faces: List<FaceBox>,
     settings: app.atrium.core.model.AppSettings,
     imageLoader: coil3.ImageLoader,
     modifier: Modifier = Modifier,
+    contentScale: ContentScale = ContentScale.Fit,
 ) {
     val context = LocalContext.current
     var loadError by remember(asset.id) { mutableStateOf(false) }
-    Box(modifier = modifier.fillMaxSize()) {
+    var containerSize by remember(asset.id) { mutableStateOf(IntSize.Zero) }
+    Box(modifier = modifier.fillMaxSize().onGloballyPositioned { containerSize = it.size }) {
         AsyncImage(
             model = ImageRequest.Builder(context)
                 .data(asset.thumbnailUrl)
@@ -370,12 +397,26 @@ private fun PortraitImage(
             contentDescription = null,
             imageLoader = imageLoader,
             placeholder = painterResource(LucideR.drawable.lucide_ic_image),
-            contentScale = ContentScale.Fit,
+            contentScale = contentScale,
             onError = { result ->
                 loadError = true
                 app.atrium.core.common.AppLogger.e("Player", "portrait image failed: ${asset.thumbnailUrl}", result.result.throwable)
             },
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().graphicsLayer {
+                // Nur beim Crop (Portrait-Paar im Landscape) auf die Gesichter ausrichten;
+                // SmartCrop klemmt auf den verfügbaren Rand -> keine schwarze Kante
+                if (contentScale === ContentScale.Crop && containerSize != IntSize.Zero) {
+                    val offset = SmartCrop.faceOffset(
+                        containerWidth = containerSize.width.toFloat(),
+                        containerHeight = containerSize.height.toFloat(),
+                        imageWidth = asset.width,
+                        imageHeight = asset.height,
+                        faces = faces,
+                    )
+                    translationX = offset.first
+                    translationY = offset.second
+                }
+            },
         )
         if (loadError) {
             Text(
