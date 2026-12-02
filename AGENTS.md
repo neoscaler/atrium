@@ -8,6 +8,7 @@ Immich v3 API via API key — no WebView, no middleware, no Docker.
 
 - Answers and docs in **English**, code/APIs/terms in English.
 - Conventional Commits (`feat:`, `fix:`, `chore:`, `perf:`, `ci:`, …).
+- Commit and push after every finished task — no uncommitted work left behind.
 - Structure code **by domain**, not by technology.
 - Comments only when not self-explanatory — no code narration.
 - Questions/decisions via the `question` tool, never as prose.
