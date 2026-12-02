@@ -70,16 +70,19 @@ fun MemoryBadgeOverlay(
     modifier: Modifier = Modifier,
 ) {
     val years = asset.memoryYears ?: return
+    // Dezent: transluzentes Schwarz statt gefüllter Theme-Container, plus Personenname wenn bekannt
+    val yearsText = pluralStringResource(R.plurals.memory_years_ago, years, years)
+    val name = asset.personNames.firstOrNull()
     Surface(
         modifier = modifier,
         shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.85f),
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        color = Color.Black.copy(alpha = 0.45f),
+        contentColor = Color.White,
     ) {
         Text(
-            text = pluralStringResource(R.plurals.memory_years_ago, years, years),
-            style = if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+            text = if (name != null) "$yearsText · $name" else yearsText,
+            style = MaterialTheme.typography.labelMedium.onPhoto(),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -92,12 +95,14 @@ fun ExifOverlay(
     modifier: Modifier = Modifier,
 ) {
     val location = listOfNotNull(asset.city, asset.country).joinToString(", ")
+    // Datum nur ohne Memory-Badge — das Badge zeigt dieselbe Info als "vor N Jahren"
+    val showDate = asset.memoryYears == null
     val date = asset.takenAt?.take(10)?.let { raw ->
         runCatching {
             LocalDate.parse(raw).format(DateTimeFormatter.ofPattern("d. MMM yyyy", Locale.getDefault()))
         }.getOrDefault(raw)
     }
-    if (location.isBlank() && date == null) return
+    if (location.isBlank() && (date == null || !showDate)) return
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -111,7 +116,7 @@ fun ExifOverlay(
                 color = Color.White,
             )
         }
-        if (date != null) {
+        if (date != null && showDate) {
             MetadataLine(
                 icon = LucideR.drawable.lucide_ic_calendar_days,
                 text = date,

@@ -33,6 +33,7 @@ class FakeImmichRepository @Inject constructor() : ImmichRepository {
         lon: Double? = null,
         faces: List<FaceBox> = emptyList(),
         memoryYears: Int? = null,
+        personNames: List<String> = emptyList(),
     ) = MediaAsset(
         id = id,
         kind = MediaKind.IMAGE,
@@ -46,6 +47,7 @@ class FakeImmichRepository @Inject constructor() : ImmichRepository {
         longitude = lon,
         faces = faces,
         memoryYears = memoryYears,
+        personNames = personNames,
         thumbnailUrl = res(drawable),
         originalUrl = res(drawable),
         videoUrl = null,
@@ -56,7 +58,7 @@ class FakeImmichRepository @Inject constructor() : ImmichRepository {
             id = "demo-1", drawable = "demo_1", width = 1920, height = 1080,
             takenAt = "2023-08-14T17:32:00.000Z", favorite = true,
             city = "Berchtesgaden", country = "Deutschland", lat = 47.5548, lon = 12.9788,
-            memoryYears = 3,
+            memoryYears = 3, personNames = listOf("Demo Person"),
         ),
         asset(
             id = "demo-2", drawable = "demo_2", width = 1920, height = 1080,

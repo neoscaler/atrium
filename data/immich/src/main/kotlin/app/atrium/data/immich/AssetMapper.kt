@@ -30,6 +30,7 @@ object AssetMapper {
             latitude = dto.exifInfo?.latitude,
             longitude = dto.exifInfo?.longitude,
             memoryYears = memoryYears,
+            personNames = dto.people?.mapNotNull { it.name }.orEmpty().distinct(),
             thumbnailUrl = "$api/thumbnail?size=preview",
             originalUrl = "$api/original",
             videoUrl = if (kind == MediaKind.VIDEO) "$api/video/playback" else null,
