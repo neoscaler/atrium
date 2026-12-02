@@ -5,7 +5,11 @@ Google Pixel Tablet in its dock — into a smart-home display and a native
 screensaver (Android `DreamsService`). Talks directly to an Immich server via
 API key, no WebView, no middleware, no Docker container.
 
-[![Get it on Obtainium](https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/gh-logo.png)](https://obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/neoscaler/atrium)
+<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/neoscaler/atrium">
+  <img src="assets/obtainium-badge.png" alt="Get it on Obtainium" height="48">
+</a>
+
+Direct link (opens the Obtainium app straight away if installed): `obtainium://add/https://github.com/neoscaler/atrium`
 
 ## Tech stack
 
