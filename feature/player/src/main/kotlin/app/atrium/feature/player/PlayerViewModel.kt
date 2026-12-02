@@ -40,8 +40,9 @@ class PlayerViewModel @Inject constructor(
         val direction: Int = 1, // 1 = vorwärts (Slide nach links), -1 = zurück (Slide nach rechts)
         val isPlaying: Boolean = true,
         val showControls: Boolean = false,
-        val faces: List<FaceBox> = emptyList(),
-        val nextFaces: List<FaceBox> = emptyList(),
+        // Faces pro Asset-ID: bleiben beim Advance stabil, damit das ausgleitende Bild
+        // mitten in der Slide-Transition nicht den Fokus wechselt
+        val facesById: Map<String, List<FaceBox>> = emptyMap(),
         val loading: Boolean = true,
         val error: AppError? = null,
         val noMedia: Boolean = false,
@@ -100,24 +101,29 @@ class PlayerViewModel @Inject constructor(
             _state.collect { s ->
                 val current = s.current
                 if (current != null) {
-                    val faces = runCatching { repository.facesFor(current.id) }
-                        .getOrElse { e ->
-                            AppLogger.e("Player", "facesFor failed: ${current.id}", e)
-                            emptyList()
-                        }
                     // Nachbar (Portrait-Paar im Landscape) braucht eigene Gesichter für den Crop
-                    val next = s.next
-                    val nextFaces = if (next != null && next.kind == MediaKind.IMAGE) {
-                        runCatching { repository.facesFor(next.id) }
+                    val ids = listOfNotNull(
+                        current.id,
+                        s.next?.takeIf { it.kind == MediaKind.IMAGE }?.id,
+                    )
+                    val loaded = ids.associateWith { id ->
+                        runCatching { repository.facesFor(id) }
                             .getOrElse { e ->
-                                AppLogger.e("Player", "facesFor failed: ${next.id}", e)
+                                AppLogger.e("Player", "facesFor failed: $id", e)
                                 emptyList()
                             }
-                    } else {
-                        emptyList()
                     }
                     if (_state.value.current?.id == current.id) {
-                        _state.update { it.copy(faces = faces, nextFaces = nextFaces) }
+                        _state.update { st ->
+                            val merged = st.facesById + loaded
+                            st.copy(
+                                facesById = if (merged.size > 20) {
+                                    merged.toList().takeLast(20).toMap()
+                                } else {
+                                    merged
+                                },
+                            )
+                        }
                     }
                 }
                 loadWeatherIfNeeded(s)
@@ -161,7 +167,7 @@ class PlayerViewModel @Inject constructor(
         _state.update { s ->
             if (s.assets.isEmpty()) return@update s
             val nextIndex = (s.index + 1) % s.assets.size
-            s.copy(index = nextIndex, direction = 1, faces = emptyList(), nextFaces = emptyList(), showControls = false)
+            s.copy(index = nextIndex, direction = 1, showControls = false)
         }
         if (_state.value.index == 0 && _state.value.assets.isNotEmpty() && _state.value.isPlaying) {
             // Liste durchlaufen -> neu laden (reshuffle)
@@ -172,7 +178,7 @@ class PlayerViewModel @Inject constructor(
     fun previous() {
         _state.update { s ->
             if (s.assets.isEmpty()) return@update s
-            s.copy(index = (s.index - 1 + s.assets.size) % s.assets.size, direction = -1, faces = emptyList(), nextFaces = emptyList())
+            s.copy(index = (s.index - 1 + s.assets.size) % s.assets.size, direction = -1)
         }
     }
 
@@ -186,8 +192,7 @@ class PlayerViewModel @Inject constructor(
                             assets = assets,
                             index = 0,
                             direction = 1,
-                            faces = emptyList(),
-                            nextFaces = emptyList(),
+                            facesById = emptyMap(),
                             loading = false,
                             noMedia = assets.isEmpty(),
                         )

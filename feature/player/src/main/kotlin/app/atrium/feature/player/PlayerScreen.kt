@@ -33,7 +33,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -173,11 +172,14 @@ fun PlayerScreen(
                 } else {
                     { EnterTransition.None togetherWith ExitTransition.None }
                 }
-            // Nachbarn mit Display-Auflösung vorladen, damit beim Slide sofort ein
-            // fertiges Bild aus dem Memory-Cache da ist (auch beim Doppelt-Swipen)
+            // Nachbarn vorladen, damit beim Slide sofort ein fertiges Bild aus dem
+            // Memory-Cache da ist (auch beim Doppelt-Swipen): volle Display-Auflösung
+            // UND halbe Breite fürs Portrait-Paar im Landscape (exakt die Zellgröße,
+            // sonst Memory-Cache-Miss -> schwarzer Balken mitten in der Transition)
             val context = LocalContext.current
             val density = LocalDensity.current
             val configuration = LocalConfiguration.current
+            val wide = configuration.screenWidthDp >= 600
             LaunchedEffect(current.id) {
                 val width = (configuration.screenWidthDp * density.density).toInt()
                 val height = (configuration.screenHeightDp * density.density).toInt()
@@ -190,6 +192,14 @@ fun PlayerScreen(
                                 .size(width, height)
                                 .build(),
                         )
+                        if (wide) {
+                            imageLoader.enqueue(
+                                ImageRequest.Builder(context)
+                                    .data(asset.thumbnailUrl)
+                                    .size(width / 2, height)
+                                    .build(),
+                            )
+                        }
                     }
             }
             AnimatedContent(
@@ -202,8 +212,7 @@ fun PlayerScreen(
                     MediaKind.IMAGE -> ImageStage(
                         asset = asset,
                         next = state.next,
-                        faces = state.faces,
-                        nextFaces = state.nextFaces,
+                        facesById = state.facesById,
                         settings = state.settings,
                         imageLoader = imageLoader,
                     )
@@ -337,8 +346,7 @@ fun PlayerScreen(
 private fun ImageStage(
     asset: MediaAsset,
     next: MediaAsset?,
-    faces: List<FaceBox>,
-    nextFaces: List<FaceBox>,
+    facesById: Map<String, List<FaceBox>>,
     settings: app.atrium.core.model.AppSettings,
     imageLoader: coil3.ImageLoader,
 ) {
@@ -347,26 +355,24 @@ private fun ImageStage(
     if (asset.isPortrait) {
         Box(Modifier.fillMaxSize()) {
             if (wide) {
-                // Landscape: zwei Hochkant vollflächig per Crop, nur Trennlinie dazwischen.
-                // Neighbor wird pro Asset fixiert, damit er mitten in der Slide-Transition
-                // nicht auf ein anderes Bild springt.
+                // Landscape: zwei Hochkant vollflächig per Crop, ohne Trennlinie (auf
+                // schwarzem Grund eh eine schwarze Kante). Neighbor + Faces pro Asset
+                // fixiert, damit mitten in der Slide-Transition nichts springt.
                 val neighbor = remember(asset.id) { next ?: asset }
-                val neighborFaces = if (neighbor.id == asset.id) faces else nextFaces
                 Row(modifier = Modifier.fillMaxSize()) {
-                    PortraitImage(asset, faces, settings, imageLoader, Modifier.weight(1f), ContentScale.Crop)
-                    VerticalDivider(thickness = 2.dp, color = Color.Black)
-                    PortraitImage(neighbor, neighborFaces, settings, imageLoader, Modifier.weight(1f), ContentScale.Crop)
+                    PortraitImage(asset, facesById[asset.id].orEmpty(), settings, imageLoader, Modifier.weight(1f), ContentScale.Crop)
+                    PortraitImage(neighbor, facesById[neighbor.id].orEmpty(), settings, imageLoader, Modifier.weight(1f), ContentScale.Crop)
                 }
             } else {
                 // Schmal: ein Hochkant bild, Blur-Fill + eingepasst
                 BlurredBackground(asset, imageLoader)
-                PortraitImage(asset, faces, settings, imageLoader, Modifier.align(Alignment.Center))
+                PortraitImage(asset, facesById[asset.id].orEmpty(), settings, imageLoader, Modifier.align(Alignment.Center))
             }
         }
     } else {
         AssetImage(
             asset = asset,
-            faces = faces,
+            faces = facesById[asset.id].orEmpty(),
             kenBurnsEnabled = settings.kenBurnsEnabled,
             crossfadeEnabled = settings.crossfadeEnabled,
             intervalSeconds = settings.displayIntervalSeconds,
@@ -392,7 +398,14 @@ private fun PortraitImage(
         AsyncImage(
             model = ImageRequest.Builder(context)
                 .data(asset.thumbnailUrl)
-                .apply { if (settings.crossfadeEnabled) crossfade(true) }
+                .apply {
+                    // Exakte Zellgröße anfordern — muss zum Preload (halbe Breite) passen,
+                    // sonst Cache-Miss beim Slide
+                    if (containerSize != IntSize.Zero) {
+                        size(containerSize.width, containerSize.height)
+                    }
+                    if (settings.crossfadeEnabled) crossfade(true)
+                }
                 .build(),
             contentDescription = null,
             imageLoader = imageLoader,
