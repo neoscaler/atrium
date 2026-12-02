@@ -26,6 +26,7 @@
     <string name="settings_shuffle">Shuffle</string>
     <string name="settings_crossfade">Slide transition</string>
     <string name="settings_ken_burns">Ken Burns effect</string>
+    <string name="settings_videos">Videos</string>
     <string name="settings_overlays_section">Overlays</string>
     <string name="settings_clock">Clock &amp; date</string>
     <string name="settings_exif">Location &amp; EXIF</string>

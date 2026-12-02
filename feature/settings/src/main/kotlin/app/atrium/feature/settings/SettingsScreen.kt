@@ -310,6 +310,7 @@ private fun SettingsContent(
             ToggleRow(stringResource(R.string.settings_shuffle), settings.shuffle) { onUpdate { s -> s.copy(shuffle = it) } }
             ToggleRow(stringResource(R.string.settings_crossfade), settings.crossfadeEnabled) { onUpdate { s -> s.copy(crossfadeEnabled = it) } }
             ToggleRow(stringResource(R.string.settings_ken_burns), settings.kenBurnsEnabled) { onUpdate { s -> s.copy(kenBurnsEnabled = it) } }
+            ToggleRow(stringResource(R.string.settings_videos), settings.showVideos) { onUpdate { s -> s.copy(showVideos = it) } }
         }
 
         SectionCard(stringResource(R.string.settings_overlays_section)) {

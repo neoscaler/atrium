@@ -19,6 +19,7 @@ data class AppSettings(
     val shuffle: Boolean = true,
     val kenBurnsEnabled: Boolean = true,
     val crossfadeEnabled: Boolean = true,
+    val showVideos: Boolean = false,
     val showClock: Boolean = true,
     val showWeather: Boolean = false,
     val showExif: Boolean = false,

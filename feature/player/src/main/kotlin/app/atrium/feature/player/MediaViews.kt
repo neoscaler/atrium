@@ -151,7 +151,8 @@ fun AssetVideo(
             factory = { ctx ->
                 PlayerView(ctx).apply {
                     useController = false
-                    resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                    // Vollflächig ohne Verzerrung: ZOOM füllt den Screen und cropped statt zu letterboxen
+                    resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
                 }
             },
             update = { it.player = exoPlayer },

@@ -5,6 +5,7 @@ import app.atrium.core.model.AppSettings
 import app.atrium.core.model.AssetQuery
 import app.atrium.core.model.DisplaySource
 import app.atrium.core.model.MediaAsset
+import app.atrium.core.model.MediaKind
 import app.atrium.domain.ImmichRepository
 import javax.inject.Inject
 import kotlinx.coroutines.withContext
@@ -46,6 +47,7 @@ class AssetFeed @Inject constructor(
                 }
                 // Memories zuerst -> bei Duplikaten gewinnt die Version mit Badge
                 val combined = (memories + searched).distinctBy { it.id }
+                    .filter { settings.showVideos || it.kind == MediaKind.IMAGE }
                 if (settings.shuffle) {
                     val memoryIds = memories.map { it.id }.toSet()
                     val opener = combined.filter { it.id in memoryIds }.take(MEMORY_LEAD)

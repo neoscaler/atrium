@@ -40,6 +40,7 @@ class SettingsStore @Inject constructor(
         shuffle = this[Keys.SHUFFLE] ?: true,
         kenBurnsEnabled = this[Keys.KEN_BURNS] ?: true,
         crossfadeEnabled = this[Keys.CROSSFADE] ?: true,
+        showVideos = this[Keys.SHOW_VIDEOS] ?: false,
         showClock = this[Keys.SHOW_CLOCK] ?: true,
         showWeather = this[Keys.SHOW_WEATHER] ?: false,
         showExif = this[Keys.SHOW_EXIF] ?: false,
@@ -61,6 +62,7 @@ class SettingsStore @Inject constructor(
         prefs[Keys.SHUFFLE] = shuffle
         prefs[Keys.KEN_BURNS] = kenBurnsEnabled
         prefs[Keys.CROSSFADE] = crossfadeEnabled
+        prefs[Keys.SHOW_VIDEOS] = showVideos
         prefs[Keys.SHOW_CLOCK] = showClock
         prefs[Keys.SHOW_WEATHER] = showWeather
         prefs[Keys.SHOW_EXIF] = showExif
@@ -77,6 +79,7 @@ class SettingsStore @Inject constructor(
         val SHUFFLE = booleanPreferencesKey("shuffle")
         val KEN_BURNS = booleanPreferencesKey("ken_burns")
         val CROSSFADE = booleanPreferencesKey("crossfade")
+        val SHOW_VIDEOS = booleanPreferencesKey("show_videos")
         val SHOW_CLOCK = booleanPreferencesKey("show_clock")
         val SHOW_WEATHER = booleanPreferencesKey("show_weather")
         val SHOW_EXIF = booleanPreferencesKey("show_exif")
