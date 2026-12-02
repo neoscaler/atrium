@@ -6,8 +6,10 @@ import android.provider.Settings as AndroidSettings
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,6 +21,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -70,6 +73,18 @@ fun SetupScreen(
             ) {
                 StepHeader(step = state.step)
 
+                state.message?.let { message ->
+                    Text(
+                        text = message,
+                        color = if (state.isError) {
+                            MaterialTheme.colorScheme.error
+                        } else {
+                            MaterialTheme.colorScheme.primary
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+
                 when (state.step) {
                     SetupStep.SERVER -> ServerStep(
                         state = state,
@@ -91,18 +106,6 @@ fun SetupScreen(
                         }
                     }
                 }
-
-                state.message?.let { message ->
-                    Text(
-                        text = message,
-                        color = if (state.isError) {
-                            MaterialTheme.colorScheme.error
-                        } else {
-                            MaterialTheme.colorScheme.primary
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
             }
         }
     }
@@ -112,13 +115,15 @@ fun SetupScreen(
             onDismissRequest = { showQrScanner = false },
             title = { Text("Scan QR code") },
             text = {
-                QrScanner(
-                    onResult = { raw ->
-                        viewModel.onQrScanned(raw)
-                        showQrScanner = false
-                    },
-                    onDismiss = { showQrScanner = false },
-                )
+                Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
+                    QrScanner(
+                        onResult = { raw ->
+                            viewModel.onQrScanned(raw)
+                            showQrScanner = false
+                        },
+                        onDismiss = { showQrScanner = false },
+                    )
+                }
             },
             confirmButton = {},
         )
@@ -179,9 +184,14 @@ private fun ServerStep(
             modifier = Modifier.fillMaxWidth(),
         ) {
             if (state.scanning) {
-                CircularProgressIndicator(strokeWidth = 2.dp)
+                CircularProgressIndicator(
+                    modifier = Modifier.size(ButtonDefaults.IconSize),
+                    strokeWidth = 2.dp,
+                    color = MaterialTheme.colorScheme.primary,
+                )
             } else {
                 Icon(painterResource(LucideR.drawable.lucide_ic_wifi), contentDescription = null)
+                Spacer(Modifier.size(ButtonDefaults.IconSpacing))
                 Text("Search for Immich on the network")
             }
         }
@@ -198,10 +208,12 @@ private fun ServerStep(
         }
         TextButton(onClick = onScanQr, modifier = Modifier.fillMaxWidth()) {
             Icon(painterResource(LucideR.drawable.lucide_ic_qr_code), contentDescription = null)
+            Spacer(Modifier.size(ButtonDefaults.IconSpacing))
             Text("Scan QR code")
         }
         Button(onClick = viewModel::nextFromServer, modifier = Modifier.fillMaxWidth()) {
             Text("Continue")
+            Spacer(Modifier.size(ButtonDefaults.IconSpacing))
             Icon(painterResource(LucideR.drawable.lucide_ic_arrow_right), contentDescription = null)
         }
     }
@@ -250,6 +262,7 @@ private fun ApiKeyStep(
             OutlinedButton(onClick = viewModel::back) { Text("Back") }
             Button(onClick = viewModel::nextFromApiKey, modifier = Modifier.weight(1f)) {
                 Text("Continue")
+                Spacer(Modifier.size(ButtonDefaults.IconSpacing))
                 Icon(painterResource(LucideR.drawable.lucide_ic_arrow_right), contentDescription = null)
             }
         }
@@ -271,9 +284,14 @@ private fun ConnectStep(
             modifier = Modifier.fillMaxWidth(),
         ) {
             if (state.validating) {
-                CircularProgressIndicator(strokeWidth = 2.dp)
+                CircularProgressIndicator(
+                    modifier = Modifier.size(ButtonDefaults.IconSize),
+                    strokeWidth = 2.dp,
+                    color = MaterialTheme.colorScheme.onPrimary,
+                )
             } else {
                 Text("Connect & continue")
+                Spacer(Modifier.size(ButtonDefaults.IconSpacing))
                 Icon(painterResource(LucideR.drawable.lucide_ic_arrow_right), contentDescription = null)
             }
         }
@@ -328,6 +346,7 @@ private fun ScreensaverStep(
         )
         Button(onClick = onFinished, modifier = Modifier.fillMaxWidth()) {
             Icon(painterResource(LucideR.drawable.lucide_ic_play), contentDescription = null)
+            Spacer(Modifier.size(ButtonDefaults.IconSpacing))
             Text("Start player")
         }
         TextButton(onClick = onFinished, modifier = Modifier.fillMaxWidth()) {
@@ -342,7 +361,7 @@ private fun DiscoveredServerRow(
     onClick: () -> Unit,
 ) {
     OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-        Column {
+        Column(Modifier.fillMaxWidth()) {
             Text(server.url, style = MaterialTheme.typography.bodyLarge)
             Text(
                 "${server.host} · Immich ${server.version}",
