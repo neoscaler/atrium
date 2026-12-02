@@ -9,7 +9,9 @@ data class SetupDeepLink(val serverUrl: String, val apiKey: String)
 
 @Singleton
 class DeepLinkBus @Inject constructor() {
-    private val _events = MutableSharedFlow<SetupDeepLink>(extraBufferCapacity = 1)
+    // replay = 1: a deep link arriving before the setup screen subscribes
+    // (cold start) is buffered and delivered once, never lost.
+    private val _events = MutableSharedFlow<SetupDeepLink>(replay = 1)
     val events = _events.asSharedFlow()
 
     suspend fun emit(event: SetupDeepLink) {

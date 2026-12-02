@@ -10,12 +10,19 @@ import app.atrium.core.network.ServerDiscovery
 import app.atrium.core.network.ServerProbe
 import app.atrium.domain.SecureConfigRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
+
+enum class SetupStep(val title: String) {
+    SERVER("Server"),
+    API_KEY("API key"),
+    CONNECT("Connect"),
+    SCREENSAVER("Screensaver"),
+}
 
 @HiltViewModel
 class SetupViewModel @Inject constructor(
@@ -27,14 +34,17 @@ class SetupViewModel @Inject constructor(
 ) : ViewModel() {
 
     data class UiState(
+        val step: SetupStep = SetupStep.SERVER,
         val serverUrl: String = "",
         val apiKey: String = "",
         val discovered: List<DiscoveredServer> = emptyList(),
         val scanning: Boolean = false,
         val validating: Boolean = false,
+        val serverUrlError: String? = null,
+        val apiKeyError: String? = null,
         val message: String? = null,
         val isError: Boolean = false,
-        val configured: Boolean = false,
+        val connectedInfo: String? = null,
     )
 
     private val _state = MutableStateFlow(UiState())
@@ -45,7 +55,6 @@ class SetupViewModel @Inject constructor(
             configRepository.serverConfig.collect { config ->
                 _state.update {
                     it.copy(
-                        configured = config != null,
                         serverUrl = it.serverUrl.ifBlank { config?.serverUrl.orEmpty() },
                         apiKey = it.apiKey.ifBlank { config?.apiKey.orEmpty() },
                     )
@@ -53,34 +62,77 @@ class SetupViewModel @Inject constructor(
             }
         }
         viewModelScope.launch {
-            deepLinkBus.events.collect { link ->
-                _state.update { it.copy(serverUrl = link.serverUrl, apiKey = link.apiKey) }
-            }
+            deepLinkBus.events.collect { link -> applyDeepLink(link.serverUrl, link.apiKey) }
         }
     }
 
-    fun onServerUrlChange(value: String) = _state.update { it.copy(serverUrl = value) }
+    fun onServerUrlChange(value: String) =
+        _state.update { it.copy(serverUrl = value, serverUrlError = null) }
 
-    fun onApiKeyChange(value: String) = _state.update { it.copy(apiKey = value) }
+    fun onApiKeyChange(value: String) =
+        _state.update { it.copy(apiKey = value, apiKeyError = null) }
 
     fun onQrScanned(text: String) {
         val parsed = QrPayloadParser.parse(text)
         if (parsed != null) {
-            _state.update {
-                it.copy(
-                    serverUrl = parsed.serverUrl,
-                    apiKey = parsed.apiKey,
-                    message = "QR code applied. Please review and connect.",
-                    isError = false,
-                )
-            }
+            applyDeepLink(parsed.serverUrl, parsed.apiKey)
         } else {
             _state.update { it.copy(message = "QR code not recognized.", isError = true) }
         }
     }
 
+    private fun applyDeepLink(serverUrl: String, apiKey: String) {
+        _state.update {
+            it.copy(
+                serverUrl = serverUrl,
+                apiKey = apiKey,
+                step = SetupStep.CONNECT,
+                serverUrlError = null,
+                apiKeyError = null,
+                message = "QR code applied. Review and connect.",
+                isError = false,
+            )
+        }
+    }
+
     fun selectDiscovered(server: DiscoveredServer) {
-        _state.update { it.copy(serverUrl = server.url, message = null) }
+        _state.update { it.copy(serverUrl = server.url, serverUrlError = null, message = null) }
+    }
+
+    fun nextFromServer() {
+        val normalized = ServerUrlValidator.normalize(_state.value.serverUrl)
+        if (normalized == null) {
+            _state.update {
+                it.copy(
+                    serverUrlError = if (it.serverUrl.isBlank()) {
+                        "Enter the server URL."
+                    } else {
+                        "Needs http:// or https:// and a host, e.g. http://192.168.1.20:2283."
+                    },
+                )
+            }
+            return
+        }
+        _state.update { it.copy(serverUrl = normalized, serverUrlError = null, step = SetupStep.API_KEY) }
+    }
+
+    fun nextFromApiKey() {
+        if (_state.value.apiKey.isBlank()) {
+            _state.update { it.copy(apiKeyError = "Enter the API key.") }
+            return
+        }
+        _state.update { it.copy(apiKeyError = null, step = SetupStep.CONNECT) }
+    }
+
+    fun back() {
+        _state.update { s ->
+            when (s.step) {
+                SetupStep.SERVER -> s
+                SetupStep.API_KEY -> s.copy(step = SetupStep.SERVER, apiKeyError = null)
+                SetupStep.CONNECT -> s.copy(step = SetupStep.API_KEY, message = null, isError = false)
+                SetupStep.SCREENSAVER -> s.copy(step = SetupStep.CONNECT)
+            }
+        }
     }
 
     fun scanNetwork() {
@@ -110,16 +162,20 @@ class SetupViewModel @Inject constructor(
             return
         }
         viewModelScope.launch(dispatchers.io) {
-            _state.update { it.copy(validating = true, message = null) }
+            _state.update { it.copy(validating = true, message = null, isError = false) }
             probe.probe(url, key).fold(
                 onSuccess = { info ->
                     configRepository.save(ServerConfig(url, key))
                     _state.update {
                         it.copy(
                             validating = false,
-                            configured = true,
-                            message = "Connected: Immich ${info.version} (${info.user ?: "unknown user"})",
+                            step = SetupStep.SCREENSAVER,
+                            message = null,
                             isError = false,
+                            connectedInfo = buildString {
+                                append("Immich ${info.version}")
+                                info.user?.let { append(" · $it") }
+                            },
                         )
                     }
                 },
@@ -134,5 +190,11 @@ class SetupViewModel @Inject constructor(
                 },
             )
         }
+    }
+
+    /** Masked key for the review summary — the full key is never rendered or logged. */
+    fun maskedApiKey(): String {
+        val key = _state.value.apiKey
+        return if (key.length <= 4) "••••" else "••••" + key.takeLast(4)
     }
 }

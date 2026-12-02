@@ -35,6 +35,7 @@ dependencies {
     implementation(libs.zxing.core)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.activity.compose)
     testImplementation(libs.junit)
     implementation(libs.javax.inject)
     implementation(libs.hilt.android)

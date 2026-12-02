@@ -9,6 +9,7 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -62,12 +63,21 @@ class MainActivity : ComponentActivity() {
             AtriumTheme {
                 val config by configRepository.serverConfig.collectAsStateWithLifecycle()
                 val settings by settingsRepository.settings.collectAsStateWithLifecycle(AppSettings())
+                var showSetup by remember { mutableStateOf(false) }
                 var showSettings by remember { mutableStateOf(false) }
+                LaunchedEffect(config, settings.demoMode) {
+                    when {
+                        // Demo-Modus (nur Debug) umgeht das Onboarding ohne Immich
+                        BuildConfig.DEBUG && settings.demoMode -> showSetup = false
+                        config == null -> showSetup = true
+                    }
+                }
                 Surface(modifier = Modifier.fillMaxSize()) {
                     when {
-                        // Demo-Modus (nur Debug) umgeht das Config-Gate ohne Immich
-                        config == null && !(BuildConfig.DEBUG && settings.demoMode) ->
-                            SetupScreen(onStartDemo = if (BuildConfig.DEBUG) ::startDemo else null)
+                        showSetup -> SetupScreen(
+                            onFinished = { showSetup = false },
+                            onStartDemo = if (BuildConfig.DEBUG) ::startDemo else null,
+                        )
                         showSettings -> SettingsScreen(
                             onClose = { showSettings = false },
                             showDemoToggle = BuildConfig.DEBUG,
