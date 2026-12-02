@@ -12,6 +12,7 @@ import java.time.format.DateTimeFormatter
 object AssetMapper {
 
     fun toMediaAsset(dto: AssetResponseDto, baseUrl: String, memoryYears: Int? = null): MediaAsset? {
+        if (dto.isTrashed) return null
         val kind = when (dto.type) {
             AssetTypeEnum.IMAGE -> MediaKind.IMAGE
             AssetTypeEnum.VIDEO -> MediaKind.VIDEO

@@ -65,6 +65,11 @@ class AssetMapperTest {
     }
 
     @Test
+    fun skipsTrashedAsset() {
+        assertNull(AssetMapper.toMediaAsset(dto().copy(isTrashed = true), "http://x"))
+    }
+
+    @Test
     fun faceBoxIsNormalizedByImageSize() {
         val face = AssetFaceResponseDto(
             boundingBoxX1 = 1000, boundingBoxY1 = 500,
