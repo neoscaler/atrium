@@ -11,7 +11,7 @@ import java.time.format.DateTimeFormatter
 
 object AssetMapper {
 
-    fun toMediaAsset(dto: AssetResponseDto, baseUrl: String, memoryBadge: String? = null): MediaAsset? {
+    fun toMediaAsset(dto: AssetResponseDto, baseUrl: String, memoryYears: Int? = null): MediaAsset? {
         val kind = when (dto.type) {
             AssetTypeEnum.IMAGE -> MediaKind.IMAGE
             AssetTypeEnum.VIDEO -> MediaKind.VIDEO
@@ -29,7 +29,7 @@ object AssetMapper {
             country = dto.exifInfo?.country,
             latitude = dto.exifInfo?.latitude,
             longitude = dto.exifInfo?.longitude,
-            memoryBadge = memoryBadge,
+            memoryYears = memoryYears,
             thumbnailUrl = "$api/thumbnail?size=preview",
             originalUrl = "$api/original",
             videoUrl = if (kind == MediaKind.VIDEO) "$api/video/playback" else null,
@@ -48,12 +48,12 @@ object AssetMapper {
         )
     }
 
-    /** "N years ago" from an ISO date (memoryAt), null if < 1 year. */
-    fun memoryBadge(memoryAt: String, now: LocalDate = LocalDate.now()): String? {
+    /** Years since an ISO date (memoryAt), null if < 1 year. Locale-neutral; UI formats it. */
+    fun memoryYears(memoryAt: String, now: LocalDate = LocalDate.now()): Int? {
         val date = runCatching {
             LocalDate.parse(memoryAt.take(10), DateTimeFormatter.ISO_LOCAL_DATE)
         }.getOrNull() ?: return null
         val years = now.year - date.year - if (now.dayOfYear < date.dayOfYear) 1 else 0
-        return if (years >= 1) "$years ${if (years == 1) "year" else "years"} ago" else null
+        return if (years >= 1) years else null
     }
 }

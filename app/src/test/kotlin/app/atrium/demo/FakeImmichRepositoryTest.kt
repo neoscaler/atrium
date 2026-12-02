@@ -32,7 +32,7 @@ class FakeImmichRepositoryTest {
     fun `Memories haben Badge`() = runBlocking {
         val memories = repo.memoriesOnThisDay()
         assertTrue(memories.isNotEmpty())
-        assertTrue(memories.all { it.memoryBadge != null })
+        assertTrue(memories.all { it.memoryYears != null })
     }
 
     @Test

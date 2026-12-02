@@ -54,6 +54,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
@@ -101,7 +102,7 @@ fun SettingsScreen(
         // Tablet: Scaffold handles status-bar inset, rail on the left
         Scaffold(
             topBar = {
-                TopAppBar(title = { Text("Settings", style = MaterialTheme.typography.headlineSmall) })
+                TopAppBar(title = { Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineSmall) })
             },
         ) { padding ->
             Row(Modifier.fillMaxSize().padding(padding)) {
@@ -109,8 +110,8 @@ fun SettingsScreen(
                     NavigationRailItem(
                         selected = true,
                         onClick = onClose,
-                        icon = { Icon(painterResource(LucideR.drawable.lucide_ic_arrow_left), contentDescription = "Back") },
-                        label = { Text("Back") },
+                        icon = { Icon(painterResource(LucideR.drawable.lucide_ic_arrow_left), contentDescription = stringResource(R.string.nav_back)) },
+                        label = { Text(stringResource(R.string.nav_back)) },
                     )
                 }
                 content(Modifier.weight(1f))
@@ -120,10 +121,10 @@ fun SettingsScreen(
         Scaffold(
             topBar = {
                 TopAppBar(
-                    title = { Text("Settings", style = MaterialTheme.typography.headlineSmall) },
+                    title = { Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineSmall) },
                     navigationIcon = {
                         IconButton(onClick = onClose) {
-                            Icon(painterResource(LucideR.drawable.lucide_ic_arrow_left), contentDescription = "Back")
+                            Icon(painterResource(LucideR.drawable.lucide_ic_arrow_left), contentDescription = stringResource(R.string.nav_back))
                         }
                     },
                 )
@@ -210,80 +211,91 @@ private fun SettingsContent(
     }
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        SectionCard("Server") {
-            Text(serverUrl ?: "not connected", style = MaterialTheme.typography.bodyLarge)
+        SectionCard(stringResource(R.string.settings_server_section)) {
+            Text(
+                serverUrl ?: stringResource(R.string.settings_not_connected),
+                style = MaterialTheme.typography.bodyLarge,
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilledTonalButton(onClick = onDisconnect) {
-                    Text("Disconnect")
+                    Text(stringResource(R.string.settings_disconnect))
                 }
                 OutlinedButton(onClick = { showQrShare = true }) {
-                    Text("Share via QR")
+                    Text(stringResource(R.string.settings_share_qr))
                 }
             }
             Text(
-                text = "As screensaver (dock/charging): Android Settings → " +
-                    "Display → Screensaver → select atrium.",
+                text = stringResource(R.string.settings_screensaver_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             if (showDemoToggle) {
-                ToggleRow("Demo-Modus (lokale Beispieldaten, ohne Immich)", settings.demoMode) {
+                ToggleRow(stringResource(R.string.settings_demo_mode), settings.demoMode) {
                     onUpdate { s -> s.copy(demoMode = it) }
                 }
             }
         }
 
-        SectionCard("Sources") {
+        SectionCard(stringResource(R.string.settings_sources_section)) {
             val allSelected = DisplaySource.ALL in settings.sources
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 DisplaySource.entries.forEach { source ->
-                    val coveredByAll = allSelected && source != DisplaySource.ALL && source != DisplaySource.MEMORIES
                     androidx.compose.material3.FilterChip(
                         selected = source in settings.sources,
-                        enabled = !coveredByAll,
                         onClick = {
                             onUpdate { s ->
-                                if (source == DisplaySource.ALL && DisplaySource.ALL !in s.sources) {
-                                    // ALL schliesst Alben/Personen/Favoriten aus
-                                    s.copy(
-                                        sources = s.sources - setOf(
-                                            DisplaySource.ALBUMS,
-                                            DisplaySource.PEOPLE,
-                                            DisplaySource.FAVORITES,
-                                        ) + DisplaySource.ALL,
-                                    )
-                                } else {
-                                    s.copy(sources = if (source in s.sources) s.sources - source else s.sources + source)
+                                // ALL und die Einzeltypen schliessen sich gegenseitig aus
+                                val base = when {
+                                    source == DisplaySource.ALL && DisplaySource.ALL !in s.sources ->
+                                        s.sources - setOf(DisplaySource.ALBUMS, DisplaySource.PEOPLE, DisplaySource.FAVORITES)
+                                    source != DisplaySource.ALL -> s.sources - DisplaySource.ALL
+                                    else -> s.sources
                                 }
+                                s.copy(sources = if (source in s.sources) base - source else base + source)
                             }
                         },
-                        label = { Text(sourceLabel(source)) },
+                        label = { Text(stringResource(sourceLabelRes(source))) },
                     )
                 }
             }
             if (allSelected) {
                 Text(
-                    text = "All covers albums, people and favorites. Memories can be added on top.",
+                    text = stringResource(R.string.settings_all_covers_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             if (DisplaySource.ALBUMS in settings.sources) {
                 OutlinedButton(onClick = { showAlbumPicker = true }) {
-                    Text(if (settings.albumIds.isEmpty()) "Select albums (all)" else "Select albums (${settings.albumIds.size})")
+                    Text(
+                        if (settings.albumIds.isEmpty()) {
+                            stringResource(R.string.settings_select_albums_all)
+                        } else {
+                            stringResource(R.string.settings_select_albums_n, settings.albumIds.size)
+                        },
+                    )
                 }
             }
             if (DisplaySource.PEOPLE in settings.sources) {
                 OutlinedButton(onClick = { showPersonPicker = true }) {
-                    Text(if (settings.personIds.isEmpty()) "Select people (all)" else "Select people (${settings.personIds.size})")
+                    Text(
+                        if (settings.personIds.isEmpty()) {
+                            stringResource(R.string.settings_select_people_all)
+                        } else {
+                            stringResource(R.string.settings_select_people_n, settings.personIds.size)
+                        },
+                    )
                 }
             }
-            if (catalogLoading) Text("Loading albums/people …", style = MaterialTheme.typography.bodyMedium)
+            if (catalogLoading) Text(stringResource(R.string.settings_catalog_loading), style = MaterialTheme.typography.bodyMedium)
             catalogError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
         }
 
-        SectionCard("Display") {
-            Text("Interval: ${settings.displayIntervalSeconds} s", style = MaterialTheme.typography.bodyLarge)
+        SectionCard(stringResource(R.string.settings_display_section)) {
+            Text(
+                stringResource(R.string.settings_interval, settings.displayIntervalSeconds),
+                style = MaterialTheme.typography.bodyLarge,
+            )
             Slider(
                 value = settings.displayIntervalSeconds.toFloat(),
                 onValueChange = { onUpdate { s -> s.copy(displayIntervalSeconds = it.toInt().coerceIn(5, 120)) } },
@@ -291,21 +303,21 @@ private fun SettingsContent(
                 steps = 22,
                 modifier = Modifier.fillMaxWidth(),
             )
-            ToggleRow("Shuffle", settings.shuffle) { onUpdate { s -> s.copy(shuffle = it) } }
-            ToggleRow("Crossfade", settings.crossfadeEnabled) { onUpdate { s -> s.copy(crossfadeEnabled = it) } }
-            ToggleRow("Ken Burns effect", settings.kenBurnsEnabled) { onUpdate { s -> s.copy(kenBurnsEnabled = it) } }
+            ToggleRow(stringResource(R.string.settings_shuffle), settings.shuffle) { onUpdate { s -> s.copy(shuffle = it) } }
+            ToggleRow(stringResource(R.string.settings_crossfade), settings.crossfadeEnabled) { onUpdate { s -> s.copy(crossfadeEnabled = it) } }
+            ToggleRow(stringResource(R.string.settings_ken_burns), settings.kenBurnsEnabled) { onUpdate { s -> s.copy(kenBurnsEnabled = it) } }
         }
 
-        SectionCard("Overlays") {
-            ToggleRow("Clock & date", settings.showClock) { onUpdate { s -> s.copy(showClock = it) } }
-            ToggleRow("Location & EXIF", settings.showExif) { onUpdate { s -> s.copy(showExif = it) } }
-            ToggleRow("Memory badge", settings.showMemoryBadge) { onUpdate { s -> s.copy(showMemoryBadge = it) } }
-            ToggleRow("Weather", settings.showWeather) { checked ->
+        SectionCard(stringResource(R.string.settings_overlays_section)) {
+            ToggleRow(stringResource(R.string.settings_clock), settings.showClock) { onUpdate { s -> s.copy(showClock = it) } }
+            ToggleRow(stringResource(R.string.settings_exif), settings.showExif) { onUpdate { s -> s.copy(showExif = it) } }
+            ToggleRow(stringResource(R.string.settings_memory_badge), settings.showMemoryBadge) { onUpdate { s -> s.copy(showMemoryBadge = it) } }
+            ToggleRow(stringResource(R.string.settings_weather), settings.showWeather) { checked ->
                 if (checked) enableWeather() else onUpdate { s -> s.copy(showWeather = false) }
             }
             if (settings.showWeather) {
                 Text(
-                    text = "Uses the tablet's current location (location permission required).",
+                    text = stringResource(R.string.settings_weather_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -325,7 +337,7 @@ private fun SettingsContent(
         val cfg = config
         AlertDialog(
             onDismissRequest = { showQrShare = false },
-            title = { Text("Config via QR") },
+            title = { Text(stringResource(R.string.settings_qr_dialog_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (cfg != null) {
@@ -335,17 +347,17 @@ private fun SettingsContent(
                                 "&key=" + java.net.URLEncoder.encode(cfg.apiKey, "UTF-8"),
                         )
                         Text(
-                            text = "Contains server URL AND API key in plain text. Scan only on your own devices.",
+                            text = stringResource(R.string.settings_qr_warning),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
                         )
                     } else {
-                        Text("Not connected.")
+                        Text(stringResource(R.string.settings_not_connected))
                     }
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showQrShare = false }) { Text("Close") }
+                TextButton(onClick = { showQrShare = false }) { Text(stringResource(R.string.settings_close)) }
             },
         )
     }
@@ -353,16 +365,16 @@ private fun SettingsContent(
     if (showLocationRationale) {
         AlertDialog(
             onDismissRequest = { showLocationRationale = false },
-            title = { Text("Location for weather") },
-            text = { Text("Weather is shown for the tablet's current location. Allow location access?") },
+            title = { Text(stringResource(R.string.settings_loc_rationale_title)) },
+            text = { Text(stringResource(R.string.settings_loc_rationale_text)) },
             confirmButton = {
                 TextButton(onClick = {
                     showLocationRationale = false
                     locationLauncher.launch(locationPermissions)
-                }) { Text("Allow") }
+                }) { Text(stringResource(R.string.settings_allow)) }
             },
             dismissButton = {
-                TextButton(onClick = { showLocationRationale = false }) { Text("Cancel") }
+                TextButton(onClick = { showLocationRationale = false }) { Text(stringResource(R.string.settings_cancel)) }
             },
         )
     }
@@ -370,8 +382,8 @@ private fun SettingsContent(
     if (showLocationDenied) {
         AlertDialog(
             onDismissRequest = { showLocationDenied = false },
-            title = { Text("Location permission denied") },
-            text = { Text("Weather needs the location permission and stays off. Grant it in the system settings if you change your mind.") },
+            title = { Text(stringResource(R.string.settings_loc_denied_title)) },
+            text = { Text(stringResource(R.string.settings_loc_denied_text)) },
             confirmButton = {
                 TextButton(onClick = {
                     showLocationDenied = false
@@ -381,17 +393,17 @@ private fun SettingsContent(
                             Uri.fromParts("package", context.packageName, null),
                         ),
                     )
-                }) { Text("Open settings") }
+                }) { Text(stringResource(R.string.settings_open_system_settings)) }
             },
             dismissButton = {
-                TextButton(onClick = { showLocationDenied = false }) { Text("Cancel") }
+                TextButton(onClick = { showLocationDenied = false }) { Text(stringResource(R.string.settings_cancel)) }
             },
         )
     }
 
     if (showAlbumPicker) {
         PickerDialog(
-            title = "Select albums",
+            title = stringResource(R.string.picker_albums_title),
             items = albums.map { it.id to it.name },
             selected = settings.albumIds,
             onConfirm = { onUpdate { s -> s.copy(albumIds = it) } },
@@ -400,7 +412,7 @@ private fun SettingsContent(
     }
     if (showPersonPicker) {
         PickerDialog(
-            title = "Select people",
+            title = stringResource(R.string.picker_people_title),
             items = people.map { it.id to (it.name ?: it.id.take(8)) },
             selected = settings.personIds,
             onConfirm = { onUpdate { s -> s.copy(personIds = it) } },
@@ -464,7 +476,7 @@ private fun PickerDialog(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 if (items.isEmpty()) {
-                    item { Text("No entries found.") }
+                    item { Text(stringResource(R.string.picker_no_entries)) }
                 }
                 items(items, key = { it.first }) { (id, label) ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -481,21 +493,21 @@ private fun PickerDialog(
         },
         confirmButton = {
             TextButton(onClick = { onConfirm(selection); onDismiss() }) {
-                Text("Apply")
+                Text(stringResource(R.string.picker_apply))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_cancel)) }
         },
     )
 }
 
-private fun sourceLabel(source: DisplaySource): String = when (source) {
-    DisplaySource.ALL -> "All"
-    DisplaySource.ALBUMS -> "Albums"
-    DisplaySource.PEOPLE -> "People"
-    DisplaySource.FAVORITES -> "Favorites"
-    DisplaySource.MEMORIES -> "Memories"
+private fun sourceLabelRes(source: DisplaySource): Int = when (source) {
+    DisplaySource.ALL -> R.string.source_all
+    DisplaySource.ALBUMS -> R.string.source_albums
+    DisplaySource.PEOPLE -> R.string.source_people
+    DisplaySource.FAVORITES -> R.string.source_favorites
+    DisplaySource.MEMORIES -> R.string.source_memories
 }
 
 @Composable
@@ -523,7 +535,7 @@ private fun QrCodeImage(
     }
     Image(
         bitmap = bitmap.asImageBitmap(),
-        contentDescription = "QR code",
+        contentDescription = stringResource(R.string.qr_code_content_desc),
         modifier = modifier.size(240.dp),
     )
 }

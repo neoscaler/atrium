@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings -->
+    <string name="settings_title">Einstellungen</string>
+    <string name="nav_back">Zurück</string>
+    <string name="settings_server_section">Server</string>
+    <string name="settings_not_connected">nicht verbunden</string>
+    <string name="settings_disconnect">Trennen</string>
+    <string name="settings_share_qr">Per QR teilen</string>
+    <string name="settings_screensaver_hint">Als Bildschirmschoner (Dock/Laden): Android-Einstellungen → Display → Bildschirmschoner → atrium.</string>
+    <string name="settings_demo_mode">Demo-Modus (lokale Beispieldaten, ohne Immich)</string>
+    <string name="settings_sources_section">Quellen</string>
+    <string name="source_all">Alle</string>
+    <string name="source_albums">Alben</string>
+    <string name="source_people">Personen</string>
+    <string name="source_favorites">Favoriten</string>
+    <string name="source_memories">Erinnerungen</string>
+    <string name="settings_all_covers_hint">„Alle“ deckt Alben, Personen und Favoriten ab. Ein einzelner Typ ersetzt „Alle“; Erinnerungen können zusätzlich gewählt werden.</string>
+    <string name="settings_select_albums_all">Alben wählen (alle)</string>
+    <string name="settings_select_albums_n">Alben wählen (%1$d)</string>
+    <string name="settings_select_people_all">Personen wählen (alle)</string>
+    <string name="settings_select_people_n">Personen wählen (%1$d)</string>
+    <string name="settings_catalog_loading">Alben/Personen werden geladen …</string>
+    <string name="settings_display_section">Anzeige</string>
+    <string name="settings_interval">Intervall: %1$d s</string>
+    <string name="settings_shuffle">Zufallsreihenfolge</string>
+    <string name="settings_crossfade">Überblendung</string>
+    <string name="settings_ken_burns">Ken-Burns-Effekt</string>
+    <string name="settings_overlays_section">Overlays</string>
+    <string name="settings_clock">Uhr &amp; Datum</string>
+    <string name="settings_exif">Ort &amp; EXIF</string>
+    <string name="settings_memory_badge">Erinnerungs-Badge</string>
+    <string name="settings_weather">Wetter</string>
+    <string name="settings_weather_hint">Nutzt den aktuellen Standort des Tablets (Standortberechtigung erforderlich).</string>
+    <string name="settings_qr_dialog_title">Konfiguration per QR</string>
+    <string name="settings_qr_warning">Enthält Server-URL UND API-Schlüssel im Klartext. Nur auf eigenen Geräten scannen.</string>
+    <string name="settings_close">Schließen</string>
+    <string name="settings_loc_rationale_title">Standort für das Wetter</string>
+    <string name="settings_loc_rationale_text">Das Wetter wird für den aktuellen Standort des Tablets angezeigt. Standortzugriff erlauben?</string>
+    <string name="settings_allow">Erlauben</string>
+    <string name="settings_cancel">Abbrechen</string>
+    <string name="settings_loc_denied_title">Standortberechtigung verweigert</string>
+    <string name="settings_loc_denied_text">Das Wetter braucht die Standortberechtigung und bleibt aus. Du kannst sie jederzeit in den Systemeinstellungen erlauben.</string>
+    <string name="settings_open_system_settings">Einstellungen öffnen</string>
+    <string name="picker_albums_title">Alben wählen</string>
+    <string name="picker_people_title">Personen wählen</string>
+    <string name="picker_no_entries">Keine Einträge gefunden.</string>
+    <string name="picker_apply">Übernehmen</string>
+    <string name="qr_code_content_desc">QR-Code</string>
+
+    <!-- Setup -->
+    <string name="setup_headline">atrium einrichten</string>
+    <string name="setup_step_label">Schritt %1$d von %2$d · %3$s</string>
+    <string name="setup_intro_tagline">Deine Fotos, lebendig auf deinem Tablet.</string>
+    <string name="setup_intro_body">atrium verwandelt dieses Tablet in ein Smart-Home-Display: Im Dock oder beim Laden spielen deine Immich-Fotos bildschirmfüllend — mit Uhr, Wetter und Erinnerungen.</string>
+    <string name="setup_step_server">Server</string>
+    <string name="setup_step_api_key">API-Schlüssel</string>
+    <string name="setup_step_connect">Verbinden</string>
+    <string name="setup_step_screensaver">Bildschirmschoner</string>
+    <string name="setup_server_intro">Immich-Server-URL eingeben, im Netzwerk gefundenen Server wählen oder QR-Code eines vorhandenen atrium-Geräts scannen (Einstellungen → Per QR teilen).</string>
+    <string name="setup_server_url_label">Server-URL</string>
+    <string name="setup_search_network">Im Netzwerk nach Immich suchen</string>
+    <string name="setup_discovered_servers">Gefundene Server:</string>
+    <string name="setup_scan_qr">Vorhandenes atrium scannen (QR)</string>
+    <string name="setup_qr_dialog_title">QR von vorhandenem atrium scannen</string>
+    <string name="setup_continue">Weiter</string>
+    <string name="setup_api_key_intro">Lege in Immich unter Kontoeinstellungen → API-Schlüssel → Neuer API-Schlüssel einen Schlüssel an. Er wird nur auf diesem Gerät verschlüsselt gespeichert.</string>
+    <string name="setup_scopes_required">Erforderliche Scopes: asset.read, asset.view, asset.download, album.read, person.read, memory.read. Optional: tag.read, asset.statistics.</string>
+    <string name="setup_api_key_label">API-Schlüssel</string>
+    <string name="setup_show_key">API-Schlüssel anzeigen</string>
+    <string name="setup_hide_key">API-Schlüssel verbergen</string>
+    <string name="setup_review_connect">Prüfen und verbinden</string>
+    <string name="setup_server_line">Server: %1$s</string>
+    <string name="setup_api_key_line">API-Schlüssel: %1$s</string>
+    <string name="setup_connect">Verbinden &amp; weiter</string>
+    <string name="setup_back">Zurück</string>
+    <string name="setup_connected">Verbunden%1$s</string>
+    <string name="setup_screensaver_body">atrium ist als Bildschirmschoner des Tablets gedacht, während es im Dock steht oder lädt. Wähle es in den Android-Einstellungen aus: Display → Bildschirmschoner → atrium.</string>
+    <string name="setup_open_screensaver_settings">Bildschirmschoner-Einstellungen öffnen</string>
+    <string name="setup_screensaver_open_failed">Keine Bildschirmschoner-Einstellungen gefunden — bitte manuell öffnen: Android-Einstellungen → Display → Bildschirmschoner.</string>
+    <string name="setup_menu_path_hint">Der genaue Menüpfad kann je nach Hersteller abweichen. Du kannst das auch später einrichten.</string>
+    <string name="setup_start_player">Player starten</string>
+    <string name="setup_skip">Jetzt überspringen</string>
+    <string name="setup_demo_start">Demo-Modus mit Beispieldaten starten (nur Debug)</string>
+
+    <!-- ViewModel-Meldungen -->
+    <string name="vm_qr_not_recognized">QR-Code nicht erkannt.</string>
+    <string name="vm_qr_applied">QR-Code übernommen. Prüfen und verbinden.</string>
+    <string name="vm_url_key_required">Server-URL und API-Schlüssel eingeben.</string>
+    <string name="vm_connection_failed">Verbindung fehlgeschlagen: %1$s</string>
+    <string name="vm_url_required">Server-URL eingeben.</string>
+    <string name="vm_url_invalid">http:// oder https:// mit Host nötig, z. B. http://192.168.1.20:2283.</string>
+    <string name="vm_key_required">API-Schlüssel eingeben.</string>
+    <string name="vm_no_server_found">Kein Immich-Server im lokalen Netzwerk gefunden (Port 2283).</string>
+    <string name="vm_servers_found">%1$d Immich-Server gefunden.</string>
+
+    <!-- QR-Scanner -->
+    <string name="qr_camera_required">Kameraberechtigung zum Scannen von QR-Codes erforderlich.</string>
+</resources>

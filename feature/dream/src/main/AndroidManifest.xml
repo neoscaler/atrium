@@ -2,7 +2,10 @@
     <application>
         <service
             android:name=".AtriumDream"
+            android:description="@string/dream_description"
             android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="@string/dream_name"
             android:permission="android.permission.BIND_DREAM_SERVICE">
             <intent-filter>
                 <action android:name="android.service.dreams.DreamService" />

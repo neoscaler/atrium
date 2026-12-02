@@ -32,7 +32,7 @@ class FakeImmichRepository @Inject constructor() : ImmichRepository {
         lat: Double? = null,
         lon: Double? = null,
         faces: List<FaceBox> = emptyList(),
-        memoryBadge: String? = null,
+        memoryYears: Int? = null,
     ) = MediaAsset(
         id = id,
         kind = MediaKind.IMAGE,
@@ -45,7 +45,7 @@ class FakeImmichRepository @Inject constructor() : ImmichRepository {
         latitude = lat,
         longitude = lon,
         faces = faces,
-        memoryBadge = memoryBadge,
+        memoryYears = memoryYears,
         thumbnailUrl = res(drawable),
         originalUrl = res(drawable),
         videoUrl = null,
@@ -56,7 +56,7 @@ class FakeImmichRepository @Inject constructor() : ImmichRepository {
             id = "demo-1", drawable = "demo_1", width = 1920, height = 1080,
             takenAt = "2023-08-14T17:32:00.000Z", favorite = true,
             city = "Berchtesgaden", country = "Deutschland", lat = 47.5548, lon = 12.9788,
-            memoryBadge = "Vor 3 Jahren",
+            memoryYears = 3,
         ),
         asset(
             id = "demo-2", drawable = "demo_2", width = 1920, height = 1080,
@@ -103,5 +103,5 @@ class FakeImmichRepository @Inject constructor() : ImmichRepository {
     override suspend fun facesFor(assetId: String): List<FaceBox> =
         assets.firstOrNull { it.id == assetId }?.faces ?: emptyList()
 
-    override suspend fun memoriesOnThisDay(): List<MediaAsset> = assets.filter { it.memoryBadge != null }
+    override suspend fun memoriesOnThisDay(): List<MediaAsset> = assets.filter { it.memoryYears != null }
 }

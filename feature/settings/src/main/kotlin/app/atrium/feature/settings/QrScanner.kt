@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import com.google.mlkit.vision.barcode.BarcodeScanning
@@ -92,12 +93,12 @@ fun QrScanner(
             )
         } else {
             Text(
-                text = "Camera permission required to scan QR codes.",
+                text = stringResource(R.string.qr_camera_required),
                 modifier = Modifier.align(Alignment.Center),
             )
         }
         Button(onClick = onDismiss, modifier = Modifier.align(Alignment.BottomCenter)) {
-            Text("Cancel")
+            Text(stringResource(R.string.settings_cancel))
         }
     }
 }

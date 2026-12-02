@@ -71,14 +71,18 @@ class ImmichRepositoryImpl @Inject constructor(
         val c = clients.current()
         c.memories.searchMemories(type = MemoryType.ON_THIS_DAY, size = 100).unwrap()
             .flatMap { memory ->
-                val badge = AssetMapper.memoryBadge(memory.memoryAt)
-                memory.assets.mapNotNull { AssetMapper.toMediaAsset(it, c.baseUrl, memoryBadge = badge) }
+                val years = AssetMapper.memoryYears(memory.memoryAt)
+                memory.assets.mapNotNull { AssetMapper.toMediaAsset(it, c.baseUrl, memoryYears = years) }
             }
     }
 
     private fun <T, R : OperationResponse<T>> R.unwrap(): T = when (this) {
         is OperationResponseSuccess<*> -> @Suppress("UNCHECKED_CAST") (this as OperationResponseSuccess<T>).body
-        is OperationResponseUnknownFailure -> error("Immich error: HTTP $statusCode")
+        is OperationResponseUnknownFailure -> when (statusCode) {
+            401, 403 -> error("Immich error: HTTP $statusCode — API key invalid or missing scopes " +
+                "(asset.read, asset.view, asset.download, album.read, person.read, memory.read)")
+            else -> error("Immich error: HTTP $statusCode")
+        }
         is OperationResponseFailure<*> -> error("Immich error: $body")
         else -> error("Immich error: unknown response")
     }

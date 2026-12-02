@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="nav_back">Back</string>
+    <string name="settings_server_section">Server</string>
+    <string name="settings_not_connected">not connected</string>
+    <string name="settings_disconnect">Disconnect</string>
+    <string name="settings_share_qr">Share via QR</string>
+    <string name="settings_screensaver_hint">As screensaver (dock/charging): Android Settings → Display → Screensaver → atrium.</string>
+    <string name="settings_demo_mode">Demo mode (local sample data, without Immich)</string>
+    <string name="settings_sources_section">Sources</string>
+    <string name="source_all">All</string>
+    <string name="source_albums">Albums</string>
+    <string name="source_people">People</string>
+    <string name="source_favorites">Favorites</string>
+    <string name="source_memories">Memories</string>
+    <string name="settings_all_covers_hint">All covers albums, people and favorites. Selecting a single type replaces All; memories can be added on top.</string>
+    <string name="settings_select_albums_all">Select albums (all)</string>
+    <string name="settings_select_albums_n">Select albums (%1$d)</string>
+    <string name="settings_select_people_all">Select people (all)</string>
+    <string name="settings_select_people_n">Select people (%1$d)</string>
+    <string name="settings_catalog_loading">Loading albums/people …</string>
+    <string name="settings_display_section">Display</string>
+    <string name="settings_interval">Interval: %1$d s</string>
+    <string name="settings_shuffle">Shuffle</string>
+    <string name="settings_crossfade">Crossfade</string>
+    <string name="settings_ken_burns">Ken Burns effect</string>
+    <string name="settings_overlays_section">Overlays</string>
+    <string name="settings_clock">Clock &amp; date</string>
+    <string name="settings_exif">Location &amp; EXIF</string>
+    <string name="settings_memory_badge">Memory badge</string>
+    <string name="settings_weather">Weather</string>
+    <string name="settings_weather_hint">Uses the tablet\'s current location (location permission required).</string>
+    <string name="settings_qr_dialog_title">Config via QR</string>
+    <string name="settings_qr_warning">Contains server URL AND API key in plain text. Scan only on your own devices.</string>
+    <string name="settings_close">Close</string>
+    <string name="settings_loc_rationale_title">Location for weather</string>
+    <string name="settings_loc_rationale_text">Weather is shown for the tablet\'s current location. Allow location access?</string>
+    <string name="settings_allow">Allow</string>
+    <string name="settings_cancel">Cancel</string>
+    <string name="settings_loc_denied_title">Location permission denied</string>
+    <string name="settings_loc_denied_text">Weather needs the location permission and stays off. You can grant it anytime in the system settings.</string>
+    <string name="settings_open_system_settings">Open settings</string>
+    <string name="picker_albums_title">Select albums</string>
+    <string name="picker_people_title">Select people</string>
+    <string name="picker_no_entries">No entries found.</string>
+    <string name="picker_apply">Apply</string>
+    <string name="qr_code_content_desc">QR code</string>
+
+    <!-- Setup -->
+    <string name="setup_headline">Set up atrium</string>
+    <string name="setup_step_label">Step %1$d of %2$d · %3$s</string>
+    <string name="setup_intro_tagline">Your photos, alive on your tablet.</string>
+    <string name="setup_intro_body">atrium turns this tablet into a smart-home display: while docked or charging, your Immich photos play full-screen — with clock, weather and memories.</string>
+    <string name="setup_step_server">Server</string>
+    <string name="setup_step_api_key">API key</string>
+    <string name="setup_step_connect">Connect</string>
+    <string name="setup_step_screensaver">Screensaver</string>
+    <string name="setup_server_intro">Enter your Immich server URL, pick a server found on the local network, or scan the QR code of an existing atrium device (Settings → Share via QR).</string>
+    <string name="setup_server_url_label">Server URL</string>
+    <string name="setup_search_network">Search for Immich on the network</string>
+    <string name="setup_discovered_servers">Discovered servers:</string>
+    <string name="setup_scan_qr">Scan from existing atrium (QR)</string>
+    <string name="setup_qr_dialog_title">Scan QR from existing atrium</string>
+    <string name="setup_continue">Continue</string>
+    <string name="setup_api_key_intro">Create an API key in Immich under Account settings → API keys → New API key. It is stored only on this device, encrypted.</string>
+    <string name="setup_scopes_required">Required scopes: asset.read, asset.view, asset.download, album.read, person.read, memory.read. Optional: tag.read, asset.statistics.</string>
+    <string name="setup_api_key_label">API key</string>
+    <string name="setup_show_key">Show API key</string>
+    <string name="setup_hide_key">Hide API key</string>
+    <string name="setup_review_connect">Review and connect</string>
+    <string name="setup_server_line">Server: %1$s</string>
+    <string name="setup_api_key_line">API key: %1$s</string>
+    <string name="setup_connect">Connect &amp; continue</string>
+    <string name="setup_back">Back</string>
+    <string name="setup_connected">Connected%1$s</string>
+    <string name="setup_screensaver_body">atrium is built to run as your tablet\'s screensaver while it is docked or charging. Select it in the Android settings: Display → Screensaver → atrium.</string>
+    <string name="setup_open_screensaver_settings">Open screensaver settings</string>
+    <string name="setup_screensaver_open_failed">No screensaver settings found — open Android Settings → Display → Screensaver manually.</string>
+    <string name="setup_menu_path_hint">The exact menu path may differ by device manufacturer. You can also set this up later.</string>
+    <string name="setup_start_player">Start player</string>
+    <string name="setup_skip">Skip for now</string>
+    <string name="setup_demo_start">Start demo mode with sample data (debug only)</string>
+
+    <!-- ViewModel messages -->
+    <string name="vm_qr_not_recognized">QR code not recognized.</string>
+    <string name="vm_qr_applied">QR code applied. Review and connect.</string>
+    <string name="vm_url_key_required">Enter server URL and API key.</string>
+    <string name="vm_connection_failed">Connection failed: %1$s</string>
+    <string name="vm_url_required">Enter the server URL.</string>
+    <string name="vm_url_invalid">Needs http:// or https:// and a host, e.g. http://192.168.1.20:2283.</string>
+    <string name="vm_key_required">Enter the API key.</string>
+    <string name="vm_no_server_found">No Immich server found on the local network (port 2283).</string>
+    <string name="vm_servers_found">%1$d Immich server(s) found.</string>
+
+    <!-- QR scanner -->
+    <string name="qr_camera_required">Camera permission required to scan QR codes.</string>
+</resources>

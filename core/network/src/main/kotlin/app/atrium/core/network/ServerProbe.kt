@@ -10,6 +10,7 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.isSuccess
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import javax.inject.Inject
@@ -33,8 +34,15 @@ class ServerProbe @Inject constructor(
                     error("Server unreachable (HTTP ${versionResponse.status.value})")
                 }
                 val version = runCatching {
-                    json.parseToJsonElement(versionResponse.bodyAsText())
-                        .jsonObject["version"]?.jsonPrimitive?.content
+                    val obj = json.parseToJsonElement(versionResponse.bodyAsText()).jsonObject
+                    // v2 liefert "version" als String, v3 major/minor/patch (+ prerelease)
+                    obj["version"]?.jsonPrimitive?.content ?: run {
+                        val major = obj["major"]?.jsonPrimitive?.content ?: return@run null
+                        val minor = obj["minor"]?.jsonPrimitive?.content ?: "0"
+                        val patch = obj["patch"]?.jsonPrimitive?.content ?: "0"
+                        val prerelease = obj["prerelease"]?.takeIf { it != JsonNull }?.jsonPrimitive?.content
+                        "v$major.$minor.$patch" + (prerelease?.let { "-rc.$it" } ?: "")
+                    }
                 }.getOrNull() ?: "unknown"
 
                 val authResponse = httpClient.post("$root/api/auth/validateToken") {

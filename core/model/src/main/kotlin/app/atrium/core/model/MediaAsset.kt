@@ -31,7 +31,8 @@ data class MediaAsset(
     val latitude: Double?,
     val longitude: Double?,
     val faces: List<FaceBox> = emptyList(),
-    val memoryBadge: String? = null,
+    /** Jahre seit der Erinnerung (On-this-day), null wenn < 1 Jahr. */
+    val memoryYears: Int? = null,
     val thumbnailUrl: String,
     val originalUrl: String,
     val videoUrl: String?,

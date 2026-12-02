@@ -45,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -113,7 +114,7 @@ fun SetupScreen(
     if (showQrScanner) {
         AlertDialog(
             onDismissRequest = { showQrScanner = false },
-            title = { Text("Scan QR code") },
+            title = { Text(stringResource(R.string.setup_qr_dialog_title)) },
             text = {
                 Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
                     QrScanner(
@@ -175,7 +176,7 @@ private fun SetupBody(
         onStartDemo?.let { startDemo ->
             if (state.step == SetupStep.SERVER) {
                 TextButton(onClick = startDemo, modifier = Modifier.fillMaxWidth()) {
-                    Text("Start demo mode with sample data (debug only)")
+                    Text(stringResource(R.string.setup_demo_start))
                 }
             }
         }
@@ -210,12 +211,11 @@ private fun SetupIntroPanel(
             )
         }
         Text(
-            text = "Your photos, alive on your tablet.",
+            text = stringResource(R.string.setup_intro_tagline),
             style = MaterialTheme.typography.displaySmall,
         )
         Text(
-            text = "atrium turns this tablet into a smart-home display: while it is docked or " +
-                "charging, your Immich photos play full-screen — with clock, weather and memories.",
+            text = stringResource(R.string.setup_intro_body),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -259,7 +259,7 @@ private fun StepListItem(step: SetupStep, current: Boolean, done: Boolean) {
             )
         }
         Text(
-            text = step.title,
+            text = stringResource(step.titleRes),
             style = if (current) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge,
             color = if (current) {
                 MaterialTheme.colorScheme.primary
@@ -275,10 +275,10 @@ private fun StepHeader(step: SetupStep, showHeadline: Boolean = true) {
     val steps = SetupStep.entries
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (showHeadline) {
-            Text("Set up atrium", style = MaterialTheme.typography.headlineMedium)
+            Text(stringResource(R.string.setup_headline), style = MaterialTheme.typography.headlineMedium)
         }
         Text(
-            text = "Step ${step.ordinal + 1} of ${steps.size} · ${step.title}",
+            text = stringResource(R.string.setup_step_label, step.ordinal + 1, steps.size, stringResource(step.titleRes)),
             style = if (showHeadline) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.primary,
         )
@@ -297,15 +297,14 @@ private fun ServerStep(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
-            text = "Enter your Immich server URL, pick a server found on the local network, " +
-                "or scan a QR code from another device.",
+            text = stringResource(R.string.setup_server_intro),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         OutlinedTextField(
             value = state.serverUrl,
             onValueChange = viewModel::onServerUrlChange,
-            label = { Text("Server URL") },
+            label = { Text(stringResource(R.string.setup_server_url_label)) },
             placeholder = { Text("https://immich.example.com") },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
@@ -334,11 +333,11 @@ private fun ServerStep(
             } else {
                 Icon(painterResource(LucideR.drawable.lucide_ic_wifi), contentDescription = null)
                 Spacer(Modifier.size(ButtonDefaults.IconSpacing))
-                Text("Search for Immich on the network")
+                Text(stringResource(R.string.setup_search_network))
             }
         }
         if (state.discovered.isNotEmpty()) {
-            Text("Discovered servers:", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.setup_discovered_servers), style = MaterialTheme.typography.titleSmall)
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -351,10 +350,10 @@ private fun ServerStep(
         TextButton(onClick = onScanQr, modifier = Modifier.fillMaxWidth()) {
             Icon(painterResource(LucideR.drawable.lucide_ic_qr_code), contentDescription = null)
             Spacer(Modifier.size(ButtonDefaults.IconSpacing))
-            Text("Scan QR code")
+            Text(stringResource(R.string.setup_scan_qr))
         }
         Button(onClick = viewModel::nextFromServer, modifier = Modifier.fillMaxWidth()) {
-            Text("Continue")
+            Text(stringResource(R.string.setup_continue))
             Spacer(Modifier.size(ButtonDefaults.IconSpacing))
             Icon(painterResource(LucideR.drawable.lucide_ic_arrow_right), contentDescription = null)
         }
@@ -369,15 +368,19 @@ private fun ApiKeyStep(
     var visible by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
-            text = "Create an API key in Immich under Account settings → API keys. " +
-                "It is stored only on this device, encrypted.",
+            text = stringResource(R.string.setup_api_key_intro),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = stringResource(R.string.setup_scopes_required),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.primary,
         )
         OutlinedTextField(
             value = state.apiKey,
             onValueChange = viewModel::onApiKeyChange,
-            label = { Text("API key") },
+            label = { Text(stringResource(R.string.setup_api_key_label)) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
             visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
@@ -385,7 +388,9 @@ private fun ApiKeyStep(
                 IconButton(onClick = { visible = !visible }) {
                     Icon(
                         painterResource(if (visible) LucideR.drawable.lucide_ic_eye_off else LucideR.drawable.lucide_ic_eye),
-                        contentDescription = if (visible) "Hide API key" else "Show API key",
+                        contentDescription = stringResource(
+                            if (visible) R.string.setup_hide_key else R.string.setup_show_key,
+                        ),
                     )
                 }
             },
@@ -401,9 +406,9 @@ private fun ApiKeyStep(
             modifier = Modifier.fillMaxWidth(),
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = viewModel::back) { Text("Back") }
+            OutlinedButton(onClick = viewModel::back) { Text(stringResource(R.string.setup_back)) }
             Button(onClick = viewModel::nextFromApiKey, modifier = Modifier.weight(1f)) {
-                Text("Continue")
+                Text(stringResource(R.string.setup_continue))
                 Spacer(Modifier.size(ButtonDefaults.IconSpacing))
                 Icon(painterResource(LucideR.drawable.lucide_ic_arrow_right), contentDescription = null)
             }
@@ -417,9 +422,9 @@ private fun ConnectStep(
     viewModel: SetupViewModel,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Review and connect", style = MaterialTheme.typography.titleMedium)
-        Text("Server: ${state.serverUrl}", style = MaterialTheme.typography.bodyLarge)
-        Text("API key: ${viewModel.maskedApiKey()}", style = MaterialTheme.typography.bodyLarge)
+        Text(stringResource(R.string.setup_review_connect), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.setup_server_line, state.serverUrl), style = MaterialTheme.typography.bodyLarge)
+        Text(stringResource(R.string.setup_api_key_line, viewModel.maskedApiKey()), style = MaterialTheme.typography.bodyLarge)
         Button(
             onClick = viewModel::validateAndSave,
             enabled = !state.validating,
@@ -432,13 +437,13 @@ private fun ConnectStep(
                     color = MaterialTheme.colorScheme.onPrimary,
                 )
             } else {
-                Text("Connect & continue")
+                Text(stringResource(R.string.setup_connect))
                 Spacer(Modifier.size(ButtonDefaults.IconSpacing))
                 Icon(painterResource(LucideR.drawable.lucide_ic_arrow_right), contentDescription = null)
             }
         }
         OutlinedButton(onClick = viewModel::back, modifier = Modifier.fillMaxWidth()) {
-            Text("Back")
+            Text(stringResource(R.string.setup_back))
         }
     }
 }
@@ -457,10 +462,12 @@ private fun ScreensaverStep(
             modifier = Modifier.size(48.dp),
             tint = MaterialTheme.colorScheme.primary,
         )
-        Text("Connected${connectedInfo?.let { " — $it" } ?: ""}", style = MaterialTheme.typography.titleMedium)
         Text(
-            text = "atrium is built to run as your tablet's screensaver while it is docked or " +
-                "charging. Select it in the Android settings: Display → Screensaver → atrium.",
+            text = stringResource(R.string.setup_connected, connectedInfo?.let { " — $it" } ?: ""),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        Text(
+            text = stringResource(R.string.setup_screensaver_body),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -472,27 +479,27 @@ private fun ScreensaverStep(
             },
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text("Open screensaver settings")
+            Text(stringResource(R.string.setup_open_screensaver_settings))
         }
         if (openFailed) {
             Text(
-                text = "No screensaver settings found — open Android Settings → Display → Screensaver manually.",
+                text = stringResource(R.string.setup_screensaver_open_failed),
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodySmall,
             )
         }
         Text(
-            text = "The exact menu path may differ by device manufacturer. You can also set this up later.",
+            text = stringResource(R.string.setup_menu_path_hint),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Button(onClick = onFinished, modifier = Modifier.fillMaxWidth()) {
             Icon(painterResource(LucideR.drawable.lucide_ic_play), contentDescription = null)
             Spacer(Modifier.size(ButtonDefaults.IconSpacing))
-            Text("Start player")
+            Text(stringResource(R.string.setup_start_player))
         }
         TextButton(onClick = onFinished, modifier = Modifier.fillMaxWidth()) {
-            Text("Skip for now")
+            Text(stringResource(R.string.setup_skip))
         }
     }
 }

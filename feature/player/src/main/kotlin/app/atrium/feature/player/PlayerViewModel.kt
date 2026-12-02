@@ -1,5 +1,6 @@
 package app.atrium.feature.player
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.atrium.core.common.AppDispatchers
@@ -14,6 +15,7 @@ import app.atrium.domain.AppSettingsRepository
 import app.atrium.domain.ImmichRepository
 import app.atrium.domain.LocationRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,6 +26,7 @@ import kotlinx.coroutines.launch
 
 @HiltViewModel
 class PlayerViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val feed: AssetFeed,
     private val repository: ImmichRepository,
     private val settingsRepository: AppSettingsRepository,
@@ -156,12 +159,21 @@ class PlayerViewModel @Inject constructor(
                             index = 0,
                             faces = emptyList(),
                             loading = false,
-                            error = if (assets.isEmpty()) "No media found in the selected sources." else null,
+                            error = if (assets.isEmpty()) {
+                                context.getString(R.string.player_no_media)
+                            } else {
+                                null
+                            },
                         )
                     }
                 },
                 onFailure = { e ->
-                    _state.update { it.copy(loading = false, error = "Load error: ${e.message}") }
+                    _state.update {
+                        it.copy(
+                            loading = false,
+                            error = context.getString(R.string.player_load_error, e.message.orEmpty()),
+                        )
+                    }
                 },
             )
         }

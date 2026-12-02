@@ -25,7 +25,7 @@ import kotlinx.coroutines.sync.withLock
  */
 @Singleton
 class ImmichClients @Inject constructor(
-    secureStore: SecureStore,
+    private val secureStore: SecureStore,
     dispatchers: AppDispatchers,
 ) {
     data class Clients(
@@ -44,9 +44,31 @@ class ImmichClients @Inject constructor(
     private var clients: Clients? = null
 
     init {
+        // Synchron initialisieren, damit Aufrufe direkt nach dem Setup nicht
+        // gegen null laufen, bevor der Flow emittiert hat.
+        secureStore.read()?.let { config ->
+            clients = build(config)
+            currentConfig = config
+        }
         CoroutineScope(dispatchers.io + SupervisorJob()).launch {
             secureStore.config.collectLatest { config -> rebuild(config) }
         }
+    }
+
+    private fun build(config: ServerConfig): Clients {
+        val configuration = ClientConfiguration(
+            baseUrl = config.baseUrl + "/api/",
+            apiKey = config.apiKey,
+            logLevel = LogLevel.INFO,
+        )
+        return Clients(
+            baseUrl = config.baseUrl,
+            search = SearchClient(configuration),
+            albums = AlbumsClient(configuration),
+            memories = MemoriesClient(configuration),
+            faces = FacesClient(configuration),
+            people = PeopleClient(configuration),
+        )
     }
 
     private suspend fun rebuild(config: ServerConfig?) = mutex.withLock {
@@ -56,24 +78,17 @@ class ImmichClients @Inject constructor(
             return@withLock
         }
         if (config == currentConfig && clients != null) return@withLock
-        val configuration = ClientConfiguration(
-            baseUrl = config.baseUrl + "/api/",
-            apiKey = config.apiKey,
-            logLevel = LogLevel.INFO,
-        )
-        clients = Clients(
-            baseUrl = config.baseUrl,
-            search = SearchClient(configuration),
-            albums = AlbumsClient(configuration),
-            memories = MemoriesClient(configuration),
-            faces = FacesClient(configuration),
-            people = PeopleClient(configuration),
-        )
+        clients = build(config)
         currentConfig = config
     }
 
     suspend fun current(): Clients = mutex.withLock {
-        clients ?: error("Immich is not configured")
+        clients ?: secureStore.read()?.let { config ->
+            build(config).also {
+                clients = it
+                currentConfig = config
+            }
+        } ?: error("Immich is not configured")
     }
 
     fun baseUrlOrNull(): String? = clients?.baseUrl

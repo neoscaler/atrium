@@ -41,6 +41,7 @@ class SetupScreenshotTest {
             override suspend fun clear() {}
         }
         return SetupViewModel(
+            context = paparazzi.context,
             discovery = ServerDiscovery(paparazzi.context, http, dispatchers),
             probe = ServerProbe(http, dispatchers),
             configRepository = configRepo,

@@ -34,7 +34,7 @@ class AssetFeedTest {
         override suspend fun memoriesOnThisDay(): List<MediaAsset> = memories
     }
 
-    private fun asset(id: String, takenAt: String? = null, badge: String? = null) = MediaAsset(
+    private fun asset(id: String, takenAt: String? = null, badge: Int? = null) = MediaAsset(
         id = id,
         kind = MediaKind.IMAGE,
         width = 100,
@@ -45,7 +45,7 @@ class AssetFeedTest {
         country = null,
         latitude = null,
         longitude = null,
-        memoryBadge = badge,
+        memoryYears = badge,
         thumbnailUrl = "t",
         originalUrl = "o",
         videoUrl = null,
@@ -55,7 +55,7 @@ class AssetFeedTest {
 
     @Test
     fun `ALL ist exklusiv und Memories kommen bei shuffle zuerst`() = runBlocking {
-        val memories = (1..5).map { asset("m$it", badge = "$it years ago") }
+        val memories = (1..5).map { asset("m$it", badge = it) }
         val repo = FakeRepo(
             search = { q -> if (q.isFavorite == true) emptyList() else listOf(asset("a1"), asset("a2")) },
             memories = memories,
@@ -113,7 +113,7 @@ class AssetFeedTest {
     fun `Duplikat zwischen ALL und Memories behaelt Badge`() = runBlocking {
         val repo = FakeRepo(
             search = { listOf(asset("dup"), asset("only")) },
-            memories = listOf(asset("dup", badge = "3 years ago")),
+            memories = listOf(asset("dup", badge = 3)),
         )
         val settings = AppSettings(
             shuffle = false,
@@ -122,6 +122,6 @@ class AssetFeedTest {
         val result = feed(repo).load(settings).getOrThrow()
 
         assertEquals(2, result.size)
-        assertEquals("3 years ago", result.first { it.id == "dup" }.memoryBadge)
+        assertEquals(3, result.first { it.id == "dup" }.memoryYears)
     }
 }

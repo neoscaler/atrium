@@ -1,5 +1,6 @@
 package app.atrium.feature.settings
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.atrium.core.common.AppDispatchers
@@ -10,6 +11,7 @@ import app.atrium.core.network.ServerDiscovery
 import app.atrium.core.network.ServerProbe
 import app.atrium.domain.SecureConfigRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -17,15 +19,16 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-enum class SetupStep(val title: String) {
-    SERVER("Server"),
-    API_KEY("API key"),
-    CONNECT("Connect"),
-    SCREENSAVER("Screensaver"),
+enum class SetupStep(val titleRes: Int) {
+    SERVER(R.string.setup_step_server),
+    API_KEY(R.string.setup_step_api_key),
+    CONNECT(R.string.setup_step_connect),
+    SCREENSAVER(R.string.setup_step_screensaver),
 }
 
 @HiltViewModel
 class SetupViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val discovery: ServerDiscovery,
     private val probe: ServerProbe,
     private val configRepository: SecureConfigRepository,
@@ -77,7 +80,7 @@ class SetupViewModel @Inject constructor(
         if (parsed != null) {
             applyDeepLink(parsed.serverUrl, parsed.apiKey)
         } else {
-            _state.update { it.copy(message = "QR code not recognized.", isError = true) }
+            _state.update { it.copy(message = context.getString(R.string.vm_qr_not_recognized), isError = true) }
         }
     }
 
@@ -89,7 +92,7 @@ class SetupViewModel @Inject constructor(
                 step = SetupStep.CONNECT,
                 serverUrlError = null,
                 apiKeyError = null,
-                message = "QR code applied. Review and connect.",
+                message = context.getString(R.string.vm_qr_applied),
                 isError = false,
             )
         }
@@ -104,11 +107,9 @@ class SetupViewModel @Inject constructor(
         if (normalized == null) {
             _state.update {
                 it.copy(
-                    serverUrlError = if (it.serverUrl.isBlank()) {
-                        "Enter the server URL."
-                    } else {
-                        "Needs http:// or https:// and a host, e.g. http://192.168.1.20:2283."
-                    },
+                    serverUrlError = context.getString(
+                        if (it.serverUrl.isBlank()) R.string.vm_url_required else R.string.vm_url_invalid,
+                    ),
                 )
             }
             return
@@ -118,7 +119,7 @@ class SetupViewModel @Inject constructor(
 
     fun nextFromApiKey() {
         if (_state.value.apiKey.isBlank()) {
-            _state.update { it.copy(apiKeyError = "Enter the API key.") }
+            _state.update { it.copy(apiKeyError = context.getString(R.string.vm_key_required)) }
             return
         }
         _state.update { it.copy(apiKeyError = null, step = SetupStep.CONNECT) }
@@ -144,9 +145,9 @@ class SetupViewModel @Inject constructor(
                     scanning = false,
                     discovered = found,
                     message = if (found.isEmpty()) {
-                        "No Immich server found on the local network (port 2283)."
+                        context.getString(R.string.vm_no_server_found)
                     } else {
-                        "${found.size} Immich server(s) found."
+                        context.getString(R.string.vm_servers_found, found.size)
                     },
                     isError = found.isEmpty(),
                 )
@@ -158,7 +159,7 @@ class SetupViewModel @Inject constructor(
         val url = _state.value.serverUrl.trim().trimEnd('/')
         val key = _state.value.apiKey.trim()
         if (url.isBlank() || key.isBlank()) {
-            _state.update { it.copy(message = "Enter server URL and API key.", isError = true) }
+            _state.update { it.copy(message = context.getString(R.string.vm_url_key_required), isError = true) }
             return
         }
         viewModelScope.launch(dispatchers.io) {
@@ -183,7 +184,7 @@ class SetupViewModel @Inject constructor(
                     _state.update {
                         it.copy(
                             validating = false,
-                            message = "Connection failed: ${error.message}",
+                            message = context.getString(R.string.vm_connection_failed, error.message.orEmpty()),
                             isError = true,
                         )
                     }

@@ -36,6 +36,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -86,7 +87,7 @@ fun PlayerScreen(
         val current = state.current
         if (state.loading && current == null) {
             Text(
-                text = "Lade Medien …",
+                text = stringResource(R.string.player_loading),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.align(Alignment.Center),
@@ -103,7 +104,7 @@ fun PlayerScreen(
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.error,
                 )
-                TextButton(onClick = { viewModel.reload() }) { Text("Erneut versuchen") }
+                TextButton(onClick = { viewModel.reload() }) { Text(stringResource(R.string.player_retry)) }
             }
         }
 
@@ -223,20 +224,20 @@ fun PlayerScreen(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             IconButton(onClick = { viewModel.onInput(DisplayInput.Previous) }) {
-                                Icon(painterResource(LucideR.drawable.lucide_ic_chevron_left), contentDescription = "Back", modifier = Modifier.size(24.dp))
+                                Icon(painterResource(LucideR.drawable.lucide_ic_chevron_left), contentDescription = stringResource(R.string.player_cd_back), modifier = Modifier.size(24.dp))
                             }
                             FloatingActionButton(onClick = { viewModel.togglePause() }) {
                                 Icon(
                                     painterResource(if (state.isPlaying) LucideR.drawable.lucide_ic_pause else LucideR.drawable.lucide_ic_play),
-                                    contentDescription = "Pause/Play",
+                                    contentDescription = stringResource(R.string.player_cd_pause_play),
                                     modifier = Modifier.size(24.dp),
                                 )
                             }
                             IconButton(onClick = { viewModel.onInput(DisplayInput.Next) }) {
-                                Icon(painterResource(LucideR.drawable.lucide_ic_chevron_right), contentDescription = "Next", modifier = Modifier.size(24.dp))
+                                Icon(painterResource(LucideR.drawable.lucide_ic_chevron_right), contentDescription = stringResource(R.string.player_cd_next), modifier = Modifier.size(24.dp))
                             }
                             IconButton(onClick = onOpenSettings) {
-                                Icon(painterResource(LucideR.drawable.lucide_ic_settings), contentDescription = "Settings", modifier = Modifier.size(24.dp))
+                                Icon(painterResource(LucideR.drawable.lucide_ic_settings), contentDescription = stringResource(R.string.player_cd_settings), modifier = Modifier.size(24.dp))
                             }
                         }
                     }

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_loading">Loading media …</string>
+    <string name="player_retry">Retry</string>
+    <string name="player_no_media">No media found in the selected sources.</string>
+    <string name="player_load_error">Load error: %1$s</string>
+    <string name="player_cd_back">Back</string>
+    <string name="player_cd_pause_play">Pause/Play</string>
+    <string name="player_cd_next">Next</string>
+    <string name="player_cd_settings">Settings</string>
+    <plurals name="memory_years_ago">
+        <item quantity="one">%d year ago</item>
+        <item quantity="other">%d years ago</item>
+    </plurals>
+</resources>
