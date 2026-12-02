@@ -5,6 +5,8 @@ Google Pixel Tablet in its dock — into a smart-home display and a native
 screensaver (Android `DreamsService`). Talks directly to an Immich server via
 API key, no WebView, no middleware, no Docker container.
 
+[![Get it on Obtainium](https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/gh-logo.png)](https://obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/neoscaler/atrium)
+
 ## Tech stack
 
 - Kotlin 2.x, Coroutines/Flow, Jetpack Compose (Material 3, edge-to-edge)
