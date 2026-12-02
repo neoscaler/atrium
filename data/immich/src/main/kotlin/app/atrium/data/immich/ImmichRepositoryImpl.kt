@@ -9,8 +9,10 @@ import app.atrium.core.model.MediaAsset
 import app.atrium.core.model.Person
 import app.atrium.data.immich.api.client.OperationResponse
 import app.atrium.data.immich.api.client.OperationResponseSuccess
+import app.atrium.data.immich.api.model.AssetVisibility
 import app.atrium.data.immich.api.model.BoolFilter
 import app.atrium.data.immich.api.model.DateFilter
+import app.atrium.data.immich.api.model.EnumFilterAssetVisibility
 import app.atrium.data.immich.api.model.IdsFilter
 import app.atrium.data.immich.api.model.MemoryType
 import app.atrium.data.immich.api.model.MetadataSearchDto
@@ -41,6 +43,7 @@ class ImmichRepositoryImpl @Inject constructor(
             albumIds = query.albumIds?.let { IdsFilter(any = it) },
             personIds = query.personIds?.let { IdsFilter(any = it) },
             isFavorite = query.isFavorite?.let { BoolFilter(eq = it) },
+            visibility = EnumFilterAssetVisibility(eq = AssetVisibility.TIMELINE),
             takenAt = if (query.takenAfter != null || query.takenBefore != null) {
                 DateFilter(gte = query.takenAfter, lt = query.takenBefore)
             } else {

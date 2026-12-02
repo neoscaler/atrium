@@ -70,6 +70,18 @@ class AssetMapperTest {
     }
 
     @Test
+    fun skipsArchivedAsset() {
+        assertNull(AssetMapper.toMediaAsset(dto().copy(isArchived = true), "http://x"))
+    }
+
+    @Test
+    fun skipsAssetOutsideTimeline() {
+        listOf(AssetVisibility.ARCHIVE, AssetVisibility.HIDDEN, AssetVisibility.LOCKED).forEach { visibility ->
+            assertNull(AssetMapper.toMediaAsset(dto().copy(visibility = visibility), "http://x"))
+        }
+    }
+
+    @Test
     fun faceBoxIsNormalizedByImageSize() {
         val face = AssetFaceResponseDto(
             boundingBoxX1 = 1000, boundingBoxY1 = 500,

@@ -6,13 +6,14 @@ import app.atrium.core.model.MediaKind
 import app.atrium.data.immich.api.model.AssetFaceResponseDto
 import app.atrium.data.immich.api.model.AssetResponseDto
 import app.atrium.data.immich.api.model.AssetTypeEnum
+import app.atrium.data.immich.api.model.AssetVisibility
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
 object AssetMapper {
 
     fun toMediaAsset(dto: AssetResponseDto, baseUrl: String, memoryYears: Int? = null): MediaAsset? {
-        if (dto.isTrashed) return null
+        if (dto.isTrashed || dto.isArchived || dto.visibility != AssetVisibility.TIMELINE) return null
         val kind = when (dto.type) {
             AssetTypeEnum.IMAGE -> MediaKind.IMAGE
             AssetTypeEnum.VIDEO -> MediaKind.VIDEO
