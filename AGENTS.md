@@ -95,6 +95,9 @@ scripts/dev.sh                # build + tests + adb install + launch app
   `android.resource://` URIs, no Immich/network. Headless screenshots (JVM, no emulator):
   `./gradlew :app:recordPaparazziDebug` (PNGs in `app/src/test/snapshots/`, verify with `:app:testPaparazziDebug`);
   emulator variant: `scripts/screenshot.sh [out-dir] [count]`.
+  Player framing proof (no black bars, portrait screen never split):
+  `./gradlew :app:recordPaparazziDebug -PincludePaparazziTests=true --tests "*PlayerFrameTest*"`
+  — PNGs in `app/build/reports/player-frames/`, pixel assertions on the frame edges.
 
 ### Feedback loop budget
 

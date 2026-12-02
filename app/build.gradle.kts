@@ -106,6 +106,7 @@ tasks.withType<org.gradle.api.tasks.testing.Test>()
             filter {
                 excludeTestsMatching("app.atrium.demo.PlayerScreenshotTest")
                 excludeTestsMatching("app.atrium.setup.SetupScreenshotTest")
+                excludeTestsMatching("app.atrium.player.PlayerFrameTest")
             }
         }
     }

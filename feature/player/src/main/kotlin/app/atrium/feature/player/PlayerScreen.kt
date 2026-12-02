@@ -17,6 +17,7 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -63,6 +64,7 @@ import app.atrium.core.model.AppError
 import app.atrium.core.model.FaceBox
 import app.atrium.core.model.MediaAsset
 import app.atrium.core.model.MediaKind
+import app.atrium.core.ui.PlayerLayout
 import app.atrium.core.ui.SmartCrop
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
@@ -179,7 +181,8 @@ fun PlayerScreen(
             val context = LocalContext.current
             val density = LocalDensity.current
             val configuration = LocalConfiguration.current
-            val wide = configuration.screenWidthDp >= 600
+            // Nur ein Querformat-Fenster zeigt das Portrait-Paar (halbe Breite als Zellgröße).
+            val wide = configuration.screenWidthDp > configuration.screenHeightDp
             LaunchedEffect(current.id) {
                 val width = (configuration.screenWidthDp * density.density).toInt()
                 val height = (configuration.screenHeightDp * density.density).toInt()
@@ -350,12 +353,14 @@ private fun ImageStage(
     settings: app.atrium.core.model.AppSettings,
     imageLoader: coil3.ImageLoader,
 ) {
-    val context = LocalContext.current
-    val wide = LocalConfiguration.current.screenWidthDp >= 600
-    if (asset.isPortrait) {
-        Box(Modifier.fillMaxSize()) {
-            if (wide) {
-                // Landscape: zwei Hochkant vollflächig per Crop, ohne Trennlinie (auf
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val density = LocalDensity.current
+        val mode = with(density) {
+            PlayerLayout.mode(maxWidth.roundToPx(), maxHeight.roundToPx(), asset.width, asset.height)
+        }
+        when (mode) {
+            PlayerLayout.Mode.PORTRAIT_DUO -> {
+                // Querformat: zwei Hochkant vollflächig per Crop, ohne Trennlinie (auf
                 // schwarzem Grund eh eine schwarze Kante). Neighbor + Faces pro Asset
                 // fixiert, damit mitten in der Slide-Transition nichts springt.
                 val neighbor = remember(asset.id) { next ?: asset }
@@ -363,22 +368,24 @@ private fun ImageStage(
                     PortraitImage(asset, facesById[asset.id].orEmpty(), settings, imageLoader, Modifier.weight(1f), ContentScale.Crop)
                     PortraitImage(neighbor, facesById[neighbor.id].orEmpty(), settings, imageLoader, Modifier.weight(1f), ContentScale.Crop)
                 }
-            } else {
-                // Schmal: ein Hochkant bild, Blur-Fill + eingepasst
+            }
+
+            PlayerLayout.Mode.FIT_BLUR -> {
+                // Hochformat-Fenster: ganzes Bild, Blur-Fill dahinter statt schwarzer Balken
                 BlurredBackground(asset, imageLoader)
                 PortraitImage(asset, facesById[asset.id].orEmpty(), settings, imageLoader, Modifier.align(Alignment.Center))
             }
+
+            PlayerLayout.Mode.FULL_BLEED -> AssetImage(
+                asset = asset,
+                faces = facesById[asset.id].orEmpty(),
+                kenBurnsEnabled = settings.kenBurnsEnabled,
+                crossfadeEnabled = settings.crossfadeEnabled,
+                intervalSeconds = settings.displayIntervalSeconds,
+                imageLoader = imageLoader,
+                modifier = Modifier.fillMaxSize(),
+            )
         }
-    } else {
-        AssetImage(
-            asset = asset,
-            faces = facesById[asset.id].orEmpty(),
-            kenBurnsEnabled = settings.kenBurnsEnabled,
-            crossfadeEnabled = settings.crossfadeEnabled,
-            intervalSeconds = settings.displayIntervalSeconds,
-            imageLoader = imageLoader,
-            modifier = Modifier.fillMaxSize(),
-        )
     }
 }
 
