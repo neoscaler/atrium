@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.provider.Settings as AndroidSettings
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
@@ -15,7 +16,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -39,6 +42,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -60,52 +64,48 @@ fun SetupScreen(
     var showQrScanner by remember { mutableStateOf(false) }
     BackHandler(enabled = state.step != SetupStep.SERVER) { viewModel.back() }
 
+    val isWide = LocalConfiguration.current.screenWidthDp >= 840
+
     Scaffold { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
-            Column(
-                modifier = Modifier
-                    .widthIn(max = 560.dp)
-                    .fillMaxHeight()
-                    .align(Alignment.TopCenter)
-                    .padding(horizontal = 24.dp, vertical = 16.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                StepHeader(step = state.step)
-
-                state.message?.let { message ->
-                    Text(
-                        text = message,
-                        color = if (state.isError) {
-                            MaterialTheme.colorScheme.error
-                        } else {
-                            MaterialTheme.colorScheme.primary
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
+            if (isWide) {
+                // Tablet: two-pane — brand + step overview left, form right
+                Row(Modifier.fillMaxSize()) {
+                    SetupIntroPanel(
+                        step = state.step,
+                        modifier = Modifier.width(380.dp).fillMaxHeight(),
                     )
-                }
-
-                when (state.step) {
-                    SetupStep.SERVER -> ServerStep(
-                        state = state,
-                        viewModel = viewModel,
-                        onScanQr = { showQrScanner = true },
-                    )
-                    SetupStep.API_KEY -> ApiKeyStep(state = state, viewModel = viewModel)
-                    SetupStep.CONNECT -> ConnectStep(state = state, viewModel = viewModel)
-                    SetupStep.SCREENSAVER -> ScreensaverStep(
-                        connectedInfo = state.connectedInfo,
-                        onFinished = onFinished,
-                    )
-                }
-
-                onStartDemo?.let { startDemo ->
-                    if (state.step == SetupStep.SERVER) {
-                        TextButton(onClick = startDemo, modifier = Modifier.fillMaxWidth()) {
-                            Text("Start demo mode with sample data (debug only)")
-                        }
+                    Box(Modifier.weight(1f).fillMaxHeight()) {
+                        SetupBody(
+                            state = state,
+                            viewModel = viewModel,
+                            onFinished = onFinished,
+                            onScanQr = { showQrScanner = true },
+                            onStartDemo = onStartDemo,
+                            showHeadline = false,
+                            modifier = Modifier
+                                .widthIn(max = 520.dp)
+                                .align(Alignment.TopCenter)
+                                .padding(horizontal = 48.dp, vertical = 48.dp)
+                                .verticalScroll(rememberScrollState()),
+                        )
                     }
                 }
+            } else {
+                SetupBody(
+                    state = state,
+                    viewModel = viewModel,
+                    onFinished = onFinished,
+                    onScanQr = { showQrScanner = true },
+                    onStartDemo = onStartDemo,
+                    showHeadline = true,
+                    modifier = Modifier
+                        .widthIn(max = 560.dp)
+                        .fillMaxHeight()
+                        .align(Alignment.TopCenter)
+                        .padding(horizontal = 24.dp, vertical = 16.dp)
+                        .verticalScroll(rememberScrollState()),
+                )
             }
         }
     }
@@ -131,13 +131,155 @@ fun SetupScreen(
 }
 
 @Composable
-private fun StepHeader(step: SetupStep) {
+private fun SetupBody(
+    state: SetupViewModel.UiState,
+    viewModel: SetupViewModel,
+    onFinished: () -> Unit,
+    onScanQr: () -> Unit,
+    onStartDemo: (() -> Unit)?,
+    showHeadline: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        StepHeader(step = state.step, showHeadline = showHeadline)
+
+        state.message?.let { message ->
+            Text(
+                text = message,
+                color = if (state.isError) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    MaterialTheme.colorScheme.primary
+                },
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+
+        when (state.step) {
+            SetupStep.SERVER -> ServerStep(
+                state = state,
+                viewModel = viewModel,
+                onScanQr = onScanQr,
+            )
+            SetupStep.API_KEY -> ApiKeyStep(state = state, viewModel = viewModel)
+            SetupStep.CONNECT -> ConnectStep(state = state, viewModel = viewModel)
+            SetupStep.SCREENSAVER -> ScreensaverStep(
+                connectedInfo = state.connectedInfo,
+                onFinished = onFinished,
+            )
+        }
+
+        onStartDemo?.let { startDemo ->
+            if (state.step == SetupStep.SERVER) {
+                TextButton(onClick = startDemo, modifier = Modifier.fillMaxWidth()) {
+                    Text("Start demo mode with sample data (debug only)")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SetupIntroPanel(
+    step: SetupStep,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .padding(horizontal = 40.dp, vertical = 48.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(
+                painterResource(LucideR.drawable.lucide_ic_images),
+                contentDescription = null,
+                modifier = Modifier.size(32.dp),
+                tint = MaterialTheme.colorScheme.primary,
+            )
+            Text(
+                "atrium",
+                style = MaterialTheme.typography.headlineLarge,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+        Text(
+            text = "Your photos, alive on your tablet.",
+            style = MaterialTheme.typography.displaySmall,
+        )
+        Text(
+            text = "atrium turns this tablet into a smart-home display: while it is docked or " +
+                "charging, your Immich photos play full-screen — with clock, weather and memories.",
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.weight(1f))
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            SetupStep.entries.forEachIndexed { index, s ->
+                StepListItem(step = s, current = s == step, done = index < step.ordinal)
+            }
+        }
+    }
+}
+
+@Composable
+private fun StepListItem(step: SetupStep, current: Boolean, done: Boolean) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        when {
+            done -> Icon(
+                painterResource(LucideR.drawable.lucide_ic_circle_check),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+            )
+            current -> Box(
+                modifier = Modifier
+                    .size(24.dp)
+                    .background(MaterialTheme.colorScheme.primary, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "${step.ordinal + 1}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onPrimary,
+                )
+            }
+            else -> Icon(
+                painterResource(LucideR.drawable.lucide_ic_circle),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.outline,
+            )
+        }
+        Text(
+            text = step.title,
+            style = if (current) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge,
+            color = if (current) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+        )
+    }
+}
+
+@Composable
+private fun StepHeader(step: SetupStep, showHeadline: Boolean = true) {
     val steps = SetupStep.entries
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Set up atrium", style = MaterialTheme.typography.headlineMedium)
+        if (showHeadline) {
+            Text("Set up atrium", style = MaterialTheme.typography.headlineMedium)
+        }
         Text(
             text = "Step ${step.ordinal + 1} of ${steps.size} · ${step.title}",
-            style = MaterialTheme.typography.titleSmall,
+            style = if (showHeadline) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.primary,
         )
         LinearProgressIndicator(

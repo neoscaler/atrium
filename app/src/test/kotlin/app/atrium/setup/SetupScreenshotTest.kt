@@ -161,13 +161,16 @@ class SetupScreenshotTest {
 
     @Test
     fun `tablet landscape setup steps`() {
-        // ~1280x960dp at 240dpi → expanded window size class, pixel count kept near PIXEL (PIXEL_TABLET SIGABRTs)
+        // 1920x1440dp at 160dpi → expanded width (≥840dp); pixel count kept near PIXEL (PIXEL_TABLET SIGABRTs).
+        // xdpi/ydpi must be set explicitly — screenWidthDp derives from them, not from the density enum.
         paparazzi.unsafeUpdateConfig(
             deviceConfig = DeviceConfig.PIXEL.copy(
                 screenWidth = 1920,
                 screenHeight = 1440,
                 orientation = ScreenOrientation.LANDSCAPE,
-                density = Density.HIGH,
+                density = Density.MEDIUM,
+                xdpi = 160,
+                ydpi = 160,
             ),
         )
 
@@ -200,6 +203,27 @@ class SetupScreenshotTest {
             )
         }
         paparazzi.snapshot(name = "tablet_03_screensaver") { render(vm)() }
+
+        vm = makeViewModel()
+        vm.setState {
+            it.copy(
+                step = SetupStep.API_KEY,
+                serverUrl = "https://immich.home.lan:2283",
+                apiKey = "a1b2c3d4e5f6g7h8i9j0",
+            )
+        }
+        paparazzi.snapshot(name = "tablet_04_api_key_dark") { render(vm, dark = true)() }
+    }
+
+    @Test
+    fun `medium landscape stays single column`() {
+        // PIXEL landscape: 2400x1080 @420dpi ≈ 914x411dp → Medium width, not Expanded
+        paparazzi.unsafeUpdateConfig(
+            deviceConfig = DeviceConfig.PIXEL.copy(orientation = ScreenOrientation.LANDSCAPE),
+        )
+        val vm = makeViewModel()
+        vm.setState { it.copy(serverUrl = "https://immich.home.lan:2283") }
+        paparazzi.snapshot(name = "medium_01_server") { render(vm)() }
     }
 
 }
