@@ -34,11 +34,13 @@ android {
         versionName = (findProperty("versionName") as String?) ?: "0.1.0"
     }
     signingConfigs {
-        create("atrium") {
-            storeFile = file(signingProps.getValue("storeFile"))
-            storePassword = signingProps.getValue("storePassword")
-            keyAlias = signingProps.getValue("keyAlias")
-            keyPassword = signingProps.getValue("keyPassword")
+        if (signingProps.isNotEmpty()) {
+            create("atrium") {
+                storeFile = file(signingProps.getValue("storeFile"))
+                storePassword = signingProps.getValue("storePassword")
+                keyAlias = signingProps.getValue("keyAlias")
+                keyPassword = signingProps.getValue("keyPassword")
+            }
         }
     }
     buildTypes {
