@@ -60,6 +60,9 @@ feature/dream   DreamsService (phase 5)
 - Face boxes: `/faces` → `AssetFaceResponseDto`, normalized to 0..1 (smart crop).
 - Memories: `searchMemories(type = ON_THIS_DAY)`, badge "N years ago".
 - Features individually toggleable in Settings: Ken Burns, crossfade, shuffle, clock, EXIF, memory badge, weather; sources: all/albums/persons/favorites/memories.
+- Weather always uses the **device location** (`ACCESS_FINE_LOCATION`/`ACCESS_COARSE_LOCATION` in
+  `data:location` manifest). Runtime permission is requested when the Weather toggle is switched on
+  (rationale on repeat denial, app-settings link on "don't ask again") — never at app start.
 - UI: Material 3 Expressive, phone = top bar, tablet (expanded) = navigation rail.
 - 24/7: Coil memory cache 10 % heap, disk 512 MB, one ExoPlayer instance, state holds only IDs/URLs.
 

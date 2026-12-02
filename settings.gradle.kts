@@ -26,6 +26,7 @@ include(
     ":core:media",
     ":domain",
     ":data:immich",
+    ":data:location",
     ":data:weather",
     ":data:settings",
     ":feature:settings",

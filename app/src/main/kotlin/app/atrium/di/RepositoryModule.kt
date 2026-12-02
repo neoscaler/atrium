@@ -1,12 +1,15 @@
 package app.atrium.di
 
 import app.atrium.data.immich.ImmichRepositoryImpl
+import app.atrium.data.location.LocationManagerRepository
 import app.atrium.data.weather.OpenMeteoRepository
 import app.atrium.demo.DemoAwareImmichRepository
+import app.atrium.demo.DemoAwareLocationRepository
 import app.atrium.demo.DemoAwareWeatherRepository
 import app.atrium.demo.FakeImmichRepository
 import app.atrium.domain.AppSettingsRepository
 import app.atrium.domain.ImmichRepository
+import app.atrium.domain.LocationRepository
 import app.atrium.domain.WeatherRepository
 import dagger.Module
 import dagger.Provides
@@ -32,4 +35,11 @@ object RepositoryModule {
         impl: OpenMeteoRepository,
         settings: AppSettingsRepository,
     ): WeatherRepository = DemoAwareWeatherRepository(impl, settings)
+
+    @Provides
+    @Singleton
+    fun locationRepository(
+        impl: LocationManagerRepository,
+        settings: AppSettingsRepository,
+    ): LocationRepository = DemoAwareLocationRepository(impl, settings)
 }

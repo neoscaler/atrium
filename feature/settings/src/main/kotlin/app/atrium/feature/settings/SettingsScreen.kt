@@ -1,5 +1,13 @@
 package app.atrium.feature.settings
 
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings as AndroidSettings
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,7 +23,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -28,7 +35,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
@@ -46,9 +52,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.atrium.core.model.Album
@@ -143,6 +151,48 @@ private fun SettingsContent(
     var showAlbumPicker by remember { mutableStateOf(false) }
     var showPersonPicker by remember { mutableStateOf(false) }
     var showQrShare by remember { mutableStateOf(false) }
+    var showLocationRationale by remember { mutableStateOf(false) }
+    var showLocationDenied by remember { mutableStateOf(false) }
+
+    val context = LocalContext.current
+    val activity = context as? ComponentActivity
+    val locationPermissions = arrayOf(
+        Manifest.permission.ACCESS_FINE_LOCATION,
+        Manifest.permission.ACCESS_COARSE_LOCATION,
+    )
+    val locationLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) { result ->
+        val granted = result[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+            result[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        if (granted) {
+            onUpdate { s -> s.copy(showWeather = true) }
+        } else if (activity != null && !ActivityCompat.shouldShowRequestPermissionRationale(
+                activity, Manifest.permission.ACCESS_FINE_LOCATION,
+            )
+        ) {
+            // "Don't ask again" — einziger Weg führt über die App-Systemeinstellungen
+            showLocationDenied = true
+        } else {
+            showLocationDenied = true
+        }
+    }
+
+    fun locationGranted(): Boolean =
+        ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED ||
+            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) ==
+                PackageManager.PERMISSION_GRANTED
+
+    fun enableWeather() {
+        when {
+            locationGranted() -> onUpdate { s -> s.copy(showWeather = true) }
+            activity != null && ActivityCompat.shouldShowRequestPermissionRationale(
+                activity, Manifest.permission.ACCESS_FINE_LOCATION,
+            ) -> showLocationRationale = true
+            else -> locationLauncher.launch(locationPermissions)
+        }
+    }
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         SectionCard("Server") {
@@ -214,29 +264,15 @@ private fun SettingsContent(
             ToggleRow("Clock & date", settings.showClock) { onUpdate { s -> s.copy(showClock = it) } }
             ToggleRow("Location & EXIF", settings.showExif) { onUpdate { s -> s.copy(showExif = it) } }
             ToggleRow("Memory badge", settings.showMemoryBadge) { onUpdate { s -> s.copy(showMemoryBadge = it) } }
-            ToggleRow("Weather", settings.showWeather) {
-                onUpdate { s -> s.copy(showWeather = it) }
+            ToggleRow("Weather", settings.showWeather) { checked ->
+                if (checked) enableWeather() else onUpdate { s -> s.copy(showWeather = false) }
             }
             if (settings.showWeather) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    OutlinedTextField(
-                        value = settings.weatherLatitude?.toString() ?: "",
-                        onValueChange = { v -> onUpdate { s -> s.copy(weatherLatitude = v.toDoubleOrNull()) } },
-                        label = { Text("Latitude") },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        modifier = Modifier.weight(1f),
-                        supportingText = { Text("empty = photo location") },
-                    )
-                    OutlinedTextField(
-                        value = settings.weatherLongitude?.toString() ?: "",
-                        onValueChange = { v -> onUpdate { s -> s.copy(weatherLongitude = v.toDoubleOrNull()) } },
-                        label = { Text("Longitude") },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+                Text(
+                    text = "Uses the tablet's current location (location permission required).",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }
@@ -266,6 +302,45 @@ private fun SettingsContent(
             },
             confirmButton = {
                 TextButton(onClick = { showQrShare = false }) { Text("Close") }
+            },
+        )
+    }
+
+    if (showLocationRationale) {
+        AlertDialog(
+            onDismissRequest = { showLocationRationale = false },
+            title = { Text("Location for weather") },
+            text = { Text("Weather is shown for the tablet's current location. Allow location access?") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showLocationRationale = false
+                    locationLauncher.launch(locationPermissions)
+                }) { Text("Allow") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showLocationRationale = false }) { Text("Cancel") }
+            },
+        )
+    }
+
+    if (showLocationDenied) {
+        AlertDialog(
+            onDismissRequest = { showLocationDenied = false },
+            title = { Text("Location permission denied") },
+            text = { Text("Weather needs the location permission and stays off. Grant it in the system settings if you change your mind.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showLocationDenied = false
+                    context.startActivity(
+                        Intent(
+                            AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.fromParts("package", context.packageName, null),
+                        ),
+                    )
+                }) { Text("Open settings") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showLocationDenied = false }) { Text("Cancel") }
             },
         )
     }

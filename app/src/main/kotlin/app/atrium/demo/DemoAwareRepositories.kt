@@ -9,9 +9,11 @@ import app.atrium.core.model.MediaAsset
 import app.atrium.core.model.Person
 import app.atrium.core.model.WeatherNow
 import app.atrium.data.immich.ImmichRepositoryImpl
+import app.atrium.data.location.LocationManagerRepository
 import app.atrium.data.weather.OpenMeteoRepository
 import app.atrium.domain.AppSettingsRepository
 import app.atrium.domain.ImmichRepository
+import app.atrium.domain.LocationRepository
 import app.atrium.domain.WeatherRepository
 import javax.inject.Inject
 import kotlinx.coroutines.flow.first
@@ -55,5 +57,21 @@ class DemoAwareWeatherRepository @Inject constructor(
             Result.success(WeatherNow(temperatureC = 18.5, weatherCode = 2, isDay = true))
         } else {
             real.currentWeather(latitude, longitude)
+        }
+}
+
+/** Gleiches Prinzip für den Standort: im Demo-Modus feste Beispiel-Koordinaten (Wien). */
+class DemoAwareLocationRepository @Inject constructor(
+    private val real: LocationManagerRepository,
+    private val settingsRepository: AppSettingsRepository,
+) : LocationRepository {
+
+    private suspend fun demoActive() = BuildConfig.DEBUG && settingsRepository.settings.first().demoMode
+
+    override suspend fun currentLocation(): Result<Pair<Double, Double>> =
+        if (demoActive()) {
+            Result.success(48.2082 to 16.3738)
+        } else {
+            real.currentLocation()
         }
 }

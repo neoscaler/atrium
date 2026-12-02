@@ -12,6 +12,7 @@ import app.atrium.core.model.AssetQuery
 import app.atrium.core.model.WeatherNow
 import app.atrium.domain.AppSettingsRepository
 import app.atrium.domain.ImmichRepository
+import app.atrium.domain.LocationRepository
 import app.atrium.domain.WeatherRepository
 import app.atrium.feature.player.AssetFeed
 import app.atrium.feature.player.PlayerScreen
@@ -56,6 +57,10 @@ class PlayerScreenshotTest {
             override suspend fun currentWeather(latitude: Double, longitude: Double): Result<WeatherNow> =
                 Result.success(WeatherNow(temperatureC = 18.5, weatherCode = 2, isDay = true))
         }
+        val locationRepo = object : LocationRepository {
+            override suspend fun currentLocation(): Result<Pair<Double, Double>> =
+                Result.success(48.2082 to 16.3738)
+        }
         val dispatchers = AppDispatchers()
         // Coil does not load android.resource:// reliably under Robolectric — rewrite to file://
         val fake = FakeImmichRepository().withFileUrls(context)
@@ -64,6 +69,7 @@ class PlayerScreenshotTest {
             repository = fake,
             settingsRepository = settingsRepo,
             weatherRepository = weatherRepo,
+            locationRepository = locationRepo,
             dispatchers = dispatchers,
         )
     }

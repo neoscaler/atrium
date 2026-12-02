@@ -12,6 +12,7 @@ import app.atrium.core.model.WeatherNow
 import app.atrium.domain.WeatherRepository
 import app.atrium.domain.AppSettingsRepository
 import app.atrium.domain.ImmichRepository
+import app.atrium.domain.LocationRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.delay
@@ -27,6 +28,7 @@ class PlayerViewModel @Inject constructor(
     private val repository: ImmichRepository,
     private val settingsRepository: AppSettingsRepository,
     private val weatherRepository: WeatherRepository,
+    private val locationRepository: LocationRepository,
     private val dispatchers: AppDispatchers,
 ) : ViewModel() {
 
@@ -98,14 +100,11 @@ class PlayerViewModel @Inject constructor(
 
     private fun loadWeatherIfNeeded(s: UiState) {
         if (!s.settings.showWeather) return
-        val now = System.currentTimeMillis()
-        if (now - lastWeatherLoad < WEATHER_REFRESH_MS) return
-        val current = s.current
-        val lat = current?.latitude ?: s.settings.weatherLatitude ?: return
-        val lon = current?.longitude ?: s.settings.weatherLongitude ?: return
-        lastWeatherLoad = now
+        if (System.currentTimeMillis() - lastWeatherLoad < WEATHER_REFRESH_MS) return
         viewModelScope.launch(dispatchers.io) {
-            weatherRepository.currentWeather(lat, lon).onSuccess { weather ->
+            val location = locationRepository.currentLocation().getOrNull() ?: return@launch
+            lastWeatherLoad = System.currentTimeMillis()
+            weatherRepository.currentWeather(location.first, location.second).onSuccess { weather ->
                 _state.update { it.copy(weather = weather) }
             }
         }
