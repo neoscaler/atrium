@@ -11,6 +11,10 @@ import kotlin.math.max
 object SmartCrop {
 
     /**
+     * @param zoom extra zoom on top of the cover scale (e.g. Ken Burns); the usable
+     *             shift range shrinks/grows accordingly and the result is always
+     *             clamped so the image still covers the container (no black edges)
+     * @param focusX/focusY where the face should land on screen (fractions of container)
      * @return (translationX, translationY) in pixels, applied to a cover-cropped
      *         image so the face focus stays visible.
      */
@@ -20,6 +24,9 @@ object SmartCrop {
         imageWidth: Int?,
         imageHeight: Int?,
         faces: List<FaceBox>,
+        zoom: Float = 1f,
+        focusX: Float = 0.5f,
+        focusY: Float = 0.42f,
     ): Pair<Float, Float> {
         if (imageWidth == null || imageHeight == null || imageWidth <= 0 || imageHeight <= 0) {
             return 0f to 0f
@@ -28,19 +35,18 @@ object SmartCrop {
         val scale = max(
             containerWidth / imageWidth,
             containerHeight / imageHeight,
-        )
-        // Cover crop draws the image centered; usable slack for the shift:
-        val slackX = containerWidth - imageWidth * scale
-        val slackY = containerHeight - imageHeight * scale
+        ) * zoom
+        val drawnWidth = imageWidth * scale
+        val drawnHeight = imageHeight * scale
+        // Cover crop draws the image centered; usable shift range is half the overflow
+        val maxShiftX = (drawnWidth - containerWidth) / 2f
+        val maxShiftY = (drawnHeight - containerHeight) / 2f
         // Largest face as target point (in container coordinates before the shift)
         val target = faces.maxByOrNull { it.area }!!
-        val faceX = (target.centerX * imageWidth) * scale + slackX / 2f
-        val faceY = (target.centerY * imageHeight) * scale + slackY / 2f
-        // Target on screen: horizontal center, vertical ~42 % (faces sit up top)
-        val desiredX = containerWidth / 2f
-        val desiredY = containerHeight * 0.42f
-        val tx = (desiredX - faceX).coerceIn(slackX, 0f)
-        val ty = (desiredY - faceY).coerceIn(slackY, 0f)
+        val faceX = target.centerX * drawnWidth + (containerWidth - drawnWidth) / 2f
+        val faceY = target.centerY * drawnHeight + (containerHeight - drawnHeight) / 2f
+        val tx = (containerWidth * focusX - faceX).coerceIn(-maxShiftX, maxShiftX)
+        val ty = (containerHeight * focusY - faceY).coerceIn(-maxShiftY, maxShiftY)
         return tx to ty
     }
 }

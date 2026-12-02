@@ -42,4 +42,24 @@ class SmartCropTest {
         val (_, ty) = SmartCrop.faceOffset(2000f, 1000f, 1000, 2000, faces)
         assertTrue("ty=$ty must be within [-3000, 0]", ty in -3000f..0f)
     }
+
+    @Test
+    fun offsetNeverExposesEdge_halfSlackOnly() {
+        // drawn height 4000 in container 1000 -> valid shift is only +/-1500,
+        // not the full slack of 3000 (that would show a black bar at the bottom)
+        val faces = listOf(FaceBox(0.4f, 0.98f, 0.6f, 1.0f))
+        val (_, ty) = SmartCrop.faceOffset(2000f, 1000f, 1000, 2000, faces)
+        assertEquals(-1500f, ty, 0.01f)
+    }
+
+    @Test
+    fun zoomShrinksUsableRange_butFaceStillTargeted() {
+        // zoom 1.25 -> scale 2.5, drawn 2500x5000, maxShiftY = 2000
+        val faces = listOf(FaceBox(0.4f, 0.1f, 0.6f, 0.3f)) // centerY = 0.2, near top
+        val (_, ty) = SmartCrop.faceOffset(2000f, 1000f, 1000, 2000, faces, zoom = 1.25f)
+        // faceY = 0.2*5000 + (1000-5000)/2 = 1000-2000 = -1000; desiredY = 420; ty = 1420, within +/-2000
+        assertEquals(1420f, ty, 0.01f)
+        val (_, tyClamped) = SmartCrop.faceOffset(2000f, 1000f, 1000, 2000, listOf(FaceBox(0.4f, 0.98f, 0.6f, 1.0f)), zoom = 1.25f)
+        assertEquals(-2000f, tyClamped, 0.01f)
+    }
 }

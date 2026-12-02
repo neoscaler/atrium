@@ -61,20 +61,6 @@ fun AssetImage(
     val context = LocalContext.current
     val density = LocalDensity.current
 
-    val faceOffset = remember(asset.id, faces, containerSize) {
-        if (containerSize == IntSize.Zero) {
-            0f to 0f
-        } else {
-            SmartCrop.faceOffset(
-                containerWidth = containerSize.width.toFloat(),
-                containerHeight = containerSize.height.toFloat(),
-                imageWidth = asset.width,
-                imageHeight = asset.height,
-                faces = faces,
-            )
-        }
-    }
-
     // Fortschritt 0..1 über das Anzeige-Intervall. Animatable statt animateFloatAsState,
     // sonst startet der Zoom beim ersten Compose direkt auf dem Endwert.
     val kenBurnsProgress = remember(asset.id) { Animatable(0f) }
@@ -114,19 +100,27 @@ fun AssetImage(
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
-                    // Zoom 1.08 -> 1.25 + Pan. Gesamt-Translation (faceOffset + Pan) wird auf
-                    // den durch die Skala verfügbaren Rand geklemmt — faceOffset rechnet mit
-                    // Skala 1 und kann sonst zusammen mit dem Pan eine schwarze Kante erzeugen
+                    // Zoom 1.08 -> 1.25; der Face-Offset wird pro Frame mit der aktuellen
+                    // Skala berechnet (zoom), der Fokuspunkt driftet leicht -> Pan-Effekt.
+                    // SmartCrop klemmt auf den tatsächlich verfügbaren Rand, nie schwarze Kante.
                     val progress = kenBurnsProgress.value
                     val scale = 1.08f + 0.17f * progress
-                    val maxShiftX = (scale - 1f) / 2f * containerSize.width
-                    val maxShiftY = (scale - 1f) / 2f * containerSize.height
                     scaleX = scale
                     scaleY = scale
-                    translationX = (faceOffset.first + (progress - 0.5f) * 0.05f * containerSize.width)
-                        .coerceIn(-maxShiftX, maxShiftX)
-                    translationY = (faceOffset.second + (progress - 0.5f) * 0.05f * containerSize.height)
-                        .coerceIn(-maxShiftY, maxShiftY)
+                    if (containerSize != IntSize.Zero) {
+                        val offset = SmartCrop.faceOffset(
+                            containerWidth = containerSize.width.toFloat(),
+                            containerHeight = containerSize.height.toFloat(),
+                            imageWidth = asset.width,
+                            imageHeight = asset.height,
+                            faces = faces,
+                            zoom = scale,
+                            focusX = 0.5f + (progress - 0.5f) * 0.06f,
+                            focusY = 0.42f + (progress - 0.5f) * 0.08f,
+                        )
+                        translationX = offset.first
+                        translationY = offset.second
+                    }
                 },
         )
         if (loadError) {
