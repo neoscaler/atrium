@@ -6,6 +6,8 @@
     <string name="settings_server_section">Server</string>
     <string name="settings_not_connected">not connected</string>
     <string name="settings_disconnect">Disconnect</string>
+    <string name="settings_disconnect_confirm_text">Server URL and API key are removed from this device. To reconnect, you need the API key again.</string>
+    <string name="settings_retry">Retry</string>
     <string name="settings_share_qr">Share via QR</string>
     <string name="settings_screensaver_hint">As screensaver (dock/charging): Android Settings → Display → Screensaver → atrium.</string>
     <string name="settings_demo_mode">Demo mode (local sample data, without Immich)</string>

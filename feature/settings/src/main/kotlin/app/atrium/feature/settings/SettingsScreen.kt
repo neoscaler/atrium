@@ -166,6 +166,7 @@ private fun SettingsContent(
     var showAlbumPicker by remember { mutableStateOf(false) }
     var showPersonPicker by remember { mutableStateOf(false) }
     var showQrShare by remember { mutableStateOf(false) }
+    var showDisconnectConfirm by remember { mutableStateOf(false) }
     var showLocationRationale by remember { mutableStateOf(false) }
     var showLocationDenied by remember { mutableStateOf(false) }
 
@@ -230,7 +231,7 @@ private fun SettingsContent(
                 style = MaterialTheme.typography.bodyLarge,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilledTonalButton(onClick = onDisconnect) {
+                FilledTonalButton(onClick = { showDisconnectConfirm = true }) {
                     Text(stringResource(R.string.settings_disconnect))
                 }
                 OutlinedButton(onClick = { showQrShare = true }) {
@@ -302,7 +303,10 @@ private fun SettingsContent(
             }
             if (catalogLoading) Text(stringResource(R.string.settings_catalog_loading), style = MaterialTheme.typography.bodyMedium)
             catalogError?.let {
-                Text(it.localizedText(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(it.localizedText(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                    TextButton(onClick = onReloadCatalog) { Text(stringResource(R.string.settings_retry)) }
+                }
             }
         }
 
@@ -372,6 +376,23 @@ private fun SettingsContent(
             },
             confirmButton = {
                 TextButton(onClick = { showQrShare = false }) { Text(stringResource(R.string.settings_close)) }
+            },
+        )
+    }
+
+    if (showDisconnectConfirm) {
+        AlertDialog(
+            onDismissRequest = { showDisconnectConfirm = false },
+            title = { Text(stringResource(R.string.settings_disconnect)) },
+            text = { Text(stringResource(R.string.settings_disconnect_confirm_text)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showDisconnectConfirm = false
+                    onDisconnect()
+                }) { Text(stringResource(R.string.settings_disconnect)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDisconnectConfirm = false }) { Text(stringResource(R.string.settings_cancel)) }
             },
         )
     }

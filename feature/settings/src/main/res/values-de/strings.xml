@@ -6,6 +6,8 @@
     <string name="settings_server_section">Server</string>
     <string name="settings_not_connected">nicht verbunden</string>
     <string name="settings_disconnect">Trennen</string>
+    <string name="settings_disconnect_confirm_text">Server-URL und API-Schlüssel werden von diesem Gerät entfernt. Zum Verbinden brauchst du den API-Schlüssel wieder.</string>
+    <string name="settings_retry">Erneut versuchen</string>
     <string name="settings_share_qr">Per QR teilen</string>
     <string name="settings_screensaver_hint">Als Bildschirmschoner (Dock/Laden): Android-Einstellungen → Display → Bildschirmschoner → atrium.</string>
     <string name="settings_demo_mode">Demo-Modus (lokale Beispieldaten, ohne Immich)</string>
