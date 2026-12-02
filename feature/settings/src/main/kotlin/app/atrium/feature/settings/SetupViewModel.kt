@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.atrium.core.common.AppDispatchers
 import app.atrium.core.common.DeepLinkBus
+import app.atrium.core.designsystem.R as DesignR
+import app.atrium.core.model.AppError
 import app.atrium.core.model.DiscoveredServer
 import app.atrium.core.model.ServerConfig
 import app.atrium.core.network.ServerDiscovery
@@ -180,13 +182,18 @@ class SetupViewModel @Inject constructor(
                         )
                     }
                 },
-                onFailure = { error ->
+                onFailure = { e ->
+                    val appError = AppError.from(e)
+                    val message = when (appError) {
+                        AppError.NoNetwork -> context.getString(DesignR.string.error_no_network)
+                        AppError.Timeout -> context.getString(DesignR.string.error_timeout)
+                        AppError.Unauthorized -> context.getString(DesignR.string.error_unauthorized)
+                        is AppError.Http -> context.getString(DesignR.string.error_http, appError.statusCode)
+                        AppError.NotConfigured -> context.getString(DesignR.string.error_not_configured)
+                        is AppError.Unknown -> context.getString(R.string.vm_connection_failed, appError.message)
+                    }
                     _state.update {
-                        it.copy(
-                            validating = false,
-                            message = context.getString(R.string.vm_connection_failed, error.message.orEmpty()),
-                            isError = true,
-                        )
+                        it.copy(validating = false, message = message, isError = true)
                     }
                 },
             )

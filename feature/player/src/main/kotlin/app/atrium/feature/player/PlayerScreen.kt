@@ -47,7 +47,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.exoplayer.ExoPlayer
+import app.atrium.core.designsystem.localizedText
 import app.atrium.core.input.DisplayInput
+import app.atrium.core.model.AppError
 import app.atrium.core.model.MediaAsset
 import app.atrium.core.model.MediaKind
 import coil3.compose.AsyncImage
@@ -99,6 +101,14 @@ fun PlayerScreen(
                 modifier = Modifier.align(Alignment.Center),
             )
         }
+        if (state.noMedia && current == null && !state.loading) {
+            Text(
+                text = stringResource(R.string.player_no_media),
+                style = MaterialTheme.typography.bodyLarge,
+                color = Color.White,
+                modifier = Modifier.align(Alignment.Center),
+            )
+        }
         state.error?.let { error ->
             Column(
                 modifier = Modifier.align(Alignment.Center),
@@ -106,11 +116,16 @@ fun PlayerScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(
-                    text = error,
+                    text = error.localizedText(),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.error,
                 )
-                TextButton(onClick = { viewModel.reload() }) { Text(stringResource(R.string.player_retry)) }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = { viewModel.reload() }) { Text(stringResource(R.string.player_retry)) }
+                    if (error is AppError.Unauthorized || error is AppError.NotConfigured) {
+                        TextButton(onClick = onOpenSettings) { Text(stringResource(R.string.player_open_settings)) }
+                    }
+                }
             }
         }
 
@@ -315,7 +330,7 @@ private fun PortraitImage(
     contentScale: ContentScale = ContentScale.Fit,
 ) {
     val context = LocalContext.current
-    var loadError by remember(asset.id) { mutableStateOf<String?>(null) }
+    var loadError by remember(asset.id) { mutableStateOf(false) }
     Box(modifier = modifier.fillMaxSize()) {
         AsyncImage(
             model = ImageRequest.Builder(context)
@@ -327,14 +342,14 @@ private fun PortraitImage(
             placeholder = painterResource(LucideR.drawable.lucide_ic_image),
             contentScale = contentScale,
             onError = { result ->
-                loadError = result.result.throwable.message ?: "error"
+                loadError = true
                 app.atrium.core.common.AppLogger.e("Player", "portrait image failed: ${asset.thumbnailUrl}", result.result.throwable)
             },
             modifier = Modifier.fillMaxSize(),
         )
-        loadError?.let { error ->
+        if (loadError) {
             Text(
-                text = error,
+                text = stringResource(R.string.error_image_load),
                 color = Color.White,
                 modifier = Modifier.align(Alignment.Center).padding(24.dp),
             )

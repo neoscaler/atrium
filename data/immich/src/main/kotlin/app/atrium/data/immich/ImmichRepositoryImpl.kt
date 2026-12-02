@@ -8,9 +8,7 @@ import app.atrium.core.model.FaceBox
 import app.atrium.core.model.MediaAsset
 import app.atrium.core.model.Person
 import app.atrium.data.immich.api.client.OperationResponse
-import app.atrium.data.immich.api.client.OperationResponseFailure
 import app.atrium.data.immich.api.client.OperationResponseSuccess
-import app.atrium.data.immich.api.client.OperationResponseUnknownFailure
 import app.atrium.data.immich.api.model.BoolFilter
 import app.atrium.data.immich.api.model.DateFilter
 import app.atrium.data.immich.api.model.IdsFilter
@@ -78,12 +76,6 @@ class ImmichRepositoryImpl @Inject constructor(
 
     private fun <T, R : OperationResponse<T>> R.unwrap(): T = when (this) {
         is OperationResponseSuccess<*> -> @Suppress("UNCHECKED_CAST") (this as OperationResponseSuccess<T>).body
-        is OperationResponseUnknownFailure -> when (statusCode) {
-            401, 403 -> error("Immich error: HTTP $statusCode — API key invalid or missing scopes " +
-                "(asset.read, asset.view, asset.download, album.read, person.read, memory.read)")
-            else -> error("Immich error: HTTP $statusCode")
-        }
-        is OperationResponseFailure<*> -> error("Immich error: $body")
-        else -> error("Immich error: unknown response")
+        else -> throw toAppError(clients.transportErrorOrNull())
     }
 }

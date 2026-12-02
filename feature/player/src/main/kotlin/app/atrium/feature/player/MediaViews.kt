@@ -24,6 +24,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -56,7 +57,7 @@ fun AssetImage(
     modifier: Modifier = Modifier,
 ) {
     var containerSize by remember(asset.id) { mutableStateOf(IntSize.Zero) }
-    var loadError by remember(asset.id) { mutableStateOf<String?>(null) }
+    var loadError by remember(asset.id) { mutableStateOf(false) }
     val context = LocalContext.current
     val density = LocalDensity.current
 
@@ -99,9 +100,8 @@ fun AssetImage(
             placeholder = painterResource(LucideR.drawable.lucide_ic_image),
             contentScale = ContentScale.Crop,
             onError = { result ->
-                val message = result.result.throwable.message ?: result.result.throwable::class.simpleName.orEmpty()
-                loadError = message
-                AppLogger.e("Player", "image load failed: ${asset.thumbnailUrl} -> $message", result.result.throwable)
+                loadError = true
+                AppLogger.e("Player", "image load failed: ${asset.thumbnailUrl}", result.result.throwable)
             },
             modifier = Modifier
                 .fillMaxSize()
@@ -112,9 +112,9 @@ fun AssetImage(
                     translationY = faceOffset.second
                 },
         )
-        loadError?.let { error ->
+        if (loadError) {
             Text(
-                text = error,
+                text = stringResource(R.string.error_image_load),
                 color = Color.White,
                 modifier = Modifier.align(Alignment.Center).padding(24.dp),
             )
@@ -133,7 +133,7 @@ fun AssetVideo(
     onEnded: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var loadError by remember(asset.id) { mutableStateOf<String?>(null) }
+    var loadError by remember(asset.id) { mutableStateOf(false) }
     Box(modifier = modifier.fillMaxSize()) {
         AndroidView(
             modifier = Modifier.fillMaxSize(),
@@ -145,9 +145,9 @@ fun AssetVideo(
             },
             update = { it.player = exoPlayer },
         )
-        loadError?.let { error ->
+        if (loadError) {
             Text(
-                text = error,
+                text = stringResource(R.string.error_video_load),
                 color = Color.White,
                 modifier = Modifier.align(Alignment.Center).padding(24.dp),
             )
@@ -166,8 +166,8 @@ fun AssetVideo(
                 if (playbackState == Player.STATE_ENDED) onEnded()
             }
             override fun onPlayerError(error: PlaybackException) {
-                loadError = "video: ${error.errorCodeName} ${error.message?.take(120).orEmpty()}"
-                AppLogger.e("Player", "video playback failed: ${asset.videoUrl}", error)
+                loadError = true
+                AppLogger.e("Player", "video playback failed: ${asset.videoUrl} -> ${error.errorCodeName}", error)
             }
         }
         exoPlayer.addListener(listener)

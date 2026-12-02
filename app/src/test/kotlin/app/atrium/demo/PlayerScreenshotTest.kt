@@ -65,7 +65,6 @@ class PlayerScreenshotTest {
         // Coil does not load android.resource:// reliably under Robolectric — rewrite to file://
         val fake = FakeImmichRepository().withFileUrls(context)
         return PlayerViewModel(
-            context = context,
             feed = AssetFeed(fake, dispatchers),
             repository = fake,
             settingsRepository = settingsRepo,

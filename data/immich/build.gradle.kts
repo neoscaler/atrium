@@ -19,6 +19,7 @@ dependencies {
     api(project(":core:model"))
     api(project(":core:common"))
     api(project(":core:datastore"))
+    api(project(":core:network"))
     api(project(":domain"))
     api(libs.ktor.client.core)
     api(libs.ktor.client.okhttp)

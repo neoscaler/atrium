@@ -1,10 +1,11 @@
 package app.atrium.feature.player
 
-import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.atrium.core.common.AppDispatchers
+import app.atrium.core.common.AppLogger
 import app.atrium.core.input.DisplayInput
+import app.atrium.core.model.AppError
 import app.atrium.core.model.AppSettings
 import app.atrium.core.model.FaceBox
 import app.atrium.core.model.MediaAsset
@@ -15,7 +16,6 @@ import app.atrium.domain.AppSettingsRepository
 import app.atrium.domain.ImmichRepository
 import app.atrium.domain.LocationRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,7 +26,6 @@ import kotlinx.coroutines.launch
 
 @HiltViewModel
 class PlayerViewModel @Inject constructor(
-    @ApplicationContext private val context: Context,
     private val feed: AssetFeed,
     private val repository: ImmichRepository,
     private val settingsRepository: AppSettingsRepository,
@@ -42,7 +41,8 @@ class PlayerViewModel @Inject constructor(
         val showControls: Boolean = false,
         val faces: List<FaceBox> = emptyList(),
         val loading: Boolean = true,
-        val error: String? = null,
+        val error: AppError? = null,
+        val noMedia: Boolean = false,
         val settings: AppSettings = AppSettings(),
         val weather: WeatherNow? = null,
     ) {
@@ -58,6 +58,7 @@ class PlayerViewModel @Inject constructor(
 
     companion object {
         const val WEATHER_REFRESH_MS = 10 * 60 * 1000L
+        const val ERROR_RETRY_MS = 30_000L
     }
 
     init {
@@ -75,13 +76,19 @@ class PlayerViewModel @Inject constructor(
             while (true) {
                 val s = _state.value
                 val current = s.current
-                if (s.isPlaying && !s.loading && current != null && current.kind == MediaKind.IMAGE) {
-                    delay(s.settings.displayIntervalSeconds * 1000L)
-                    if (_state.value.isPlaying && _state.value.current?.id == current.id) {
-                        advance()
+                when {
+                    // Fehler (z. B. kein Netz): automatisch retry, damit der Player von allein wieder anläuft
+                    !s.loading && s.error != null -> {
+                        delay(ERROR_RETRY_MS)
+                        if (_state.value.error != null && !_state.value.loading) reload()
                     }
-                } else {
-                    delay(500)
+                    s.isPlaying && current != null && current.kind == MediaKind.IMAGE -> {
+                        delay(s.settings.displayIntervalSeconds * 1000L)
+                        if (_state.value.isPlaying && _state.value.current?.id == current.id) {
+                            advance()
+                        }
+                    }
+                    else -> delay(500)
                 }
             }
         }
@@ -91,7 +98,10 @@ class PlayerViewModel @Inject constructor(
                 val current = s.current
                 if (current != null) {
                     val faces = runCatching { repository.facesFor(current.id) }
-                        .getOrElse { emptyList() }
+                        .getOrElse { e ->
+                            AppLogger.e("Player", "facesFor failed: ${current.id}", e)
+                            emptyList()
+                        }
                     if (_state.value.current?.id == current.id) {
                         _state.update { it.copy(faces = faces) }
                     }
@@ -105,11 +115,15 @@ class PlayerViewModel @Inject constructor(
         if (!s.settings.showWeather) return
         if (System.currentTimeMillis() - lastWeatherLoad < WEATHER_REFRESH_MS) return
         viewModelScope.launch(dispatchers.io) {
-            val location = locationRepository.currentLocation().getOrNull() ?: return@launch
+            val location = locationRepository.currentLocation()
+                .getOrElse { e ->
+                    AppLogger.e("Player", "location unavailable, weather skipped", e)
+                    return@launch
+                }
             lastWeatherLoad = System.currentTimeMillis()
-            weatherRepository.currentWeather(location.first, location.second).onSuccess { weather ->
-                _state.update { it.copy(weather = weather) }
-            }
+            weatherRepository.currentWeather(location.first, location.second)
+                .onSuccess { weather -> _state.update { it.copy(weather = weather) } }
+                .onFailure { e -> AppLogger.e("Player", "weather load failed", e) }
         }
     }
 
@@ -150,7 +164,7 @@ class PlayerViewModel @Inject constructor(
 
     fun reload() {
         viewModelScope.launch(dispatchers.io) {
-            _state.update { it.copy(loading = true, error = null) }
+            _state.update { it.copy(loading = true, error = null, noMedia = false) }
             feed.load(_state.value.settings).fold(
                 onSuccess = { assets ->
                     _state.update {
@@ -159,20 +173,14 @@ class PlayerViewModel @Inject constructor(
                             index = 0,
                             faces = emptyList(),
                             loading = false,
-                            error = if (assets.isEmpty()) {
-                                context.getString(R.string.player_no_media)
-                            } else {
-                                null
-                            },
+                            noMedia = assets.isEmpty(),
                         )
                     }
                 },
                 onFailure = { e ->
+                    AppLogger.e("Player", "feed load failed", e)
                     _state.update {
-                        it.copy(
-                            loading = false,
-                            error = context.getString(R.string.player_load_error, e.message.orEmpty()),
-                        )
+                        it.copy(loading = false, error = AppError.from(e))
                     }
                 },
             )

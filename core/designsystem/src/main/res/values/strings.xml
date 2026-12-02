@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_no_network">No network connection — check Wi-Fi and the server URL.</string>
+    <string name="error_timeout">The server did not respond in time.</string>
+    <string name="error_unauthorized">API key invalid or expired — reconfigure in Settings.</string>
+    <string name="error_http">Server answered with HTTP %1$d.</string>
+    <string name="error_not_configured">Not configured yet — open Settings.</string>
+    <string name="error_unknown">Error: %1$s</string>
+</resources>

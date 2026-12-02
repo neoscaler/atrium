@@ -1,6 +1,7 @@
 package app.atrium.core.network
 
 import app.atrium.core.common.AppDispatchers
+import app.atrium.core.model.AppError
 import app.atrium.core.model.ServerInfo
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
@@ -31,7 +32,7 @@ class ServerProbe @Inject constructor(
                 val root = baseUrl.trim().trimEnd('/')
                 val versionResponse = httpClient.get("$root/api/server/version")
                 if (!versionResponse.status.isSuccess()) {
-                    error("Server unreachable (HTTP ${versionResponse.status.value})")
+                    throw AppError.Http(versionResponse.status.value)
                 }
                 val version = runCatching {
                     val obj = json.parseToJsonElement(versionResponse.bodyAsText()).jsonObject
@@ -49,13 +50,19 @@ class ServerProbe @Inject constructor(
                     header("x-api-key", apiKey)
                 }
                 if (!authResponse.status.isSuccess()) {
-                    error("API key rejected (HTTP ${authResponse.status.value})")
+                    throw when (authResponse.status.value) {
+                        401, 403 -> AppError.Unauthorized
+                        else -> AppError.Http(authResponse.status.value)
+                    }
                 }
                 val user = runCatching {
                     json.parseToJsonElement(authResponse.bodyAsText())
                         .jsonObject["email"]?.jsonPrimitive?.content
                 }.getOrNull()
                 ServerInfo(version = version, user = user)
-            }
+            }.fold(
+                onSuccess = { Result.success(it) },
+                onFailure = { Result.failure(it.toAppError()) },
+            )
         }
 }

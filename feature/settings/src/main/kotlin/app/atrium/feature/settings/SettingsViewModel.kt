@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.atrium.core.common.AppDispatchers
 import app.atrium.core.model.Album
+import app.atrium.core.model.AppError
 import app.atrium.core.model.AppSettings
 import app.atrium.core.model.Person
 import app.atrium.core.model.ServerConfig
@@ -33,7 +34,7 @@ class SettingsViewModel @Inject constructor(
         val albums: List<Album> = emptyList(),
         val people: List<Person> = emptyList(),
         val catalogLoading: Boolean = false,
-        val catalogError: String? = null,
+        val catalogError: AppError? = null,
     )
 
     private val _state = MutableStateFlow(UiState())
@@ -56,7 +57,7 @@ class SettingsViewModel @Inject constructor(
             _state.update { it.copy(catalogLoading = true, catalogError = null) }
             val albums = runCatching { immichRepository.albums() }
             val people = runCatching { immichRepository.people() }
-            val error = albums.exceptionOrNull()?.message ?: people.exceptionOrNull()?.message
+            val error = (albums.exceptionOrNull() ?: people.exceptionOrNull())?.let { AppError.from(it) }
             _state.update {
                 it.copy(
                     catalogLoading = false,

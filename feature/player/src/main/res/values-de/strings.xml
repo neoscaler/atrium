@@ -3,7 +3,9 @@
     <string name="player_loading">Medien werden geladen …</string>
     <string name="player_retry">Erneut versuchen</string>
     <string name="player_no_media">Keine Medien in den gewählten Quellen gefunden.</string>
-    <string name="player_load_error">Ladefehler: %1$s</string>
+    <string name="player_open_settings">Einstellungen</string>
+    <string name="error_image_load">Bild konnte nicht geladen werden.</string>
+    <string name="error_video_load">Video konnte nicht abgespielt werden.</string>
     <string name="player_cd_back">Zurück</string>
     <string name="player_cd_pause_play">Pause/Wiedergabe</string>
     <string name="player_cd_next">Weiter</string>

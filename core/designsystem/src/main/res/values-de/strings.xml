@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_no_network">Keine Netzwerkverbindung — WLAN und Server-URL prüfen.</string>
+    <string name="error_timeout">Server antwortet nicht rechtzeitig.</string>
+    <string name="error_unauthorized">API-Schlüssel ungültig oder abgelaufen — in den Einstellungen neu konfigurieren.</string>
+    <string name="error_http">Server antwortete mit HTTP %1$d.</string>
+    <string name="error_not_configured">Noch nicht konfiguriert — Einstellungen öffnen.</string>
+    <string name="error_unknown">Fehler: %1$s</string>
+</resources>

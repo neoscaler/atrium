@@ -2,7 +2,9 @@ package app.atrium.data.immich
 
 import app.atrium.core.common.AppDispatchers
 import app.atrium.core.datastore.SecureStore
+import app.atrium.core.model.AppError
 import app.atrium.core.model.ServerConfig
+import app.atrium.core.network.toAppError
 import app.atrium.data.immich.api.client.AlbumsClient
 import app.atrium.data.immich.api.client.ClientConfiguration
 import app.atrium.data.immich.api.client.FacesClient
@@ -18,6 +20,9 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.util.concurrent.atomic.AtomicReference
+
+private const val TRANSPORT_ERROR_TTL_MS = 5_000L
 
 /**
  * Holds the generated API clients. Rebuilds them on config change
@@ -40,6 +45,15 @@ class ImmichClients @Inject constructor(
     private val mutex = Mutex()
     private var currentConfig: ServerConfig? = null
 
+    // Generated clients convert transport failures into status 500 after logging
+    // them via exceptionLogger — captured here to recover the real cause.
+    private val transportError = AtomicReference<Pair<Long, AppError>?>(null)
+
+    internal fun transportErrorOrNull(): AppError? {
+        val (at, error) = transportError.get() ?: return null
+        return if (System.currentTimeMillis() - at <= TRANSPORT_ERROR_TTL_MS) error else null
+    }
+
     @Volatile
     private var clients: Clients? = null
 
@@ -60,6 +74,7 @@ class ImmichClients @Inject constructor(
             baseUrl = config.baseUrl + "/api/",
             apiKey = config.apiKey,
             logLevel = LogLevel.INFO,
+            exceptionLogger = { transportError.set(System.currentTimeMillis() to toAppError()) },
         )
         return Clients(
             baseUrl = config.baseUrl,
@@ -88,7 +103,7 @@ class ImmichClients @Inject constructor(
                 clients = it
                 currentConfig = config
             }
-        } ?: error("Immich is not configured")
+        } ?: throw AppError.NotConfigured
     }
 
     fun baseUrlOrNull(): String? = clients?.baseUrl

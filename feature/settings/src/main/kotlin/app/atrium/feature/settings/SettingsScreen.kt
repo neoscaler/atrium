@@ -61,7 +61,9 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.atrium.core.designsystem.localizedText
 import app.atrium.core.model.Album
+import app.atrium.core.model.AppError
 import app.atrium.core.model.AppSettings
 import app.atrium.core.model.DisplaySource
 import app.atrium.core.model.Person
@@ -143,7 +145,7 @@ private fun SettingsContent(
     albums: List<Album>,
     people: List<Person>,
     catalogLoading: Boolean,
-    catalogError: String?,
+    catalogError: AppError?,
     showDemoToggle: Boolean,
     onUpdate: ((AppSettings) -> AppSettings) -> Unit,
     onDisconnect: () -> Unit,
@@ -288,7 +290,9 @@ private fun SettingsContent(
                 }
             }
             if (catalogLoading) Text(stringResource(R.string.settings_catalog_loading), style = MaterialTheme.typography.bodyMedium)
-            catalogError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
+            catalogError?.let {
+                Text(it.localizedText(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+            }
         }
 
         SectionCard(stringResource(R.string.settings_display_section)) {

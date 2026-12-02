@@ -56,7 +56,7 @@ class AtriumDream : DreamService() {
 
     // Hilt verbietet ViewModel-Injection; manuell aus @Inject-Constructor bauen.
     private val playerViewModel: PlayerViewModel by lazy {
-        PlayerViewModel(this, feed, repository, settingsRepository, weatherRepository, locationRepository, dispatchers)
+        PlayerViewModel(feed, repository, settingsRepository, weatherRepository, locationRepository, dispatchers)
     }
 
     private lateinit var owner: DreamOwner
