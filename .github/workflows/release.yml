@@ -76,4 +76,4 @@ jobs:
           tag_name: ${{ github.ref_name }}
           name: Atrium ${{ steps.version.outputs.name }}
           files: atrium-${{ steps.version.outputs.name }}.apk
-          replace_assets: true
+          overwrite_files: true
