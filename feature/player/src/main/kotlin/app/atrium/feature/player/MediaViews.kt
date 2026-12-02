@@ -114,13 +114,19 @@ fun AssetImage(
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
-                    // Zoom 1.05 -> 1.15 + leichter Pan; der Skalen-Overhead deckt den Pan ab,
-                    // damit keine schwarze Kante sichtbar wird
+                    // Zoom 1.08 -> 1.25 + Pan. Gesamt-Translation (faceOffset + Pan) wird auf
+                    // den durch die Skala verfügbaren Rand geklemmt — faceOffset rechnet mit
+                    // Skala 1 und kann sonst zusammen mit dem Pan eine schwarze Kante erzeugen
                     val progress = kenBurnsProgress.value
-                    scaleX = 1.05f + 0.10f * progress
-                    scaleY = 1.05f + 0.10f * progress
-                    translationX = faceOffset.first + (progress - 0.5f) * 0.04f * containerSize.width
-                    translationY = faceOffset.second + (progress - 0.5f) * 0.04f * containerSize.height
+                    val scale = 1.08f + 0.17f * progress
+                    val maxShiftX = (scale - 1f) / 2f * containerSize.width
+                    val maxShiftY = (scale - 1f) / 2f * containerSize.height
+                    scaleX = scale
+                    scaleY = scale
+                    translationX = (faceOffset.first + (progress - 0.5f) * 0.05f * containerSize.width)
+                        .coerceIn(-maxShiftX, maxShiftX)
+                    translationY = (faceOffset.second + (progress - 0.5f) * 0.05f * containerSize.height)
+                        .coerceIn(-maxShiftY, maxShiftY)
                 },
         )
         if (loadError) {

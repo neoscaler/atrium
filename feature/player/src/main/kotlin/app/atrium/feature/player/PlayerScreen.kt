@@ -33,7 +33,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -196,7 +195,6 @@ fun PlayerScreen(
                 when (asset.kind) {
                     MediaKind.IMAGE -> ImageStage(
                         asset = asset,
-                        next = state.next,
                         faces = state.faces,
                         settings = state.settings,
                         imageLoader = imageLoader,
@@ -330,38 +328,16 @@ fun PlayerScreen(
 @Composable
 private fun ImageStage(
     asset: MediaAsset,
-    next: MediaAsset?,
     faces: List<app.atrium.core.model.FaceBox>,
     settings: app.atrium.core.model.AppSettings,
     imageLoader: coil3.ImageLoader,
 ) {
     val context = LocalContext.current
-    val wide = LocalConfiguration.current.screenWidthDp >= 600
     if (asset.isPortrait) {
+        // Hochkant: immer nur ein Bild (Blur-Fill + eingepasst), niemals zwei nebeneinander
         Box(Modifier.fillMaxSize()) {
-            if (wide) {
-                // Landscape: zwei Hochkant vollflächig per Crop, nur Trennlinie dazwischen — edge to edge
-                val neighbor = next ?: asset
-                Row(modifier = Modifier.fillMaxSize()) {
-                    PortraitImage(asset, settings, imageLoader, Modifier.weight(1f), ContentScale.Crop)
-                    VerticalDivider(thickness = 2.dp, color = Color.Black)
-                    PortraitImage(neighbor, settings, imageLoader, Modifier.weight(1f), ContentScale.Crop)
-                }
-            } else {
-                // Hochkant schmal: unscharfer Fill + Bild eingepasst
-                BlurredBackground(asset, imageLoader)
-                if (next?.isPortrait == true) {
-                    Row(
-                        modifier = Modifier.fillMaxSize().padding(48.dp),
-                        horizontalArrangement = Arrangement.spacedBy(24.dp),
-                    ) {
-                        PortraitImage(asset, settings, imageLoader, Modifier.weight(1f))
-                        PortraitImage(next, settings, imageLoader, Modifier.weight(1f))
-                    }
-                } else {
-                    PortraitImage(asset, settings, imageLoader, Modifier.align(Alignment.Center))
-                }
-            }
+            BlurredBackground(asset, imageLoader)
+            PortraitImage(asset, settings, imageLoader, Modifier.align(Alignment.Center))
         }
     } else {
         AssetImage(
@@ -382,7 +358,6 @@ private fun PortraitImage(
     settings: app.atrium.core.model.AppSettings,
     imageLoader: coil3.ImageLoader,
     modifier: Modifier = Modifier,
-    contentScale: ContentScale = ContentScale.Fit,
 ) {
     val context = LocalContext.current
     var loadError by remember(asset.id) { mutableStateOf(false) }
@@ -395,7 +370,7 @@ private fun PortraitImage(
             contentDescription = null,
             imageLoader = imageLoader,
             placeholder = painterResource(LucideR.drawable.lucide_ic_image),
-            contentScale = contentScale,
+            contentScale = ContentScale.Fit,
             onError = { result ->
                 loadError = true
                 app.atrium.core.common.AppLogger.e("Player", "portrait image failed: ${asset.thumbnailUrl}", result.result.throwable)
