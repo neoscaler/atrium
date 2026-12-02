@@ -5,12 +5,18 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.net.URLDecoder
+import java.net.URLEncoder
 
 /**
  * Parst QR-/Deep-Link-Payloads in Setup-Daten.
  * Formate: atrium://setup?server=<url>&key=<key> oder JSON {"server": ..., "key": ...}
  */
 object QrPayloadParser {
+
+    /** Baut den QR-/Deep-Link-Text, den SettingsScreen anzeigt. */
+    fun buildLink(serverUrl: String, apiKey: String): String =
+        "atrium://setup?server=${URLEncoder.encode(serverUrl, "UTF-8")}" +
+            "&key=${URLEncoder.encode(apiKey, "UTF-8")}"
 
     fun parse(text: String): SetupDeepLink? {
         val trimmed = text.trim()

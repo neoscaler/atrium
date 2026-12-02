@@ -24,7 +24,9 @@ import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import app.atrium.core.common.AppLogger
 import com.google.mlkit.vision.barcode.BarcodeScanning
+import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
 
 @Composable
@@ -35,6 +37,7 @@ fun QrScanner(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val cameraProviderFuture = remember { ProcessCameraProvider.getInstance(context) }
+    var delivered by remember { mutableStateOf(false) }
     var hasCameraPermission by remember {
         mutableStateOf(
             ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
@@ -66,14 +69,21 @@ fun QrScanner(
                             .build()
                         analysis.setAnalyzer(executor) { imageProxy ->
                             val mediaImage = imageProxy.image
-                            if (mediaImage != null) {
+                            if (mediaImage != null && !delivered) {
                                 val image = InputImage.fromMediaImage(
                                     mediaImage,
                                     imageProxy.imageInfo.rotationDegrees,
                                 )
                                 BarcodeScanning.getClient().process(image)
                                     .addOnSuccessListener { barcodes ->
-                                        barcodes.firstOrNull()?.rawValue?.let(onResult)
+                                        val qr = barcodes.firstOrNull { it.format == Barcode.FORMAT_QR_CODE }
+                                        if (qr?.rawValue != null && !delivered) {
+                                            delivered = true
+                                            onResult(qr.rawValue!!)
+                                        }
+                                    }
+                                    .addOnFailureListener { e ->
+                                        AppLogger.e("QrScanner", "barcode detection failed", e)
                                     }
                                     .addOnCompleteListener { imageProxy.close() }
                             } else {

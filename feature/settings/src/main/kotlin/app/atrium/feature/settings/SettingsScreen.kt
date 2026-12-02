@@ -104,11 +104,17 @@ fun SettingsScreen(
         // Tablet: Scaffold handles status-bar inset, rail on the left
         Scaffold(
             topBar = {
-                TopAppBar(title = { Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineSmall) })
+                TopAppBar(title = {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        AtriumLogo(size = 28.dp)
+                        Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineSmall)
+                    }
+                })
             },
         ) { padding ->
             Row(Modifier.fillMaxSize().padding(padding)) {
                 NavigationRail {
+                    AtriumLogo(modifier = Modifier.padding(vertical = 24.dp))
                     NavigationRailItem(
                         selected = true,
                         onClick = onClose,
@@ -123,7 +129,12 @@ fun SettingsScreen(
         Scaffold(
             topBar = {
                 TopAppBar(
-                    title = { Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineSmall) },
+                    title = {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            AtriumLogo(size = 28.dp)
+                            Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineSmall)
+                        }
+                    },
                     navigationIcon = {
                         IconButton(onClick = onClose) {
                             Icon(painterResource(LucideR.drawable.lucide_ic_arrow_left), contentDescription = stringResource(R.string.nav_back))
@@ -347,9 +358,7 @@ private fun SettingsContent(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (cfg != null) {
                         QrCodeImage(
-                            content = "atrium://setup?server=" +
-                                java.net.URLEncoder.encode(cfg.baseUrl, "UTF-8") +
-                                "&key=" + java.net.URLEncoder.encode(cfg.apiKey, "UTF-8"),
+                            content = QrPayloadParser.buildLink(cfg.baseUrl, cfg.apiKey),
                         )
                         Text(
                             text = stringResource(R.string.settings_qr_warning),

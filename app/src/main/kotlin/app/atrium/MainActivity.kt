@@ -6,6 +6,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
@@ -59,6 +62,9 @@ class MainActivity : ComponentActivity() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
+    // Activity-Level, damit handleDeepLink (vor/nach setContent) das Setup erzwingen kann
+    private var showSetup by mutableStateOf(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         handleDeepLink(intent)
@@ -67,21 +73,17 @@ class MainActivity : ComponentActivity() {
             AtriumTheme {
                 val config by configRepository.serverConfig.collectAsStateWithLifecycle()
                 val settings by settingsRepository.settings.collectAsStateWithLifecycle(AppSettings())
-                var showSetup by remember { mutableStateOf(false) }
                 var showSettings by remember { mutableStateOf(false) }
                 // System-Back in Settings schließt die Settings, statt die App zu beenden
                 BackHandler(enabled = showSettings) { showSettings = false }
-                // Player = Kiosk-Anzeige: Systembars voll immersiv, in Setup/Settings sichtbar
+                // Kiosk: Systembars immer voll immersiv verstecken (edge to edge),
+                // auch in Setup/Settings — per Swipe transient einblendbar
                 val view = LocalView.current
-                LaunchedEffect(showSetup, showSettings) {
+                LaunchedEffect(Unit) {
                     val controller = WindowInsetsControllerCompat(window, view)
                     controller.systemBarsBehavior =
                         WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-                    if (showSetup || showSettings) {
-                        controller.show(WindowInsetsCompat.Type.systemBars())
-                    } else {
-                        controller.hide(WindowInsetsCompat.Type.systemBars())
-                    }
+                    controller.hide(WindowInsetsCompat.Type.systemBars())
                 }
                 LaunchedEffect(config, settings.demoMode) {
                     when {
@@ -132,6 +134,8 @@ class MainActivity : ComponentActivity() {
         if (data.scheme == "atrium" && data.host == "setup") {
             val parsed = QrPayloadParser.parse(data.toString())
             if (parsed != null) {
+                // Auch auf bereits konfigurierten Geräten öffnen: QR-Sharing = Setup neu ausfüllen
+                showSetup = true
                 scope.launch { deepLinkBus.emit(parsed) }
             }
         }

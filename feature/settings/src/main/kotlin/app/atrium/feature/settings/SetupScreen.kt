@@ -198,12 +198,7 @@ private fun SetupIntroPanel(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Icon(
-                painterResource(LucideR.drawable.lucide_ic_images),
-                contentDescription = null,
-                modifier = Modifier.size(32.dp),
-                tint = MaterialTheme.colorScheme.primary,
-            )
+            AtriumLogo(size = 32.dp)
             Text(
                 "atrium",
                 style = MaterialTheme.typography.headlineLarge,
