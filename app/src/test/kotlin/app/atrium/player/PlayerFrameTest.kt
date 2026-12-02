@@ -7,6 +7,7 @@ import app.atrium.core.designsystem.AtriumTheme
 import app.atrium.core.model.AppSettings
 import app.atrium.core.model.AssetPage
 import app.atrium.core.model.AssetQuery
+import app.atrium.core.model.FaceBox
 import app.atrium.core.model.MediaAsset
 import app.atrium.core.model.MediaKind
 import app.atrium.core.model.WeatherNow
@@ -160,7 +161,11 @@ class PlayerFrameTest {
         return out.toByteArray()
     }
 
-    private fun renderAssets(name: String, assets: List<MediaAsset>): String {
+    private fun renderAssets(
+        name: String,
+        assets: List<MediaAsset>,
+        faces: List<FaceBox> = emptyList(),
+    ): String {
         val context = paparazzi.context
         val imageLoader = ImageLoader.Builder(context).build()
 
@@ -187,6 +192,7 @@ class PlayerFrameTest {
 
         val repository = object : ImmichRepository by FakeImmichRepository() {
             override suspend fun searchAssets(query: AssetQuery) = AssetPage(assets, null)
+            override suspend fun facesFor(assetId: String) = faces
         }
         val settingsFlow = MutableStateFlow(AppSettings(displayIntervalSeconds = 3600))
         val settingsRepo = object : AppSettingsRepository {
@@ -348,6 +354,32 @@ class PlayerFrameTest {
                 solidAsset(900, 1600, 0xCC22CC, "portrait_photo_landscape_screen"),
                 solidAsset(900, 1600, 0x22CC88, "portrait_neighbor_landscape_screen"),
             ),
+        )
+        assertNoBlackBands(name)
+        assertTwoTiles(name)
+    }
+
+    @Test
+    fun `face at the edge is cropped, not translated into a black band`() {
+        tablet(ScreenOrientation.LANDSCAPE)
+        val name = renderAssets(
+            "landscape_photo_with_edge_face",
+            assets = listOf(solidAsset(1600, 900, 0x2288CC, "face_photo")),
+            faces = listOf(FaceBox(0.01f, 0.3f, 0.2f, 0.5f)),
+        )
+        assertNoBlackBands(name)
+    }
+
+    @Test
+    fun `portrait pair with faces keeps both tiles on their edges`() {
+        tablet(ScreenOrientation.LANDSCAPE)
+        val name = renderAssets(
+            "portrait_duo_with_faces",
+            assets = listOf(
+                solidAsset(900, 1600, 0xCC6622, "face_portrait"),
+                solidAsset(900, 1600, 0x22CC66, "face_portrait_neighbor"),
+            ),
+            faces = listOf(FaceBox(0.6f, 0.8f, 0.9f, 0.98f)),
         )
         assertNoBlackBands(name)
         assertTwoTiles(name)

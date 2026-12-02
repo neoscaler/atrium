@@ -65,8 +65,12 @@ class ImmichMediaFactory @Inject constructor(
         return ImageLoader.Builder(context)
             .components { add(OkHttpNetworkFetcherFactory(okHttp)) }
             .memoryCache {
+                // A decoded 2560x1440 frame is ~15 MB, so 10 % of the heap (~19 MB
+                // here) can hold barely one slide: the preloaded neighbor was evicted
+                // and the slide showed black while it decoded. 25 % holds current +
+                // both neighbors and is still bounded for 24/7 use.
                 coil3.memory.MemoryCache.Builder()
-                    .maxSizePercent(context, 0.10)
+                    .maxSizePercent(context, 0.25)
                     .build()
             }
             .diskCache { buildDiskCache(context.cacheDir.toOkioPath().resolve("image_cache")) }

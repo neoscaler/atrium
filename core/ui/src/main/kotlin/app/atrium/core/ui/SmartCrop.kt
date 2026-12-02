@@ -4,27 +4,27 @@ import app.atrium.core.model.FaceBox
 import kotlin.math.max
 
 /**
- * Pure geometry for smart cropping: with cover crop (image fills container,
- * aspect ratio preserved) it is shifted so the largest face stays in the
- * visible area (goal: slightly above center).
+ * Pure geometry for smart cropping: with a cover crop the visible window is
+ * shifted so the largest face stays inside the frame (goal: slightly above
+ * center).
+ *
+ * The result is a ContentScale alignment in -1..1, not a pixel translation:
+ * translating an image that was already cropped exposes a black band on the
+ * opposite side. Alignment moves the crop window inside the image instead.
  */
 object SmartCrop {
 
     /**
-     * @param zoom extra zoom on top of the cover scale (e.g. Ken Burns); the usable
-     *             shift range shrinks/grows accordingly and the result is always
-     *             clamped so the image still covers the container (no black edges)
      * @param focusX/focusY where the face should land on screen (fractions of container)
-     * @return (translationX, translationY) in pixels, applied to a cover-cropped
-     *         image so the face focus stays visible.
+     * @return (alignmentX, alignmentY) for ContentScale.Crop; 0,0 when the
+     *         image does not need cropping on that axis or has no faces.
      */
-    fun faceOffset(
+    fun cropAlignment(
         containerWidth: Float,
         containerHeight: Float,
         imageWidth: Int?,
         imageHeight: Int?,
         faces: List<FaceBox>,
-        zoom: Float = 1f,
         focusX: Float = 0.5f,
         focusY: Float = 0.42f,
     ): Pair<Float, Float> {
@@ -35,18 +35,33 @@ object SmartCrop {
         val scale = max(
             containerWidth / imageWidth,
             containerHeight / imageHeight,
-        ) * zoom
-        val drawnWidth = imageWidth * scale
-        val drawnHeight = imageHeight * scale
-        // Cover crop draws the image centered; usable shift range is half the overflow
-        val maxShiftX = (drawnWidth - containerWidth) / 2f
-        val maxShiftY = (drawnHeight - containerHeight) / 2f
-        // Largest face as target point (in container coordinates before the shift)
+        )
         val target = faces.maxByOrNull { it.area }!!
-        val faceX = target.centerX * drawnWidth + (containerWidth - drawnWidth) / 2f
-        val faceY = target.centerY * drawnHeight + (containerHeight - drawnHeight) / 2f
-        val tx = (containerWidth * focusX - faceX).coerceIn(-maxShiftX, maxShiftX)
-        val ty = (containerHeight * focusY - faceY).coerceIn(-maxShiftY, maxShiftY)
-        return tx to ty
+        val alignmentX = axisAlignment(
+            container = containerWidth,
+            drawn = imageWidth * scale,
+            face = target.centerX,
+            focus = focusX,
+        )
+        val alignmentY = axisAlignment(
+            container = containerHeight,
+            drawn = imageHeight * scale,
+            face = target.centerY,
+            focus = focusY,
+        )
+        return alignmentX to alignmentY
+    }
+
+    /**
+     * Alignment for one axis: 0 centers the crop window, -1 aligns the image
+     * start, +1 its end. The window is clamped to the image, so it can never
+     * run past an edge.
+     */
+    private fun axisAlignment(container: Float, drawn: Float, face: Float, focus: Float): Float {
+        if (drawn <= container) return 0f
+        val visible = (container / drawn).coerceIn(0f, 1f)
+        if (visible >= 1f) return 0f
+        val start = (face - visible * focus).coerceIn(0f, 1f - visible)
+        return (2f * start / (1f - visible) - 1f).coerceIn(-1f, 1f)
     }
 }

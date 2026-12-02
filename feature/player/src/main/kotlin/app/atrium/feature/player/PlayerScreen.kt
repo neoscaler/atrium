@@ -10,7 +10,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -42,9 +41,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
@@ -69,7 +68,6 @@ import app.atrium.core.ui.PlayerLayout
 import app.atrium.core.ui.SmartCrop
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
-import coil3.request.crossfade
 import com.composables.icons.lucide.R as LucideR
 import javax.inject.Inject
 import kotlin.math.abs
@@ -187,35 +185,42 @@ fun PlayerScreen(
             val direction = state.direction
             val slideSpec: AnimatedContentTransitionScope<MediaAsset>.() -> ContentTransform =
                 if (state.settings.crossfadeEnabled) {
+                    // Das alte Bild bleibt stehen, das neue wischt darüber. Würde es
+                    // mitwandern, entstünde zwischen beiden ein schwarzer Spalt, sobald
+                    // das Vorschaubild (Cache-Miss) noch nicht geladen ist.
                     {
                         slideInHorizontally(tween(700)) { width -> if (direction >= 0) width else -width } togetherWith
-                            slideOutHorizontally(tween(700)) { width -> if (direction >= 0) -width else width }
+                            ExitTransition.KeepUntilTransitionsFinished
                     }
                 } else {
                     { EnterTransition.None togetherWith ExitTransition.None }
                 }
             // Nachbarn vorladen, damit beim Slide sofort ein fertiges Bild aus dem
-            // Memory-Cache da ist (auch beim Doppelt-Swipen): volle Display-Auflösung
-            // UND halbe Breite fürs Portrait-Paar im Landscape (exakt die Zellgröße,
-            // sonst Memory-Cache-Miss -> schwarzer Balken mitten in der Transition)
+            // Memory-Cache da ist: volle Display-Auflösung, für Portrait-Fotos im
+            // Querformat zusätzlich die halbe Breite (exakte Zellgröße des Paars).
+            // Nur die unmittelbaren Nachbarn — jedes weitere Bild verdrängt sonst
+            // das nächste aus dem Cache und der Slide zeigt einen schwarzen Balken.
             val context = LocalContext.current
             val density = LocalDensity.current
             val configuration = LocalConfiguration.current
-            // Nur ein Querformat-Fenster zeigt das Portrait-Paar (halbe Breite als Zellgröße).
             val wide = configuration.screenWidthDp > configuration.screenHeightDp
             LaunchedEffect(current.id) {
                 val width = (configuration.screenWidthDp * density.density).toInt()
                 val height = (configuration.screenHeightDp * density.density).toInt()
-                listOf(state.index - 1, state.index + 1, state.index + 2)
+                listOf(state.index - 1, state.index + 1)
                     .mapNotNull { state.assets.getOrNull(it) }
                     .forEach { asset ->
+                        val assetWidth = asset.width
+                        val assetHeight = asset.height
                         imageLoader.enqueue(
                             ImageRequest.Builder(context)
                                 .data(asset.thumbnailUrl)
                                 .size(width, height)
                                 .build(),
                         )
-                        if (wide) {
+                        if (wide && assetWidth != null && assetHeight != null &&
+                            assetHeight > assetWidth
+                        ) {
                             imageLoader.enqueue(
                                 ImageRequest.Builder(context)
                                     .data(asset.thumbnailUrl)
@@ -385,22 +390,21 @@ private fun ImageStage(
                 // fixiert, damit mitten in der Slide-Transition nichts springt.
                 val neighbor = remember(asset.id) { next ?: asset }
                 Row(modifier = Modifier.fillMaxSize()) {
-                    PortraitImage(asset, facesById[asset.id].orEmpty(), settings, imageLoader, Modifier.weight(1f), ContentScale.Crop)
-                    PortraitImage(neighbor, facesById[neighbor.id].orEmpty(), settings, imageLoader, Modifier.weight(1f), ContentScale.Crop)
+                    PortraitImage(asset, facesById[asset.id].orEmpty(), imageLoader, Modifier.weight(1f), ContentScale.Crop)
+                    PortraitImage(neighbor, facesById[neighbor.id].orEmpty(), imageLoader, Modifier.weight(1f), ContentScale.Crop)
                 }
             }
 
             PlayerLayout.Mode.FIT_BLUR -> {
                 // Hochformat-Fenster: ganzes Bild, Blur-Fill dahinter statt schwarzer Balken
                 BlurredBackground(asset, imageLoader)
-                PortraitImage(asset, facesById[asset.id].orEmpty(), settings, imageLoader, Modifier.align(Alignment.Center))
+                PortraitImage(asset, facesById[asset.id].orEmpty(), imageLoader, Modifier.align(Alignment.Center))
             }
 
             PlayerLayout.Mode.FULL_BLEED -> AssetImage(
                 asset = asset,
                 faces = facesById[asset.id].orEmpty(),
                 kenBurnsEnabled = settings.kenBurnsEnabled,
-                crossfadeEnabled = settings.crossfadeEnabled,
                 intervalSeconds = settings.displayIntervalSeconds,
                 imageLoader = imageLoader,
                 modifier = Modifier.fillMaxSize(),
@@ -413,7 +417,6 @@ private fun ImageStage(
 private fun PortraitImage(
     asset: MediaAsset,
     faces: List<FaceBox>,
-    settings: app.atrium.core.model.AppSettings,
     imageLoader: coil3.ImageLoader,
     modifier: Modifier = Modifier,
     contentScale: ContentScale = ContentScale.Fit,
@@ -421,6 +424,20 @@ private fun PortraitImage(
     val context = LocalContext.current
     var loadError by remember(asset.id) { mutableStateOf(false) }
     var containerSize by remember(asset.id) { mutableStateOf(IntSize.Zero) }
+    // Actual pixels from Coil: metadata ratio can differ (EXIF rotation) and
+    // would pick the wrong crop window.
+    var imageSize by remember(asset.id) { mutableStateOf(IntSize.Zero) }
+    val cropAlignment = if (contentScale == ContentScale.Crop) {
+        SmartCrop.cropAlignment(
+            containerWidth = containerSize.width.toFloat(),
+            containerHeight = containerSize.height.toFloat(),
+            imageWidth = imageSize.width.takeIf { it > 0 } ?: asset.width,
+            imageHeight = imageSize.height.takeIf { it > 0 } ?: asset.height,
+            faces = faces,
+        )
+    } else {
+        0f to 0f
+    }
     Box(modifier = modifier.fillMaxSize().onGloballyPositioned { containerSize = it.size }) {
         AsyncImage(
             model = ImageRequest.Builder(context)
@@ -431,32 +448,21 @@ private fun PortraitImage(
                     if (containerSize != IntSize.Zero) {
                         size(containerSize.width, containerSize.height)
                     }
-                    if (settings.crossfadeEnabled) crossfade(true)
                 }
                 .build(),
             contentDescription = null,
             imageLoader = imageLoader,
-            placeholder = painterResource(LucideR.drawable.lucide_ic_image),
             contentScale = contentScale,
+            alignment = BiasAlignment(cropAlignment.first, cropAlignment.second),
+            onSuccess = { result ->
+                val image = result.result.image
+                imageSize = IntSize(image.width, image.height)
+            },
             onError = { result ->
                 loadError = true
                 app.atrium.core.common.AppLogger.e("Player", "portrait image failed: ${asset.thumbnailUrl}", result.result.throwable)
             },
-            modifier = Modifier.fillMaxSize().graphicsLayer {
-                // Nur beim Crop (Portrait-Paar im Landscape) auf die Gesichter ausrichten;
-                // SmartCrop klemmt auf den verfügbaren Rand -> keine schwarze Kante
-                if (contentScale === ContentScale.Crop && containerSize != IntSize.Zero) {
-                    val offset = SmartCrop.faceOffset(
-                        containerWidth = containerSize.width.toFloat(),
-                        containerHeight = containerSize.height.toFloat(),
-                        imageWidth = asset.width,
-                        imageHeight = asset.height,
-                        faces = faces,
-                    )
-                    translationX = offset.first
-                    translationY = offset.second
-                }
-            },
+            modifier = Modifier.fillMaxSize(),
         )
         if (loadError) {
             Text(

@@ -15,15 +15,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -40,8 +41,6 @@ import app.atrium.core.model.MediaAsset
 import app.atrium.core.ui.SmartCrop
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
-import coil3.request.crossfade
-import com.composables.icons.lucide.R as LucideR
 
 /**
  * Bild mit Cover-Crop + Gesichts-Smart-Crop + optionalem Ken-Burns-Zoom.
@@ -51,12 +50,14 @@ fun AssetImage(
     asset: MediaAsset,
     faces: List<FaceBox>,
     kenBurnsEnabled: Boolean,
-    crossfadeEnabled: Boolean,
     intervalSeconds: Int,
     imageLoader: coil3.ImageLoader,
     modifier: Modifier = Modifier,
 ) {
     var containerSize by remember(asset.id) { mutableStateOf(IntSize.Zero) }
+    // Actual pixels delivered by Coil: the metadata ratio can differ (EXIF
+    // rotation / server-side thumbnails) and would crop to the wrong window.
+    var imageSize by remember(asset.id) { mutableStateOf(IntSize.Zero) }
     var loadError by remember(asset.id) { mutableStateOf(false) }
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -78,6 +79,16 @@ fun AssetImage(
         }
     }
 
+    // Crop window from the largest face; alignment instead of translation so the
+    // image is cropped inside itself and can never expose an edge.
+    val cropAlignment = SmartCrop.cropAlignment(
+        containerWidth = containerSize.width.toFloat(),
+        containerHeight = containerSize.height.toFloat(),
+        imageWidth = imageSize.width.takeIf { it > 0 } ?: asset.width,
+        imageHeight = imageSize.height.takeIf { it > 0 } ?: asset.height,
+        faces = faces,
+    )
+
     Box(modifier = modifier.onGloballyPositioned { containerSize = it.size }) {
         AsyncImage(
             model = ImageRequest.Builder(context)
@@ -86,13 +97,16 @@ fun AssetImage(
                     if (containerSize != IntSize.Zero) {
                         size(containerSize.width, containerSize.height)
                     }
-                    if (crossfadeEnabled) crossfade(true)
                 }
                 .build(),
             contentDescription = null,
             imageLoader = imageLoader,
-            placeholder = painterResource(LucideR.drawable.lucide_ic_image),
             contentScale = ContentScale.Crop,
+            alignment = BiasAlignment(cropAlignment.first, cropAlignment.second),
+            onSuccess = { result ->
+                val image = result.result.image
+                imageSize = IntSize(image.width, image.height)
+            },
             onError = { result ->
                 loadError = true
                 AppLogger.e("Player", "image load failed: ${asset.thumbnailUrl}", result.result.throwable)
@@ -100,27 +114,16 @@ fun AssetImage(
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
-                    // Zoom 1.08 -> 1.25; der Face-Offset wird pro Frame mit der aktuellen
-                    // Skala berechnet (zoom), der Fokuspunkt driftet leicht -> Pan-Effekt.
-                    // SmartCrop klemmt auf den tatsächlich verfügbaren Rand, nie schwarze Kante.
+                    // Zoom 1.08 -> 1.25 around a slightly drifting origin: that pans
+                    // toward the face without ever moving the image off its bounds.
                     val progress = kenBurnsProgress.value
                     val scale = 1.08f + 0.17f * progress
                     scaleX = scale
                     scaleY = scale
-                    if (containerSize != IntSize.Zero) {
-                        val offset = SmartCrop.faceOffset(
-                            containerWidth = containerSize.width.toFloat(),
-                            containerHeight = containerSize.height.toFloat(),
-                            imageWidth = asset.width,
-                            imageHeight = asset.height,
-                            faces = faces,
-                            zoom = scale,
-                            focusX = 0.5f + (progress - 0.5f) * 0.06f,
-                            focusY = 0.42f + (progress - 0.5f) * 0.08f,
-                        )
-                        translationX = offset.first
-                        translationY = offset.second
-                    }
+                    transformOrigin = TransformOrigin(
+                        pivotFractionX = 0.5f + (progress - 0.5f) * 0.06f,
+                        pivotFractionY = 0.42f + (progress - 0.5f) * 0.08f,
+                    )
                 },
         )
         if (loadError) {
