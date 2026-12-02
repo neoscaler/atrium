@@ -19,37 +19,55 @@ class AssetFeed @Inject constructor(
     suspend fun load(settings: AppSettings): Result<List<MediaAsset>> =
         withContext(dispatchers.io) {
             runCatching {
-                val queries = mutableListOf<AssetQuery>()
-                for (source in settings.sources) {
-                    when (source) {
-                        DisplaySource.ALL -> queries += AssetQuery(size = PAGE_SIZE)
-                        DisplaySource.ALBUMS -> queries += AssetQuery(
-                            albumIds = settings.albumIds.takeIf { it.isNotEmpty() }?.toList(),
-                            size = PAGE_SIZE,
-                        )
-                        DisplaySource.PEOPLE -> {
-                            if (settings.personIds.isNotEmpty()) {
-                                queries += AssetQuery(personIds = settings.personIds.toList(), size = PAGE_SIZE)
-                            }
-                        }
-                        DisplaySource.FAVORITES -> queries += AssetQuery(isFavorite = true, size = PAGE_SIZE)
-                        DisplaySource.MEMORIES -> Unit // separat geladen
-                    }
+                // ALL deckt Alben/Personen/Favoriten ab -> exklusiv; MEMORIES immer separat
+                val sources = if (DisplaySource.ALL in settings.sources) {
+                    settings.sources.filter { it == DisplaySource.ALL || it == DisplaySource.MEMORIES }.toSet()
+                } else {
+                    settings.sources
                 }
-                val searched = queries.flatMap { repository.searchAssets(it).items }
-                val memories = if (DisplaySource.MEMORIES in settings.sources) {
+                val searchSources = sources.filter { it != DisplaySource.MEMORIES }
+                val weightSum = searchSources.sumOf { SOURCE_WEIGHTS.getValue(it) }
+                val searched = searchSources.flatMap { source ->
+                    val query = when (source) {
+                        DisplaySource.ALL -> AssetQuery(size = pageSize(source, weightSum))
+                        DisplaySource.ALBUMS -> settings.albumIds.takeIf { it.isNotEmpty() }
+                            ?.let { AssetQuery(albumIds = it.toList(), size = pageSize(source, weightSum)) }
+                        DisplaySource.PEOPLE -> settings.personIds.takeIf { it.isNotEmpty() }
+                            ?.let { AssetQuery(personIds = it.toList(), size = pageSize(source, weightSum)) }
+                        DisplaySource.FAVORITES -> AssetQuery(isFavorite = true, size = pageSize(source, weightSum))
+                        DisplaySource.MEMORIES -> null
+                    } ?: return@flatMap emptyList()
+                    repository.searchAssets(query).items
+                }
+                val memories = if (DisplaySource.MEMORIES in sources) {
                     repository.memoriesOnThisDay()
                 } else {
                     emptyList()
                 }
-                val combined = (searched + memories)
-                    .distinctBy { it.id }
-                    .let { if (settings.shuffle) it.shuffled() else it }
-                combined
+                // Memories zuerst -> bei Duplikaten gewinnt die Version mit Badge
+                val combined = (memories + searched).distinctBy { it.id }
+                if (settings.shuffle) {
+                    val memoryIds = memories.map { it.id }.toSet()
+                    val opener = combined.filter { it.id in memoryIds }.take(MEMORY_LEAD)
+                    val openerIds = opener.map { it.id }.toSet()
+                    opener + combined.filter { it.id !in openerIds }.shuffled()
+                } else {
+                    combined.sortedByDescending { it.takenAt }
+                }
             }
         }
 
+    private fun pageSize(source: DisplaySource, weightSum: Int): Long =
+        if (weightSum == 0) PAGE_SIZE else PAGE_SIZE * SOURCE_WEIGHTS.getValue(source) / weightSum
+
     companion object {
         const val PAGE_SIZE = 250L
+        const val MEMORY_LEAD = 3
+        val SOURCE_WEIGHTS = mapOf(
+            DisplaySource.ALL to 100,
+            DisplaySource.FAVORITES to 30,
+            DisplaySource.ALBUMS to 40,
+            DisplaySource.PEOPLE to 30,
+        )
     }
 }
