@@ -30,6 +30,8 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
 import app.atrium.core.common.AppLogger
 import app.atrium.core.model.FaceBox
 import app.atrium.core.model.MediaAsset
@@ -133,18 +135,12 @@ fun AssetVideo(
         AndroidView(
             modifier = Modifier.fillMaxSize(),
             factory = { ctx ->
-                android.view.SurfaceView(ctx).apply {
-                    holder.addCallback(object : android.view.SurfaceHolder.Callback {
-                        override fun surfaceCreated(h: android.view.SurfaceHolder) {
-                            exoPlayer.setVideoSurface(h.surface)
-                        }
-                        override fun surfaceChanged(h: android.view.SurfaceHolder, format: Int, w: Int, height: Int) = Unit
-                        override fun surfaceDestroyed(h: android.view.SurfaceHolder) {
-                            exoPlayer.clearVideoSurface(h.surface)
-                        }
-                    })
+                PlayerView(ctx).apply {
+                    useController = false
+                    resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
                 }
             },
+            update = { it.player = exoPlayer },
         )
         loadError?.let { error ->
             Text(

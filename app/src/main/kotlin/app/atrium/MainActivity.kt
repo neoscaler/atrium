@@ -15,6 +15,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.exoplayer.ExoPlayer
 import app.atrium.core.common.DeepLinkBus
@@ -65,6 +68,18 @@ class MainActivity : ComponentActivity() {
                 val settings by settingsRepository.settings.collectAsStateWithLifecycle(AppSettings())
                 var showSetup by remember { mutableStateOf(false) }
                 var showSettings by remember { mutableStateOf(false) }
+                // Player = Kiosk-Anzeige: Systembars voll immersiv, in Setup/Settings sichtbar
+                val view = LocalView.current
+                LaunchedEffect(showSetup, showSettings) {
+                    val controller = WindowInsetsControllerCompat(window, view)
+                    controller.systemBarsBehavior =
+                        WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                    if (showSetup || showSettings) {
+                        controller.show(WindowInsetsCompat.Type.systemBars())
+                    } else {
+                        controller.hide(WindowInsetsCompat.Type.systemBars())
+                    }
+                }
                 LaunchedEffect(config, settings.demoMode) {
                     when {
                         // Demo-Modus (nur Debug) umgeht das Onboarding ohne Immich

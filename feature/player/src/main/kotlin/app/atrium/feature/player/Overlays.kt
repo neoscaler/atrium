@@ -17,8 +17,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.atrium.core.model.MediaAsset
@@ -30,6 +33,9 @@ import java.util.Locale
 import kotlinx.coroutines.delay
 
 // Padding liegt in den Overlay-Reihen in PlayerScreen, nicht hier.
+// Overlay-Text immer weiß + Schatten: Fotos sind beliebig hell/dunkel, Theme-Farben reichen nicht.
+
+private fun TextStyle.onPhoto() = copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.7f), blurRadius = 10f))
 
 @Composable
 fun ClockOverlay(
@@ -46,13 +52,13 @@ fun ClockOverlay(
     Column(modifier = modifier, horizontalAlignment = Alignment.Start) {
         Text(
             text = now.format(DateTimeFormatter.ofPattern("HH:mm")),
-            style = if (compact) MaterialTheme.typography.displayMedium else MaterialTheme.typography.displayLarge,
-            color = MaterialTheme.colorScheme.onSurface,
+            style = (if (compact) MaterialTheme.typography.displayMedium else MaterialTheme.typography.displayLarge).onPhoto(),
+            color = Color.White,
         )
         Text(
             text = now.format(DateTimeFormatter.ofPattern("EEEE, d. MMMM yyyy", Locale.getDefault())),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.titleMedium.onPhoto(),
+            color = Color.White.copy(alpha = 0.85f),
         )
     }
 }
@@ -101,16 +107,16 @@ fun ExifOverlay(
             MetadataLine(
                 icon = LucideR.drawable.lucide_ic_map_pin,
                 text = location,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyLarge.onPhoto(),
+                color = Color.White,
             )
         }
         if (date != null) {
             MetadataLine(
                 icon = LucideR.drawable.lucide_ic_calendar_days,
                 text = date,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                style = MaterialTheme.typography.bodyMedium.onPhoto(),
+                color = Color.White.copy(alpha = 0.75f),
             )
         }
     }
@@ -158,13 +164,13 @@ fun WeatherOverlay(
         Icon(
             painter = painterResource(kind.iconRes()),
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurface,
+            tint = Color.White,
             modifier = Modifier.size(if (compact) 24.dp else 28.dp),
         )
         Text(
             text = "${weather.temperatureC.toInt()}°C",
-            style = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall,
-            color = MaterialTheme.colorScheme.onSurface,
+            style = (if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall).onPhoto(),
+            color = Color.White,
         )
     }
 }
