@@ -5,6 +5,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -12,8 +14,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -23,8 +27,10 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
+import app.atrium.core.common.AppLogger
 import app.atrium.core.model.FaceBox
 import app.atrium.core.model.MediaAsset
 import app.atrium.core.ui.SmartCrop
@@ -42,9 +48,11 @@ fun AssetImage(
     kenBurnsEnabled: Boolean,
     crossfadeEnabled: Boolean,
     intervalSeconds: Int,
+    imageLoader: coil3.ImageLoader,
     modifier: Modifier = Modifier,
 ) {
     var containerSize by remember(asset.id) { mutableStateOf(IntSize.Zero) }
+    var loadError by remember(asset.id) { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val density = LocalDensity.current
 
@@ -83,7 +91,13 @@ fun AssetImage(
                 }
                 .build(),
             contentDescription = null,
+            imageLoader = imageLoader,
             contentScale = ContentScale.Crop,
+            onError = { result ->
+                val message = result.result.throwable.message ?: result.result.throwable::class.simpleName.orEmpty()
+                loadError = message
+                AppLogger.e("Player", "image load failed: ${asset.thumbnailUrl} -> $message", result.result.throwable)
+            },
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
@@ -93,6 +107,13 @@ fun AssetImage(
                     translationY = faceOffset.second
                 },
         )
+        loadError?.let { error ->
+            Text(
+                text = error,
+                color = Color.White,
+                modifier = Modifier.align(Alignment.Center).padding(24.dp),
+            )
+        }
     }
 }
 
@@ -107,22 +128,32 @@ fun AssetVideo(
     onEnded: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    AndroidView(
-        modifier = modifier.fillMaxSize(),
-        factory = { ctx ->
-            android.view.SurfaceView(ctx).apply {
-                holder.addCallback(object : android.view.SurfaceHolder.Callback {
-                    override fun surfaceCreated(h: android.view.SurfaceHolder) {
-                        exoPlayer.setVideoSurface(h.surface)
-                    }
-                    override fun surfaceChanged(h: android.view.SurfaceHolder, format: Int, w: Int, height: Int) = Unit
-                    override fun surfaceDestroyed(h: android.view.SurfaceHolder) {
-                        exoPlayer.clearVideoSurface(h.surface)
-                    }
-                })
-            }
-        },
-    )
+    var loadError by remember(asset.id) { mutableStateOf<String?>(null) }
+    Box(modifier = modifier.fillMaxSize()) {
+        AndroidView(
+            modifier = Modifier.fillMaxSize(),
+            factory = { ctx ->
+                android.view.SurfaceView(ctx).apply {
+                    holder.addCallback(object : android.view.SurfaceHolder.Callback {
+                        override fun surfaceCreated(h: android.view.SurfaceHolder) {
+                            exoPlayer.setVideoSurface(h.surface)
+                        }
+                        override fun surfaceChanged(h: android.view.SurfaceHolder, format: Int, w: Int, height: Int) = Unit
+                        override fun surfaceDestroyed(h: android.view.SurfaceHolder) {
+                            exoPlayer.clearVideoSurface(h.surface)
+                        }
+                    })
+                }
+            },
+        )
+        loadError?.let { error ->
+            Text(
+                text = error,
+                color = Color.White,
+                modifier = Modifier.align(Alignment.Center).padding(24.dp),
+            )
+        }
+    }
     LaunchedEffect(asset.id, asset.videoUrl) {
         val url = asset.videoUrl ?: return@LaunchedEffect
         exoPlayer.setMediaItem(MediaItem.fromUri(url))
@@ -134,6 +165,10 @@ fun AssetVideo(
         val listener = object : Player.Listener {
             override fun onPlaybackStateChanged(playbackState: Int) {
                 if (playbackState == Player.STATE_ENDED) onEnded()
+            }
+            override fun onPlayerError(error: PlaybackException) {
+                loadError = "video: ${error.errorCodeName} ${error.message?.take(120).orEmpty()}"
+                AppLogger.e("Player", "video playback failed: ${asset.videoUrl}", error)
             }
         }
         exoPlayer.addListener(listener)
@@ -149,13 +184,18 @@ fun AssetVideo(
 @Composable
 fun BlurredBackground(
     asset: MediaAsset,
+    imageLoader: coil3.ImageLoader,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     AsyncImage(
         model = ImageRequest.Builder(context).data(asset.thumbnailUrl).build(),
         contentDescription = null,
+        imageLoader = imageLoader,
         contentScale = ContentScale.Crop,
+        onError = { result ->
+            AppLogger.e("Player", "blurred background failed: ${asset.thumbnailUrl}", result.result.throwable)
+        },
         modifier = modifier
             .fillMaxSize()
             .blur(32.dp)

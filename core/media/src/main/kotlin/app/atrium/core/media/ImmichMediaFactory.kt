@@ -50,11 +50,6 @@ class ImmichMediaFactory @Inject constructor(
         httpDataSourceFactory = buildDataSourceFactory(auth)
     }
 
-    private fun authFor(config: ServerConfig): Pair<String, String>? {
-        val host = runCatching { URI(config.baseUrl).host }.getOrNull() ?: return null
-        return host to config.apiKey
-    }
-
     @UnstableApi
     private fun rebuild(config: ServerConfig) {
         val auth = authFor(config)
@@ -64,16 +59,7 @@ class ImmichMediaFactory @Inject constructor(
 
     private fun buildImageLoader(auth: Pair<String, String>?): ImageLoader {
         val okHttp = OkHttpClient.Builder()
-            .addInterceptor { chain ->
-                val request = chain.request()
-                val host = request.url.host
-                val header = if (auth != null && host == auth.first) {
-                    request.newBuilder().header("x-api-key", auth.second).build()
-                } else {
-                    request
-                }
-                chain.proceed(header)
-            }
+            .addInterceptor { chain -> chain.proceed(chain.request().withApiKey(auth)) }
             .build()
         return ImageLoader.Builder(context)
             .components { add(OkHttpNetworkFetcherFactory(okHttp)) }
@@ -99,3 +85,17 @@ class ImmichMediaFactory @Inject constructor(
         return factory
     }
 }
+
+/** Host + API-Key aus der ServerConfig; null wenn kein Host parsebar. */
+internal fun authFor(config: ServerConfig): Pair<String, String>? {
+    val host = runCatching { URI(config.baseUrl).host }.getOrNull() ?: return null
+    return host to config.apiKey
+}
+
+/** x-api-key nur an den konfigurierten Immich-Host, nie an andere. */
+internal fun Request.withApiKey(auth: Pair<String, String>?): Request =
+    if (auth != null && url.host == auth.first) {
+        newBuilder().header("x-api-key", auth.second).build()
+    } else {
+        this
+    }

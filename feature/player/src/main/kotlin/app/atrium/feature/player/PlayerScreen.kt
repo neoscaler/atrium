@@ -28,6 +28,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -259,7 +262,7 @@ private fun ImageStage(
     if (asset.isPortrait) {
         // Hochkant: unscharfer Fill + Bild eingepasst; bei zwei Hochkantbildern Duo-Split
         Box(Modifier.fillMaxSize()) {
-            BlurredBackground(asset)
+            BlurredBackground(asset, imageLoader)
             if (next != null) {
                 Row(
                     modifier = Modifier.fillMaxSize().padding(48.dp),
@@ -279,6 +282,7 @@ private fun ImageStage(
             kenBurnsEnabled = settings.kenBurnsEnabled,
             crossfadeEnabled = settings.crossfadeEnabled,
             intervalSeconds = settings.displayIntervalSeconds,
+            imageLoader = imageLoader,
             modifier = Modifier.fillMaxSize(),
         )
     }
@@ -292,14 +296,28 @@ private fun PortraitImage(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    AsyncImage(
-        model = ImageRequest.Builder(context)
-            .data(asset.thumbnailUrl)
-            .apply { if (settings.crossfadeEnabled) crossfade(true) }
-            .build(),
-        contentDescription = null,
-        imageLoader = imageLoader,
-        contentScale = ContentScale.Fit,
-        modifier = modifier.fillMaxSize(),
-    )
+    var loadError by remember(asset.id) { mutableStateOf<String?>(null) }
+    Box(modifier = modifier.fillMaxSize()) {
+        AsyncImage(
+            model = ImageRequest.Builder(context)
+                .data(asset.thumbnailUrl)
+                .apply { if (settings.crossfadeEnabled) crossfade(true) }
+                .build(),
+            contentDescription = null,
+            imageLoader = imageLoader,
+            contentScale = ContentScale.Fit,
+            onError = { result ->
+                loadError = result.result.throwable.message ?: "error"
+                app.atrium.core.common.AppLogger.e("Player", "portrait image failed: ${asset.thumbnailUrl}", result.result.throwable)
+            },
+            modifier = Modifier.fillMaxSize(),
+        )
+        loadError?.let { error ->
+            Text(
+                text = error,
+                color = Color.White,
+                modifier = Modifier.align(Alignment.Center).padding(24.dp),
+            )
+        }
+    }
 }
