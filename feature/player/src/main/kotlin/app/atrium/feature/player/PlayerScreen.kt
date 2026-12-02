@@ -33,6 +33,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -337,30 +338,29 @@ private fun ImageStage(
     val context = LocalContext.current
     val wide = LocalConfiguration.current.screenWidthDp >= 600
     if (asset.isPortrait) {
-        // Hochkant: unscharfer Fill + Bild eingepasst. Im breiten (Landscape-)Layout
-        // immer zwei Bilder nebeneinander mit Crop — der Bildschirm bleibt voll.
         Box(Modifier.fillMaxSize()) {
-            BlurredBackground(asset, imageLoader)
             if (wide) {
-                // Zwei Hochkant nebeneinander per Fit — der Blur-Fill füllt die Ränder weich
+                // Landscape: zwei Hochkant vollflächig per Crop, nur Trennlinie dazwischen — edge to edge
                 val neighbor = next ?: asset
-                Row(
-                    modifier = Modifier.fillMaxSize(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    PortraitImage(asset, settings, imageLoader, Modifier.weight(1f), ContentScale.Fit)
-                    PortraitImage(neighbor, settings, imageLoader, Modifier.weight(1f), ContentScale.Fit)
-                }
-            } else if (next?.isPortrait == true) {
-                Row(
-                    modifier = Modifier.fillMaxSize().padding(48.dp),
-                    horizontalArrangement = Arrangement.spacedBy(24.dp),
-                ) {
-                    PortraitImage(asset, settings, imageLoader, Modifier.weight(1f))
-                    PortraitImage(next, settings, imageLoader, Modifier.weight(1f))
+                Row(modifier = Modifier.fillMaxSize()) {
+                    PortraitImage(asset, settings, imageLoader, Modifier.weight(1f), ContentScale.Crop)
+                    VerticalDivider(thickness = 2.dp, color = Color.Black)
+                    PortraitImage(neighbor, settings, imageLoader, Modifier.weight(1f), ContentScale.Crop)
                 }
             } else {
-                PortraitImage(asset, settings, imageLoader, Modifier.align(Alignment.Center))
+                // Hochkant schmal: unscharfer Fill + Bild eingepasst
+                BlurredBackground(asset, imageLoader)
+                if (next?.isPortrait == true) {
+                    Row(
+                        modifier = Modifier.fillMaxSize().padding(48.dp),
+                        horizontalArrangement = Arrangement.spacedBy(24.dp),
+                    ) {
+                        PortraitImage(asset, settings, imageLoader, Modifier.weight(1f))
+                        PortraitImage(next, settings, imageLoader, Modifier.weight(1f))
+                    }
+                } else {
+                    PortraitImage(asset, settings, imageLoader, Modifier.align(Alignment.Center))
+                }
             }
         }
     } else {
