@@ -11,6 +11,7 @@
         android:label="atrium"
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
+        android:usesCleartextTraffic="true"
         android:theme="@style/AtriumTheme">
         <activity
             android:name=".MainActivity"
