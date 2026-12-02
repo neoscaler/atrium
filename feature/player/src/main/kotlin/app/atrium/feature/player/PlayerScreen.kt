@@ -33,6 +33,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -136,14 +137,27 @@ fun PlayerScreen(
             )
         }
         if (state.noMedia && current == null && !state.loading) {
-            Text(
-                text = stringResource(R.string.player_no_media),
-                style = MaterialTheme.typography.bodyLarge,
-                color = Color.White,
+            Column(
                 modifier = Modifier.align(Alignment.Center),
-            )
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.player_no_media),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = Color.White,
+                )
+                TextButton(
+                    onClick = onOpenSettings,
+                    colors = ButtonDefaults.textButtonColors(contentColor = Color.White),
+                ) {
+                    Text(stringResource(R.string.player_open_settings))
+                }
+            }
         }
         state.error?.let { error ->
+            // Player-Text immer weiß auf schwarzem Grund (siehe Overlays.kt):
+            // Theme-Farben sind im Light-Schema auf dem Foto-Grund unlesbar.
             Column(
                 modifier = Modifier.align(Alignment.Center),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -152,12 +166,18 @@ fun PlayerScreen(
                 Text(
                     text = error.localizedText(),
                     style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.error,
+                    color = Color.White,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = { viewModel.reload() }) { Text(stringResource(R.string.player_retry)) }
+                    TextButton(
+                        onClick = { viewModel.reload() },
+                        colors = ButtonDefaults.textButtonColors(contentColor = Color.White),
+                    ) { Text(stringResource(R.string.player_retry)) }
                     if (error is AppError.Unauthorized || error is AppError.NotConfigured) {
-                        TextButton(onClick = onOpenSettings) { Text(stringResource(R.string.player_open_settings)) }
+                        TextButton(
+                            onClick = onOpenSettings,
+                            colors = ButtonDefaults.textButtonColors(contentColor = Color.White),
+                        ) { Text(stringResource(R.string.player_open_settings)) }
                     }
                 }
             }
