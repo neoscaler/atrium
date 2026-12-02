@@ -73,6 +73,8 @@ fun MemoryBadgeOverlay(
             text = badge,
             style = if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.titleMedium,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -83,31 +85,60 @@ fun ExifOverlay(
     modifier: Modifier = Modifier,
 ) {
     val location = listOfNotNull(asset.city, asset.country).joinToString(", ")
-    if (location.isBlank()) return
-    Row(
+    val date = asset.takenAt?.take(10)?.let { raw ->
+        runCatching {
+            LocalDate.parse(raw).format(DateTimeFormatter.ofPattern("d. MMM yyyy", Locale.GERMANY))
+        }.getOrDefault(raw)
+    }
+    if (location.isBlank() && date == null) return
+    Column(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalAlignment = Alignment.Start,
+    ) {
+        if (location.isNotBlank()) {
+            MetadataLine(
+                icon = LucideR.drawable.lucide_ic_map_pin,
+                text = location,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (date != null) {
+            MetadataLine(
+                icon = LucideR.drawable.lucide_ic_calendar_days,
+                text = date,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun MetadataLine(
+    icon: Int,
+    text: String,
+    style: androidx.compose.ui.text.TextStyle,
+    color: androidx.compose.ui.graphics.Color,
+) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = null,
+            tint = color,
+            modifier = Modifier.size(16.dp),
+        )
         Text(
-            text = location,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            text = text,
+            style = style,
+            color = color,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        asset.takenAt?.take(10)?.let { date ->
-            val pretty = runCatching {
-                LocalDate.parse(date).format(DateTimeFormatter.ofPattern("d. MMM yyyy", Locale.GERMANY))
-            }.getOrDefault(date)
-            Text(
-                text = "· $pretty",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
     }
 }
 

@@ -183,9 +183,9 @@ fun PlayerScreen(
                 if (state.settings.showClock) {
                     ClockOverlay(compact = compact)
                 }
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                Column(
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     if (state.settings.showWeather && weather != null) {
                         WeatherOverlay(weather = weather, compact = compact)
