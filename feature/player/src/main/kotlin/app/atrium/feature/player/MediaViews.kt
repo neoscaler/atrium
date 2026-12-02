@@ -1,7 +1,7 @@
 package app.atrium.feature.player
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -75,14 +75,17 @@ fun AssetImage(
         }
     }
 
-    val kenBurnsScale by animateFloatAsState(
-        targetValue = if (kenBurnsEnabled) 1.08f else 1f,
-        animationSpec = tween(
-            durationMillis = (intervalSeconds * 1000).coerceAtLeast(3_000),
-            easing = LinearEasing,
-        ),
-        label = "kenBurns",
-    )
+    // Start bei 1f, sonst springt animateFloatAsState beim ersten Compose direkt auf 1.08
+    val kenBurnsScale = remember(asset.id) { Animatable(1f) }
+    LaunchedEffect(asset.id, kenBurnsEnabled, intervalSeconds) {
+        kenBurnsScale.animateTo(
+            targetValue = if (kenBurnsEnabled) 1.08f else 1f,
+            animationSpec = tween(
+                durationMillis = (intervalSeconds * 1000).coerceAtLeast(3_000),
+                easing = LinearEasing,
+            ),
+        )
+    }
 
     Box(modifier = modifier.onGloballyPositioned { containerSize = it.size }) {
         AsyncImage(
@@ -106,8 +109,8 @@ fun AssetImage(
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
-                    scaleX = kenBurnsScale
-                    scaleY = kenBurnsScale
+                    scaleX = kenBurnsScale.value
+                    scaleY = kenBurnsScale.value
                     translationX = faceOffset.first
                     translationY = faceOffset.second
                 },

@@ -37,6 +37,7 @@ class PlayerViewModel @Inject constructor(
     data class UiState(
         val assets: List<MediaAsset> = emptyList(),
         val index: Int = 0,
+        val direction: Int = 1, // 1 = vorwärts (Slide nach links), -1 = zurück (Slide nach rechts)
         val isPlaying: Boolean = true,
         val showControls: Boolean = false,
         val faces: List<FaceBox> = emptyList(),
@@ -48,6 +49,7 @@ class PlayerViewModel @Inject constructor(
     ) {
         val current: MediaAsset? get() = assets.getOrNull(index)
         val next: MediaAsset? get() = assets.getOrNull(index + 1)
+        val previous: MediaAsset? get() = assets.getOrNull(index - 1)
     }
 
     private val _state = MutableStateFlow(UiState())
@@ -147,7 +149,7 @@ class PlayerViewModel @Inject constructor(
         _state.update { s ->
             if (s.assets.isEmpty()) return@update s
             val nextIndex = (s.index + 1) % s.assets.size
-            s.copy(index = nextIndex, faces = emptyList(), showControls = false)
+            s.copy(index = nextIndex, direction = 1, faces = emptyList(), showControls = false)
         }
         if (_state.value.index == 0 && _state.value.assets.isNotEmpty() && _state.value.isPlaying) {
             // Liste durchlaufen -> neu laden (reshuffle)
@@ -158,7 +160,7 @@ class PlayerViewModel @Inject constructor(
     fun previous() {
         _state.update { s ->
             if (s.assets.isEmpty()) return@update s
-            s.copy(index = (s.index - 1 + s.assets.size) % s.assets.size, faces = emptyList())
+            s.copy(index = (s.index - 1 + s.assets.size) % s.assets.size, direction = -1, faces = emptyList())
         }
     }
 
@@ -171,6 +173,7 @@ class PlayerViewModel @Inject constructor(
                         it.copy(
                             assets = assets,
                             index = 0,
+                            direction = 1,
                             faces = emptyList(),
                             loading = false,
                             noMedia = assets.isEmpty(),

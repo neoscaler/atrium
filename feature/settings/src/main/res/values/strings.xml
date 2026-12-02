@@ -24,7 +24,7 @@
     <string name="settings_display_section">Display</string>
     <string name="settings_interval">Interval: %1$d s</string>
     <string name="settings_shuffle">Shuffle</string>
-    <string name="settings_crossfade">Crossfade</string>
+    <string name="settings_crossfade">Slide transition</string>
     <string name="settings_ken_burns">Ken Burns effect</string>
     <string name="settings_overlays_section">Overlays</string>
     <string name="settings_clock">Clock &amp; date</string>

@@ -3,6 +3,7 @@ package app.atrium
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -68,6 +69,8 @@ class MainActivity : ComponentActivity() {
                 val settings by settingsRepository.settings.collectAsStateWithLifecycle(AppSettings())
                 var showSetup by remember { mutableStateOf(false) }
                 var showSettings by remember { mutableStateOf(false) }
+                // System-Back in Settings schließt die Settings, statt die App zu beenden
+                BackHandler(enabled = showSettings) { showSettings = false }
                 // Player = Kiosk-Anzeige: Systembars voll immersiv, in Setup/Settings sichtbar
                 val view = LocalView.current
                 LaunchedEffect(showSetup, showSettings) {

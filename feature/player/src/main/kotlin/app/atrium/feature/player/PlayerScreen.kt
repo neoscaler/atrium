@@ -1,10 +1,16 @@
 package app.atrium.feature.player
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -130,14 +136,26 @@ fun PlayerScreen(
         }
 
         if (current != null) {
-            val crossfadeSpec = if (state.settings.crossfadeEnabled) {
-                fadeIn(tween(700)) togetherWith fadeOut(tween(700))
-            } else {
-                fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+            val direction = state.direction
+            val slideSpec: AnimatedContentTransitionScope<MediaAsset>.() -> ContentTransform =
+                if (state.settings.crossfadeEnabled) {
+                    {
+                        slideInHorizontally(tween(700)) { width -> if (direction >= 0) width else -width } togetherWith
+                            slideOutHorizontally(tween(700)) { width -> if (direction >= 0) -width else width }
+                    }
+                } else {
+                    { EnterTransition.None togetherWith ExitTransition.None }
+                }
+            // Nachbarn vorladen, damit der Slide nicht auf einen schwarzen Platzhalter läuft
+            val context = LocalContext.current
+            LaunchedEffect(current.id) {
+                listOfNotNull(state.next, state.previous).forEach { asset ->
+                    imageLoader.enqueue(ImageRequest.Builder(context).data(asset.thumbnailUrl).build())
+                }
             }
             AnimatedContent(
                 targetState = current,
-                transitionSpec = { crossfadeSpec },
+                transitionSpec = slideSpec,
                 label = "asset",
                 modifier = Modifier.fillMaxSize(),
             ) { asset ->
