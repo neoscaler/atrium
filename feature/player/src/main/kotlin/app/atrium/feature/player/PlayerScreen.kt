@@ -13,7 +13,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,6 +48,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -63,7 +64,10 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.composables.icons.lucide.R as LucideR
 import javax.inject.Inject
+import kotlin.math.abs
 import kotlinx.coroutines.delay
+
+private const val SWIPE_THRESHOLD_PX = 100f
 
 @Composable
 fun PlayerScreen(
@@ -89,11 +93,28 @@ fun PlayerScreen(
                 detectTapGestures(onTap = { viewModel.onInput(DisplayInput.Tap) })
             }
             .pointerInput(Unit) {
-                detectHorizontalDragGestures(
-                    onDragEnd = { },
-                    onHorizontalDrag = { _, dragAmount ->
-                        if (dragAmount < -60) viewModel.onInput(DisplayInput.Next)
-                        else if (dragAmount > 60) viewModel.onInput(DisplayInput.Previous)
+                // Kumulierte Drag-Distanz: pro Event sind die Deltas zu klein für einen Threshold
+                var dragDistance = 0f
+                var triggered = false
+                detectDragGestures(
+                    onDragStart = {
+                        dragDistance = 0f
+                        triggered = false
+                    },
+                    onDragEnd = {
+                        if (!triggered && abs(dragDistance) > SWIPE_THRESHOLD_PX) {
+                            viewModel.onInput(if (dragDistance < 0) DisplayInput.Next else DisplayInput.Previous)
+                        }
+                        dragDistance = 0f
+                        triggered = false
+                    },
+                    onDrag = { change, dragAmount ->
+                        change.consume()
+                        dragDistance += dragAmount.x
+                        if (!triggered && abs(dragDistance) > SWIPE_THRESHOLD_PX) {
+                            triggered = true
+                            viewModel.onInput(if (dragDistance < 0) DisplayInput.Next else DisplayInput.Previous)
+                        }
                     },
                 )
             },
@@ -146,12 +167,24 @@ fun PlayerScreen(
                 } else {
                     { EnterTransition.None togetherWith ExitTransition.None }
                 }
-            // Nachbarn vorladen, damit der Slide nicht auf einen schwarzen Platzhalter läuft
+            // Nachbarn mit Display-Auflösung vorladen, damit beim Slide sofort ein
+            // fertiges Bild aus dem Memory-Cache da ist (auch beim Doppelt-Swipen)
             val context = LocalContext.current
+            val density = LocalDensity.current
+            val configuration = LocalConfiguration.current
             LaunchedEffect(current.id) {
-                listOfNotNull(state.next, state.previous).forEach { asset ->
-                    imageLoader.enqueue(ImageRequest.Builder(context).data(asset.thumbnailUrl).build())
-                }
+                val width = (configuration.screenWidthDp * density.density).toInt()
+                val height = (configuration.screenHeightDp * density.density).toInt()
+                listOf(state.index - 1, state.index + 1, state.index + 2)
+                    .mapNotNull { state.assets.getOrNull(it) }
+                    .forEach { asset ->
+                        imageLoader.enqueue(
+                            ImageRequest.Builder(context)
+                                .data(asset.thumbnailUrl)
+                                .size(width, height)
+                                .build(),
+                        )
+                    }
             }
             AnimatedContent(
                 targetState = current,
@@ -255,7 +288,7 @@ fun PlayerScreen(
             }
         }
 
-        // Tap-Hinweis: nur ein dezentes Slide-Icon mittig + kleines Settings-Zahnrad, blendet von selbst aus
+        // Tap-Hinweis: dezentes Slide-Icon unten mittig + kleines Settings-Zahnrad, blendet von selbst aus
         AnimatedVisibility(
             visible = state.showControls,
             enter = fadeIn(tween(300)),
@@ -267,7 +300,11 @@ fun PlayerScreen(
                     painter = painterResource(LucideR.drawable.lucide_ic_chevrons_left_right),
                     contentDescription = null,
                     tint = Color.White.copy(alpha = 0.55f),
-                    modifier = Modifier.align(Alignment.Center).size(44.dp),
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .windowInsetsPadding(WindowInsets.safeDrawing)
+                        .padding(bottom = 96.dp)
+                        .size(44.dp),
                 )
                 IconButton(
                     onClick = onOpenSettings,

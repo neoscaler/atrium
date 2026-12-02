@@ -75,16 +75,21 @@ fun AssetImage(
         }
     }
 
-    // Start bei 1f, sonst springt animateFloatAsState beim ersten Compose direkt auf 1.08
-    val kenBurnsScale = remember(asset.id) { Animatable(1f) }
+    // Fortschritt 0..1 über das Anzeige-Intervall. Animatable statt animateFloatAsState,
+    // sonst startet der Zoom beim ersten Compose direkt auf dem Endwert.
+    val kenBurnsProgress = remember(asset.id) { Animatable(0f) }
     LaunchedEffect(asset.id, kenBurnsEnabled, intervalSeconds) {
-        kenBurnsScale.animateTo(
-            targetValue = if (kenBurnsEnabled) 1.08f else 1f,
-            animationSpec = tween(
-                durationMillis = (intervalSeconds * 1000).coerceAtLeast(3_000),
-                easing = LinearEasing,
-            ),
-        )
+        if (kenBurnsEnabled) {
+            kenBurnsProgress.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(
+                    durationMillis = (intervalSeconds * 1000).coerceAtLeast(3_000),
+                    easing = LinearEasing,
+                ),
+            )
+        } else {
+            kenBurnsProgress.snapTo(0f)
+        }
     }
 
     Box(modifier = modifier.onGloballyPositioned { containerSize = it.size }) {
@@ -109,10 +114,13 @@ fun AssetImage(
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
-                    scaleX = kenBurnsScale.value
-                    scaleY = kenBurnsScale.value
-                    translationX = faceOffset.first
-                    translationY = faceOffset.second
+                    // Zoom 1.05 -> 1.15 + leichter Pan; der Skalen-Overhead deckt den Pan ab,
+                    // damit keine schwarze Kante sichtbar wird
+                    val progress = kenBurnsProgress.value
+                    scaleX = 1.05f + 0.10f * progress
+                    scaleY = 1.05f + 0.10f * progress
+                    translationX = faceOffset.first + (progress - 0.5f) * 0.04f * containerSize.width
+                    translationY = faceOffset.second + (progress - 0.5f) * 0.04f * containerSize.height
                 },
         )
         if (loadError) {
