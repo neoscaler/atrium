@@ -103,6 +103,9 @@ tasks.withType<org.gradle.api.tasks.testing.Test>()
     .matching { it.name == "testDebugUnitTest" }
     .configureEach {
         if (findProperty("includePaparazziTests") != "true") {
-            filter { excludeTestsMatching("app.atrium.demo.PlayerScreenshotTest") }
+            filter {
+                excludeTestsMatching("app.atrium.demo.PlayerScreenshotTest")
+                excludeTestsMatching("app.atrium.setup.SetupScreenshotTest")
+            }
         }
     }
