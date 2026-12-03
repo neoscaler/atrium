@@ -199,14 +199,12 @@ fun ExifOverlay(
     } else {
         listOfNotNull(asset.city, asset.country).joinToString(", ")
     }
-    // Datum nur ohne Memory-Badge — das Badge zeigt dieselbe Info als "vor N Jahren"
-    val showDate = asset.memoryYears == null
     val date = asset.takenAt?.take(10)?.let { raw ->
         runCatching {
             LocalDate.parse(raw).format(DateTimeFormatter.ofPattern("d. MMM yyyy", Locale.getDefault()))
         }.getOrDefault(raw)
     }
-    if (location.isBlank() && (date == null || !showDate)) return
+    if (location.isBlank() && date == null) return
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -221,7 +219,7 @@ fun ExifOverlay(
                 iconSize = if (compact) 16.dp else 18.dp,
             )
         }
-        if (date != null && showDate) {
+        if (date != null) {
             MetadataLine(
                 icon = LucideR.drawable.lucide_ic_calendar_days,
                 text = date,
