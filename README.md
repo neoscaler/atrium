@@ -82,3 +82,8 @@ follows once tablet operation is stable).
 
   see `codegen/README.md` (enter the new commit in `codegen/SPEC_PIN.txt`,
   reload `spec/immich-openapi-specs.json`, run `gradle generateImmich` with Gradle 9).
+
+## AI disclosure
+
+Most code in this repository was written by an AI coding agent from human prompts.
+A human reviewed, built and tested every change before it was committed.
