@@ -37,7 +37,7 @@
     <string name="settings_crossfade">Slide-Übergang</string>
     <string name="settings_ken_burns">Ken-Burns-Effekt</string>
     <string name="settings_videos_section">Videos</string>
-    <string name="settings_videos_toggle">Videos abspielen</string>
+    <string name="settings_videos_toggle">Videos anzeigen und abspielen</string>
     <string name="settings_video_share">Video-Anteil: %1$d %%</string>
     <string name="settings_video_only_hint">Es werden nur Videos gezeigt.</string>
     <string name="settings_overlays_section">Overlays</string>
