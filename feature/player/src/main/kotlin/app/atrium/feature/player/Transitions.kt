@@ -11,8 +11,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.ui.unit.IntOffset
 import app.atrium.core.model.MediaAsset
 import kotlin.math.roundToInt
@@ -76,14 +74,17 @@ fun assetTransitionSpec(
         }
     }
 
-/** Error panel: short, with a small spring scale — the card is an interruption and gets weight. */
+/**
+ * Error panel: short, with a small scale-up — the card is an interruption and gets weight.
+ * Tween, not spring: a spring inside AnimatedContent aborts the Paparazzi JVM (native SIGABRT).
+ */
 private const val ERROR_ENTER_MS = 260
 private const val ERROR_EXIT_MS = 180
 
 val errorPanelEnterTransition: EnterTransition =
     fadeIn(tween(ERROR_ENTER_MS, easing = FastOutSlowInEasing)) +
         scaleIn(
-            animationSpec = spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow),
+            animationSpec = tween(ERROR_ENTER_MS, easing = FastOutSlowInEasing),
             initialScale = 0.94f,
         )
 

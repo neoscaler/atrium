@@ -7,8 +7,11 @@ import androidx.media3.exoplayer.ExoPlayer
 import app.atrium.core.common.AppDispatchers
 import app.atrium.core.designsystem.AtriumTheme
 import app.atrium.core.input.DisplayInput
+import app.atrium.core.model.AppError
 import app.atrium.core.model.AppSettings
+import app.atrium.core.model.AssetPage
 import app.atrium.core.model.AssetQuery
+import app.atrium.core.model.MediaAsset
 import app.atrium.core.model.MemoryKind
 import app.atrium.core.model.WeatherNow
 import app.atrium.domain.AppSettingsRepository
@@ -38,7 +41,11 @@ class PlayerScreenshotTest {
     @get:Rule
     val paparazzi = Paparazzi()
 
-    private fun makeViewModel(context: Context): PlayerViewModel {
+    private fun makeViewModel(
+        context: Context,
+        // Coil does not load android.resource:// reliably under Robolectric — rewrite to file://
+        repository: ImmichRepository = FakeImmichRepository().withFileUrls(context),
+    ): PlayerViewModel {
         val settingsFlow = MutableStateFlow(
             AppSettings(
                 displayIntervalSeconds = 3600,
@@ -63,11 +70,9 @@ class PlayerScreenshotTest {
                 Result.success(48.2082 to 16.3738)
         }
         val dispatchers = AppDispatchers()
-        // Coil does not load android.resource:// reliably under Robolectric — rewrite to file://
-        val fake = FakeImmichRepository().withFileUrls(context)
         return PlayerViewModel(
-            feed = AssetFeed(fake, dispatchers),
-            repository = fake,
+            feed = AssetFeed(repository, dispatchers),
+            repository = repository,
             settingsRepository = settingsRepo,
             weatherRepository = weatherRepo,
             locationRepository = locationRepo,
@@ -151,6 +156,40 @@ class PlayerScreenshotTest {
             paparazzi.snapshot(name = "landscape_asset_${i + 2}") { render() }
         }
     }
+
+    /** Status cards: feed errors and the empty feed — the black-screen states. */
+    @Test
+    fun `status panels`() {
+        val context = paparazzi.context
+        val imageLoader = ImageLoader.Builder(context).build()
+        val exoPlayer = noopExoPlayer()
+
+        val offline = makeViewModel(context, repository = failingRepository(AppError.NoNetwork))
+        val offlineRender = render(offline, imageLoader, exoPlayer)
+        Thread.sleep(1_500)
+        paparazzi.snapshot(name = "status_00_no_network") { offlineRender() }
+
+        val unauthorized = makeViewModel(context, repository = failingRepository(AppError.Unauthorized))
+        val unauthorizedRender = render(unauthorized, imageLoader, exoPlayer)
+        Thread.sleep(1_500)
+        paparazzi.snapshot(name = "status_01_unauthorized") { unauthorizedRender() }
+
+        val empty = makeViewModel(context, repository = emptyRepository())
+        val emptyRender = render(empty, imageLoader, exoPlayer)
+        Thread.sleep(1_500)
+        paparazzi.snapshot(name = "status_02_no_media") { emptyRender() }
+    }
+
+    private fun failingRepository(error: AppError): ImmichRepository =
+        object : ImmichRepository by FakeImmichRepository() {
+            override suspend fun searchAssets(query: AssetQuery): AssetPage = throw error
+        }
+
+    private fun emptyRepository(): ImmichRepository =
+        object : ImmichRepository by FakeImmichRepository() {
+            override suspend fun searchAssets(query: AssetQuery): AssetPage = AssetPage(emptyList(), null)
+            override suspend fun memories(types: Set<MemoryKind>): List<MediaAsset> = emptyList()
+        }
 
     /** Copies the demo drawables into cacheDir and rewrites URIs to file://. */
     private fun FakeImmichRepository.withFileUrls(context: Context): ImmichRepository {
