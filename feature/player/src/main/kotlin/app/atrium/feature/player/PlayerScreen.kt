@@ -11,13 +11,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.ui.res.painterResource
@@ -69,6 +72,9 @@ private const val FAST_SWIPE_MS = 1_200L
 
 /** Zusätzliche Slides voraus, solange schnell gewischt wird. */
 private const val FAST_SWIPE_LOOKAHEAD = 3
+
+/** Sichtbare Naht zwischen den beiden Bildern eines Querformat-Paars. */
+private val PAIR_GAP = 2.dp
 
 @Composable
 fun PlayerScreen(
@@ -220,10 +226,22 @@ fun PlayerScreen(
         val compact = LocalConfiguration.current.screenWidthDp < 600
         val horizontalInset = if (compact) 16.dp else 28.dp
         val verticalInset = if (compact) 16.dp else 24.dp
-        val badgeAsset = current?.takeIf {
+        // Paar im Querformat: jedes Bild trägt seine eigenen Overlays an den Ecken seiner Zelle.
+        // Typografie bleibt kompakt, weil eine Zelle nur halb so breit ist wie der Screen.
+        val duoPair = current
+            ?.takeIf { wide && it.kind == MediaKind.IMAGE && it.isPortrait }
+            ?.let { left -> state.next?.let { right -> left to right } }
+        val duo = duoPair != null
+        val overlayCompact = compact || duo
+        fun visibleBadge(asset: MediaAsset?): MediaAsset? = asset?.takeIf {
             !state.showControls && it.hasVisibleSourceBadge(state.settings.showMemoryBadge)
         }
-        val showTopBar = badgeAsset != null || (state.settings.showWeather && weather != null)
+        val badges = if (duoPair != null) {
+            listOf(visibleBadge(duoPair.first), visibleBadge(duoPair.second))
+        } else {
+            listOf(visibleBadge(current))
+        }
+        val showTopBar = badges.any { it != null } || (state.settings.showWeather && weather != null)
         val showBottomBar = state.settings.showClock ||
             (state.settings.showExif && current != null) ||
             state.showControls
@@ -262,21 +280,30 @@ fun PlayerScreen(
             )
         }
 
-        // Obere Leiste: Quellen-Badge links, Wetter rechts (am äußersten Rand). Das Badge
-        // weicht dem Settings-Zahnrad, solange die Controls sichtbar sind. Die vier Ecken
-        // bleiben klar verteilt: TL controls, TR context, BL clock, BR exif.
-        if (badgeAsset != null) {
-            Box(
+        // Obere Leiste: Quellen-Badge links, Wetter rechts (am äußersten Rand). Im Paar hat jede
+        // Zelle ihr eigenes Badge an ihrem linken Rand. Die Badges weichen dem Settings-Zahnrad,
+        // solange die Controls sichtbar sind. Die vier Ecken bleiben klar verteilt:
+        // TL controls, TR context, BL clock, BR exif.
+        if (badges.any { it != null }) {
+            Row(
                 modifier = Modifier
                     .align(Alignment.TopStart)
+                    .fillMaxWidth()
                     .windowInsetsPadding(WindowInsets.safeDrawing)
                     .padding(horizontal = horizontalInset, vertical = verticalInset),
+                horizontalArrangement = Arrangement.spacedBy(PAIR_GAP),
             ) {
-                SourceBadgeOverlay(
-                    asset = badgeAsset,
-                    compact = compact,
-                    showMemory = state.settings.showMemoryBadge,
-                )
+                badges.forEach { asset ->
+                    Box(Modifier.weight(1f)) {
+                        if (asset != null) {
+                            SourceBadgeOverlay(
+                                asset = asset,
+                                compact = overlayCompact,
+                                showMemory = state.settings.showMemoryBadge,
+                            )
+                        }
+                    }
+                }
             }
         }
         if (state.settings.showWeather && weather != null) {
@@ -303,11 +330,43 @@ fun PlayerScreen(
                     .padding(horizontal = horizontalInset, vertical = verticalInset),
                 verticalAlignment = Alignment.Bottom,
             ) {
-                if (state.settings.showClock) {
-                    ClockOverlay(compact = compact, modifier = Modifier.weight(1f))
-                }
-                if (state.settings.showExif && current != null) {
-                    ExifOverlay(asset = current, compact = compact, modifier = Modifier.weight(1f))
+                if (duoPair != null) {
+                    // Linke Zelle: Uhr und EXIF des linken Bildes, rechte Zelle: EXIF des
+                    // rechten. Geteilte Gewichte halten die Blöcke in ihrer eigenen Zelle.
+                    Box(Modifier.weight(1f)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.Bottom,
+                        ) {
+                            if (state.settings.showClock) {
+                                ClockOverlay(compact = overlayCompact, modifier = Modifier.weight(1f))
+                            }
+                            if (state.settings.showExif) {
+                                ExifOverlay(
+                                    asset = duoPair.first,
+                                    compact = compact,
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                        }
+                    }
+                    Spacer(Modifier.width(PAIR_GAP))
+                    Box(Modifier.weight(1f)) {
+                        if (state.settings.showExif) {
+                            ExifOverlay(
+                                asset = duoPair.second,
+                                compact = compact,
+                                modifier = Modifier.align(Alignment.BottomEnd),
+                            )
+                        }
+                    }
+                } else {
+                    if (state.settings.showClock) {
+                        ClockOverlay(compact = compact, modifier = Modifier.weight(1f))
+                    }
+                    if (state.settings.showExif && current != null) {
+                        ExifOverlay(asset = current, compact = compact, modifier = Modifier.weight(1f))
+                    }
                 }
             }
         }
@@ -399,12 +458,13 @@ private fun ImageStage(
         }
         when (mode) {
             PlayerLayout.Mode.PORTRAIT_DUO -> {
-                // Querformat: zwei Hochkant vollflächig per Crop, ohne Trennlinie (auf
-                // schwarzem Grund eh eine schwarze Kante). Neighbor + Faces pro Asset
-                // fixiert, damit mitten in der Slide-Transition nichts springt.
+                // Querformat: zwei Hochkant vollflächig per Crop, getrennt durch eine
+                // schmale schwarze Naht. Neighbor + Faces pro Asset fixiert, damit
+                // mitten in der Slide-Transition nichts springt.
                 val neighbor = remember(asset.id) { next ?: asset }
                 Row(modifier = Modifier.fillMaxSize()) {
                     PortraitImage(asset, facesById[asset.id].orEmpty(), imageLoader, Modifier.weight(1f), ContentScale.Crop)
+                    Spacer(Modifier.width(PAIR_GAP).fillMaxHeight().background(Color.Black))
                     PortraitImage(neighbor, facesById[neighbor.id].orEmpty(), imageLoader, Modifier.weight(1f), ContentScale.Crop)
                 }
             }
