@@ -11,6 +11,18 @@ API key, no WebView, no middleware, no Docker container.
 
 Direct link (opens the Obtainium app straight away if installed): `obtainium://add/https://github.com/neoscaler/atrium`
 
+## Screenshots
+
+<p>
+  <img src="assets/screenshots/tablet-pair.jpg" width="400" alt="Tablet landscape: two portrait photos side by side with clock, weather and EXIF overlays">
+  <img src="assets/screenshots/tablet-landscape.jpg" width="400" alt="Tablet landscape: full-bleed landscape photo with clock, weather and EXIF overlays">
+</p>
+
+Tablet layout (1280 × 800): portrait pair on the left, full-bleed photo on the right,
+both with clock, weather and location/EXIF overlays. Sample photos from
+[Unsplash](https://unsplash.com/license). Regenerate with
+`./gradlew :app:recordRoborazziDebug` (PNGs land in `app/src/test/screenshots/`).
+
 ## Features
 
 - 📺 **Native screensaver** — runs as an Android `DreamService` when docked or charging, and as a regular fullscreen player

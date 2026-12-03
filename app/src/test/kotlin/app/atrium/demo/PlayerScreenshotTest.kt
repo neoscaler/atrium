@@ -185,6 +185,31 @@ class PlayerScreenshotTest {
         }
     }
 
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp-160dpi")
+    fun `tablet portrait pair`() {
+        val repository = unsplashRepository(
+            listOf(
+                unsplashAsset("u-portrait-1", "portrait-1", 1200, 1800, "2024-05-01T10:00:00Z", "Zermatt", "Switzerland"),
+                unsplashAsset("u-portrait-2", "portrait-2", 1200, 1800, "2024-04-01T10:00:00Z", "Pragser Wildsee", "Italy"),
+            ),
+        )
+        val viewModel = makeViewModel(context, repository)
+        snap("player/tablet_pair.png") { render(viewModel, ImageLoader.Builder(context).build(), noopExoPlayer())() }
+    }
+
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp-160dpi")
+    fun `tablet landscape`() {
+        val repository = unsplashRepository(
+            listOf(
+                unsplashAsset("u-landscape", "landscape-1", 1800, 1125, "2024-06-01T10:00:00Z", "Alaska", "USA"),
+            ),
+        )
+        val viewModel = makeViewModel(context, repository)
+        snap("player/tablet_landscape.png") { render(viewModel, ImageLoader.Builder(context).build(), noopExoPlayer())() }
+    }
+
     /** Status cards: feed errors and the empty feed — the black-screen states. */
     @Test
     fun `status panels`() {
@@ -203,6 +228,40 @@ class PlayerScreenshotTest {
         val emptyRender = render(empty, imageLoader, exoPlayer)
         snap("player/status_02_no_media.png") { emptyRender() }
     }
+
+    private fun unsplashAsset(
+        id: String,
+        name: String,
+        width: Int,
+        height: Int,
+        takenAt: String,
+        city: String,
+        country: String,
+    ): MediaAsset {
+        val url = requireNotNull(this::class.java.getResource("/unsplash/$name.jpg")).toURI().toString()
+        return MediaAsset(
+            id = id,
+            kind = app.atrium.core.model.MediaKind.IMAGE,
+            width = width,
+            height = height,
+            takenAt = takenAt,
+            isFavorite = false,
+            city = city,
+            country = country,
+            latitude = null,
+            longitude = null,
+            thumbnailUrl = url,
+            originalUrl = url,
+            videoUrl = null,
+        )
+    }
+
+    private fun unsplashRepository(assets: List<MediaAsset>): ImmichRepository =
+        object : ImmichRepository by FakeImmichRepository() {
+            override suspend fun searchAssets(query: AssetQuery) = AssetPage(assets, null)
+            override suspend fun memories(types: Set<MemoryKind>): List<MediaAsset> = emptyList()
+            override suspend fun facesFor(assetId: String) = emptyList<app.atrium.core.model.FaceBox>()
+        }
 
     private fun failingRepository(error: AppError): ImmichRepository =
         object : ImmichRepository by FakeImmichRepository() {
