@@ -1,5 +1,6 @@
 package app.atrium.demo
 
+import android.content.Context
 import app.atrium.core.model.Album
 import app.atrium.core.model.AssetPage
 import app.atrium.core.model.AssetQuery
@@ -10,6 +11,7 @@ import app.atrium.core.model.MemoryKind
 import app.atrium.core.model.Person
 import app.atrium.core.model.Tag
 import app.atrium.domain.ImmichRepository
+import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -18,9 +20,15 @@ import javax.inject.Singleton
  * Funktioniert komplett ohne Immich-Instanz/Netzwerk; Bilder liegen nur im Debug-APK.
  */
 @Singleton
-class FakeImmichRepository @Inject constructor() : ImmichRepository {
+class FakeImmichRepository @Inject constructor(
+    @ApplicationContext private val context: Context,
+) : ImmichRepository {
 
-    private fun res(name: String) = "android.resource://app.atrium/drawable/$name"
+    // Coil 3 only accepts numeric resource ids ("android.resource://pkg/123"), not type/name.
+    private fun res(name: String): String {
+        val id = context.resources.getIdentifier(name, "drawable", context.packageName)
+        return "android.resource://${context.packageName}/$id"
+    }
 
     private fun asset(
         id: String,

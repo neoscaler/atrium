@@ -1,5 +1,6 @@
 package app.atrium.settings
 
+import android.content.Context
 import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.result.ActivityResultRegistry
 import androidx.activity.result.ActivityResultRegistryOwner
@@ -12,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.junit4.createComposeRule
 import app.atrium.testing.snapStable
 import androidx.core.app.ActivityOptionsCompat
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.atrium.core.common.AppDispatchers
 import app.atrium.core.designsystem.AtriumTheme
@@ -81,7 +83,7 @@ class SettingsScreenshotTest {
     private fun makeViewModel(settings: AppSettings): SettingsViewModel {
         val viewModel = SettingsViewModel(
             settingsRepository = FakeSettingsRepository(settings),
-            immichRepository = FakeImmichRepository(),
+            immichRepository = FakeImmichRepository(ApplicationProvider.getApplicationContext<Context>()),
             configRepository = FakeConfigRepository(ServerConfig("https://immich.home.lan:2283", "demo-key")),
             dispatchers = AppDispatchers(),
         )

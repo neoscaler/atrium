@@ -81,7 +81,7 @@ class PlayerScreenshotTest {
     private fun makeViewModel(
         context: Context,
         // Coil does not load android.resource:// reliably under Robolectric — rewrite to file://
-        repository: ImmichRepository = FakeImmichRepository().withFileUrls(context),
+        repository: ImmichRepository = FakeImmichRepository(context).withFileUrls(context),
     ): PlayerViewModel {
         val settingsFlow = MutableStateFlow(
             AppSettings(
@@ -257,19 +257,19 @@ class PlayerScreenshotTest {
     }
 
     private fun unsplashRepository(assets: List<MediaAsset>): ImmichRepository =
-        object : ImmichRepository by FakeImmichRepository() {
+        object : ImmichRepository by FakeImmichRepository(context) {
             override suspend fun searchAssets(query: AssetQuery) = AssetPage(assets, null)
             override suspend fun memories(types: Set<MemoryKind>): List<MediaAsset> = emptyList()
             override suspend fun facesFor(assetId: String) = emptyList<app.atrium.core.model.FaceBox>()
         }
 
     private fun failingRepository(error: AppError): ImmichRepository =
-        object : ImmichRepository by FakeImmichRepository() {
+        object : ImmichRepository by FakeImmichRepository(context) {
             override suspend fun searchAssets(query: AssetQuery): AssetPage = throw error
         }
 
     private fun emptyRepository(): ImmichRepository =
-        object : ImmichRepository by FakeImmichRepository() {
+        object : ImmichRepository by FakeImmichRepository(context) {
             override suspend fun searchAssets(query: AssetQuery): AssetPage = AssetPage(emptyList(), null)
             override suspend fun memories(types: Set<MemoryKind>): List<MediaAsset> = emptyList()
         }
@@ -279,10 +279,9 @@ class PlayerScreenshotTest {
         val delegate = this
         val dir = File(context.cacheDir, "demo-photos").apply { mkdirs() }
         fun mapUrl(url: String): String {
-            val name = Uri.parse(url).lastPathSegment ?: return url
-            val id = context.resources.getIdentifier(name, "drawable", context.packageName)
+            val id = Uri.parse(url).lastPathSegment?.toIntOrNull() ?: return url
             if (id == 0) return url
-            val f = File(dir, "$name.jpg")
+            val f = File(dir, "$id.jpg")
             if (!f.exists()) {
                 context.resources.openRawResource(id).use { input -> f.outputStream().use { input.copyTo(it) } }
             }

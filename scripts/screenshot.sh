@@ -32,8 +32,7 @@ echo "Baue Debug-APK …"
 adb install -r "$APK"
 
 echo "Starte Demo-Modus (intervall=3s, Wetter+EXIF an) …"
-adb shell am start -a android.intent.action.VIEW \
-    -d "atrium://demo?interval=3&weather=1&exif=1" -n "$ACTIVITY" > /dev/null
+adb shell "am start -a android.intent.action.VIEW -d 'atrium://demo?interval=3&weather=1&exif=1' -n $ACTIVITY" > /dev/null
 sleep 5
 
 SIZE="$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | head -1)"

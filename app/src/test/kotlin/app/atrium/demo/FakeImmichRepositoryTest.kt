@@ -1,5 +1,8 @@
 package app.atrium.demo
 
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.atrium.core.model.AssetQuery
 import app.atrium.core.model.MemoryKind
 import kotlinx.coroutines.runBlocking
@@ -7,16 +10,19 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
 
+@RunWith(AndroidJUnit4::class)
 class FakeImmichRepositoryTest {
 
-    private val repo = FakeImmichRepository()
+    private val repo = FakeImmichRepository(ApplicationProvider.getApplicationContext<Context>())
 
     @Test
     fun `searchAssets liefert Demo-Assets mit resource-URIs`() = runBlocking {
         val page = repo.searchAssets()
         assertTrue(page.items.size >= 5)
-        assertTrue(page.items.all { it.thumbnailUrl.startsWith("android.resource://app.atrium/drawable/demo_") })
+        assertTrue(page.items.all { it.thumbnailUrl.startsWith("android.resource://app.atrium/") })
+        assertTrue(page.items.all { it.thumbnailUrl.substringAfterLast('/').toIntOrNull() != null })
         assertTrue(page.items.any { it.isPortrait })
         assertTrue(page.items.any { !it.isPortrait })
     }

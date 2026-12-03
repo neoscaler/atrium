@@ -209,7 +209,7 @@ class PlayerFrameTest {
             }
         }
 
-        val repository = object : ImmichRepository by FakeImmichRepository() {
+        val repository = object : ImmichRepository by FakeImmichRepository(context) {
             override suspend fun searchAssets(query: AssetQuery) = AssetPage(assets, null)
             override suspend fun facesFor(assetId: String) = faces
         }
