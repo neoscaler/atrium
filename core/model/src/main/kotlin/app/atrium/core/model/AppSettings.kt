@@ -40,9 +40,9 @@ data class AppSettings(
     val tagIds: Set<String> = emptySet(),
     val favoritesOnly: Boolean = false,
     /** Leer = Memories sind aus. */
-    val memoryTypes: Set<MemoryKind> = emptySet(),
+    val memoryTypes: Set<MemoryKind> = setOf(MemoryKind.ON_THIS_DAY),
     /** Anteil Videos an den Slides, wenn [showVideos] an ist (100 = nur Videos). */
-    val videoSharePercent: Int = 10,
+    val videoSharePercent: Int = 5,
     /** Anteil Memories, die dem Zufallspool beigemischt werden. */
     val memorySharePercent: Int = 10,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
