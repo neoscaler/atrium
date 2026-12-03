@@ -12,8 +12,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,6 +21,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -35,6 +35,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
@@ -55,6 +56,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
@@ -66,10 +68,12 @@ import app.atrium.core.model.Album
 import app.atrium.core.model.AppError
 import app.atrium.core.model.AppSettings
 import app.atrium.core.model.DisplaySource
+import app.atrium.core.model.MemoryKind
 import app.atrium.core.model.Person
+import app.atrium.core.model.Tag
 import com.composables.icons.lucide.R as LucideR
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class, ExperimentalMaterial3WindowSizeClassApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3WindowSizeClassApi::class)
 @Composable
 fun SettingsScreen(
     onClose: () -> Unit,
@@ -87,6 +91,7 @@ fun SettingsScreen(
             config = state.config,
             albums = state.albums,
             people = state.people,
+            tags = state.tags,
             catalogLoading = state.catalogLoading,
             catalogError = state.catalogError,
             showDemoToggle = showDemoToggle,
@@ -155,6 +160,7 @@ private fun SettingsContent(
     config: app.atrium.core.model.ServerConfig?,
     albums: List<Album>,
     people: List<Person>,
+    tags: List<Tag>,
     catalogLoading: Boolean,
     catalogError: AppError?,
     showDemoToggle: Boolean,
@@ -165,6 +171,7 @@ private fun SettingsContent(
 ) {
     var showAlbumPicker by remember { mutableStateOf(false) }
     var showPersonPicker by remember { mutableStateOf(false) }
+    var showTagPicker by remember { mutableStateOf(false) }
     var showQrShare by remember { mutableStateOf(false) }
     var showDisconnectConfirm by remember { mutableStateOf(false) }
     var showLocationRationale by remember { mutableStateOf(false) }
@@ -251,54 +258,89 @@ private fun SettingsContent(
         }
 
         SectionCard(stringResource(R.string.settings_sources_section)) {
-            val allSelected = DisplaySource.ALL in settings.sources
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                DisplaySource.entries.forEach { source ->
-                    androidx.compose.material3.FilterChip(
-                        selected = source in settings.sources,
-                        onClick = {
-                            onUpdate { s ->
-                                // ALL und die Einzeltypen schliessen sich gegenseitig aus
-                                val base = when {
-                                    source == DisplaySource.ALL && DisplaySource.ALL !in s.sources ->
-                                        s.sources - setOf(DisplaySource.ALBUMS, DisplaySource.PEOPLE, DisplaySource.FAVORITES)
-                                    source != DisplaySource.ALL -> s.sources - DisplaySource.ALL
-                                    else -> s.sources
-                                }
-                                s.copy(sources = if (source in s.sources) base - source else base + source)
-                            }
-                        },
-                        label = { Text(stringResource(sourceLabelRes(source))) },
-                    )
+            val modeAll = DisplaySource.ALL in settings.sources
+            RadioRow(
+                label = stringResource(R.string.source_all),
+                selected = modeAll,
+                onClick = { onUpdate { s -> s.copy(sources = setOf(DisplaySource.ALL)) } },
+            )
+            RadioRow(
+                label = stringResource(R.string.settings_source_mode_selection),
+                selected = !modeAll,
+                onClick = {
+                    onUpdate { s ->
+                        val selection = s.sources - DisplaySource.ALL
+                        s.copy(sources = selection.ifEmpty { setOf(DisplaySource.FAVORITES) })
+                    }
+                },
+            )
+            if (!modeAll) {
+                SourceCheckboxRow(DisplaySource.ALBUMS, settings, onUpdate)
+                SourceCheckboxRow(DisplaySource.PEOPLE, settings, onUpdate)
+                SourceCheckboxRow(DisplaySource.FAVORITES, settings, onUpdate)
+                SourceCheckboxRow(DisplaySource.TAGS, settings, onUpdate)
+                if (DisplaySource.ALBUMS in settings.sources) {
+                    OutlinedButton(onClick = { showAlbumPicker = true }) {
+                        Text(
+                            if (settings.albumIds.isEmpty()) {
+                                stringResource(R.string.settings_select_albums_all)
+                            } else {
+                                stringResource(R.string.settings_select_albums_n, settings.albumIds.size)
+                            },
+                        )
+                    }
+                }
+                if (DisplaySource.PEOPLE in settings.sources) {
+                    OutlinedButton(onClick = { showPersonPicker = true }) {
+                        Text(
+                            if (settings.personIds.isEmpty()) {
+                                stringResource(R.string.settings_select_people_all)
+                            } else {
+                                stringResource(R.string.settings_select_people_n, settings.personIds.size)
+                            },
+                        )
+                    }
+                }
+                if (DisplaySource.TAGS in settings.sources) {
+                    OutlinedButton(onClick = { showTagPicker = true }) {
+                        Text(
+                            if (settings.tagIds.isEmpty()) {
+                                stringResource(R.string.settings_select_tags_all)
+                            } else {
+                                stringResource(R.string.settings_select_tags_n, settings.tagIds.size)
+                            },
+                        )
+                    }
                 }
             }
-            if (allSelected) {
-                Text(
-                    text = stringResource(R.string.settings_all_covers_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            if (DisplaySource.ALBUMS in settings.sources) {
-                OutlinedButton(onClick = { showAlbumPicker = true }) {
-                    Text(
-                        if (settings.albumIds.isEmpty()) {
-                            stringResource(R.string.settings_select_albums_all)
-                        } else {
-                            stringResource(R.string.settings_select_albums_n, settings.albumIds.size)
-                        },
-                    )
+            val memoriesOn = DisplaySource.MEMORIES in settings.sources
+            CheckboxRow(stringResource(R.string.source_memories), memoriesOn) { checked ->
+                onUpdate { s ->
+                    if (checked) {
+                        s.copy(
+                            sources = s.sources + DisplaySource.MEMORIES,
+                            memoryTypes = s.memoryTypes.ifEmpty { setOf(MemoryKind.ON_THIS_DAY) },
+                        )
+                    } else {
+                        s.copy(sources = s.sources - DisplaySource.MEMORIES)
+                    }
                 }
             }
-            if (DisplaySource.PEOPLE in settings.sources) {
-                OutlinedButton(onClick = { showPersonPicker = true }) {
-                    Text(
-                        if (settings.personIds.isEmpty()) {
-                            stringResource(R.string.settings_select_people_all)
+            MemoryKind.entries.forEach { kind ->
+                CheckboxRow(
+                    label = stringResource(memoryKindLabelRes(kind)),
+                    checked = kind in settings.memoryTypes,
+                    enabled = memoriesOn,
+                    modifier = Modifier.padding(start = 40.dp),
+                ) { checked ->
+                    onUpdate { s ->
+                        val types = if (checked) s.memoryTypes + kind else s.memoryTypes - kind
+                        if (types.isEmpty()) {
+                            s.copy(memoryTypes = types, sources = s.sources - DisplaySource.MEMORIES)
                         } else {
-                            stringResource(R.string.settings_select_people_n, settings.personIds.size)
-                        },
-                    )
+                            s.copy(memoryTypes = types)
+                        }
+                    }
                 }
             }
             if (catalogLoading) Text(stringResource(R.string.settings_catalog_loading), style = MaterialTheme.typography.bodyMedium)
@@ -325,7 +367,30 @@ private fun SettingsContent(
             ToggleRow(stringResource(R.string.settings_shuffle), settings.shuffle) { onUpdate { s -> s.copy(shuffle = it) } }
             ToggleRow(stringResource(R.string.settings_crossfade), settings.crossfadeEnabled) { onUpdate { s -> s.copy(crossfadeEnabled = it) } }
             ToggleRow(stringResource(R.string.settings_ken_burns), settings.kenBurnsEnabled) { onUpdate { s -> s.copy(kenBurnsEnabled = it) } }
-            ToggleRow(stringResource(R.string.settings_videos), settings.showVideos) { onUpdate { s -> s.copy(showVideos = it) } }
+        }
+
+        SectionCard(stringResource(R.string.settings_videos_section)) {
+            ToggleRow(stringResource(R.string.settings_videos_toggle), settings.showVideos) { onUpdate { s -> s.copy(showVideos = it) } }
+            if (settings.showVideos) {
+                Text(
+                    stringResource(R.string.settings_video_share, settings.videoSharePercent),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                Slider(
+                    value = settings.videoSharePercent.toFloat(),
+                    onValueChange = { onUpdate { s -> s.copy(videoSharePercent = it.toInt().coerceIn(0, 100)) } },
+                    valueRange = 0f..100f,
+                    steps = 9,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (settings.videoSharePercent == 100) {
+                    Text(
+                        text = stringResource(R.string.settings_video_only_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
         }
 
         SectionCard(stringResource(R.string.settings_overlays_section)) {
@@ -454,6 +519,15 @@ private fun SettingsContent(
             onDismiss = { showPersonPicker = false },
         )
     }
+    if (showTagPicker) {
+        PickerDialog(
+            title = stringResource(R.string.picker_tags_title),
+            items = tags.map { it.id to it.name },
+            selected = settings.tagIds,
+            onConfirm = { onUpdate { s -> s.copy(tagIds = it) } },
+            onDismiss = { showTagPicker = false },
+        )
+    }
 }
 
 @Composable
@@ -487,6 +561,64 @@ private fun ToggleRow(
     ) {
         Text(label, style = MaterialTheme.typography.bodyLarge)
         Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
+    }
+}
+
+@Composable
+private fun RadioRow(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(selected = selected, onClick = null)
+        Text(label, style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
+@Composable
+private fun CheckboxRow(
+    label: String,
+    checked: Boolean,
+    enabled: Boolean = true,
+    modifier: Modifier = Modifier,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .toggleable(value = checked, enabled = enabled, role = Role.Checkbox, onValueChange = onCheckedChange),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(checked = checked, onCheckedChange = null, enabled = enabled)
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge,
+            color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun SourceCheckboxRow(
+    source: DisplaySource,
+    settings: AppSettings,
+    onUpdate: ((AppSettings) -> AppSettings) -> Unit,
+) {
+    CheckboxRow(label = stringResource(sourceLabelRes(source)), checked = source in settings.sources) { checked ->
+        onUpdate { s ->
+            val next = if (checked) s.sources + source else s.sources - source
+            s.copy(sources = next.ifEmpty { setOf(DisplaySource.ALL) })
+        }
     }
 }
 
@@ -542,7 +674,13 @@ private fun sourceLabelRes(source: DisplaySource): Int = when (source) {
     DisplaySource.ALBUMS -> R.string.source_albums
     DisplaySource.PEOPLE -> R.string.source_people
     DisplaySource.FAVORITES -> R.string.source_favorites
+    DisplaySource.TAGS -> R.string.source_tags
     DisplaySource.MEMORIES -> R.string.source_memories
+}
+
+private fun memoryKindLabelRes(kind: MemoryKind): Int = when (kind) {
+    MemoryKind.ON_THIS_DAY -> R.string.memory_on_this_day
+    MemoryKind.BIRTHDAY -> R.string.memory_birthday
 }
 
 @Composable

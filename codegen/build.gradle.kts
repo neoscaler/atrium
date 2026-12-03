@@ -23,6 +23,7 @@ apiClientGenerator {
                 "/albums",
                 "/albums/{id}/assets",
                 "/memories",
+                "/tags",
                 "/people",
                 "/faces",
                 "/server/version",

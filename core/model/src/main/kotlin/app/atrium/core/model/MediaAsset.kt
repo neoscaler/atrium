@@ -5,6 +5,21 @@ enum class MediaKind {
     VIDEO,
 }
 
+enum class MediaSourceKind {
+    POOL,
+    ALBUM,
+    PERSON,
+    TAG,
+    FAVORITE,
+    MEMORY,
+    VIDEO,
+}
+
+data class MediaSource(
+    val kind: MediaSourceKind,
+    val label: String? = null,
+)
+
 /**
  * Face bounding box, normalized to 0..1 relative to the original image size.
  */
@@ -38,6 +53,7 @@ data class MediaAsset(
     val thumbnailUrl: String,
     val originalUrl: String,
     val videoUrl: String?,
+    val source: MediaSource? = null,
 ) {
     val isPortrait: Boolean
         get() = width != null && height != null && height > width

@@ -8,11 +8,14 @@ import app.atrium.core.model.AppError
 import app.atrium.core.model.AppSettings
 import app.atrium.core.model.Person
 import app.atrium.core.model.ServerConfig
+import app.atrium.core.model.Tag
 import app.atrium.domain.AppSettingsRepository
 import app.atrium.domain.ImmichRepository
 import app.atrium.domain.SecureConfigRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -33,6 +36,7 @@ class SettingsViewModel @Inject constructor(
         val config: ServerConfig? = null,
         val albums: List<Album> = emptyList(),
         val people: List<Person> = emptyList(),
+        val tags: List<Tag> = emptyList(),
         val catalogLoading: Boolean = false,
         val catalogError: AppError? = null,
     )
@@ -55,14 +59,20 @@ class SettingsViewModel @Inject constructor(
     fun loadCatalog() {
         viewModelScope.launch(dispatchers.io) {
             _state.update { it.copy(catalogLoading = true, catalogError = null) }
-            val albums = runCatching { immichRepository.albums() }
-            val people = runCatching { immichRepository.people() }
-            val error = (albums.exceptionOrNull() ?: people.exceptionOrNull())?.let { AppError.from(it) }
+            val (albums, people, tags) = coroutineScope {
+                val albums = async { runCatching { immichRepository.albums() } }
+                val people = async { runCatching { immichRepository.people() } }
+                val tags = async { runCatching { immichRepository.tags() } }
+                Triple(albums.await(), people.await(), tags.await())
+            }
+            val error = (albums.exceptionOrNull() ?: people.exceptionOrNull() ?: tags.exceptionOrNull())
+                ?.let { AppError.from(it) }
             _state.update {
                 it.copy(
                     catalogLoading = false,
                     albums = albums.getOrDefault(emptyList()),
                     people = people.getOrDefault(emptyList()),
+                    tags = tags.getOrDefault(emptyList()),
                     catalogError = error,
                 )
             }

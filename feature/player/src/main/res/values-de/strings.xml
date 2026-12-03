@@ -10,6 +10,11 @@
     <string name="player_cd_pause_play">Pause/Wiedergabe</string>
     <string name="player_cd_next">Weiter</string>
     <string name="player_cd_settings">Einstellungen</string>
+    <string name="source_badge_favorite">Favorit</string>
+    <string name="source_badge_album">Album</string>
+    <string name="source_badge_person">Person</string>
+    <string name="source_badge_tag">Tag</string>
+    <string name="source_badge_video">Video</string>
     <plurals name="memory_years_ago">
         <item quantity="one">vor %d Jahr</item>
         <item quantity="other">vor %d Jahren</item>

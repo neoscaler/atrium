@@ -1,5 +1,6 @@
 package app.atrium.feature.player
 
+import android.content.Context
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
@@ -27,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -118,6 +120,41 @@ fun PlayerScreen(
             },
     ) {
         val current = state.current
+        val context = LocalContext.current
+        val density = LocalDensity.current
+        val configuration = LocalConfiguration.current
+        val wide = configuration.screenWidthDp > configuration.screenHeightDp
+        val preloadController = remember(imageLoader) {
+            PreloadController(CoilPreloadSink(context.applicationContext, imageLoader))
+        }
+        DisposableEffect(preloadController) {
+            onDispose { preloadController.clear() }
+        }
+        LaunchedEffect(wide) { viewModel.setWindowLandscape(wide) }
+        // Nachbarn vorladen, damit beim Wechsel sofort ein fertiges Bild aus dem
+        // Memory-Cache da ist: volle Display-Auflösung, für Portrait-Fotos im
+        // Querformat zusätzlich die halbe Breite (exakte Zellgröße des Paars).
+        // Nur die unmittelbaren Nachbarn — jedes weitere Bild verdrängt sonst
+        // das nächste aus dem Cache und der Wechsel zeigt einen schwarzen Balken.
+        // Key auf state.assets: Settings-Wechsel laden eine neue Liste und brechen
+        // die alten Anfragen ab (PreloadController.sync).
+        LaunchedEffect(current?.id, state.assets, wide) {
+            val width = (configuration.screenWidthDp * density.density).toInt()
+            val height = (configuration.screenHeightDp * density.density).toInt()
+            val duo = wide && current?.isPortrait == true
+            val targets = PreloadWindow.indices(state.index, state.assets.size, duo)
+                .mapNotNull { state.assets.getOrNull(it) }
+                .map { asset ->
+                    val requests = buildList {
+                        add(PreloadRequest(asset.thumbnailUrl, width, height))
+                        if (wide && asset.isPortrait) {
+                            add(PreloadRequest(asset.thumbnailUrl, width / 2, height))
+                        }
+                    }
+                    PreloadTarget(asset.id, requests)
+                }
+            preloadController.sync(targets)
+        }
         if (state.loading && current == null) {
             Text(
                 text = stringResource(R.string.player_loading),
@@ -175,49 +212,6 @@ fun PlayerScreen(
 
         if (current != null) {
             val direction = state.direction
-            // Nachbarn vorladen, damit beim Wechsel sofort ein fertiges Bild aus dem
-            // Memory-Cache da ist: volle Display-Auflösung, für Portrait-Fotos im
-            // Querformat zusätzlich die halbe Breite (exakte Zellgröße des Paars).
-            // Im Paar-Modus (Sprung um 2) auch die nächste Seite (index+2/+3) vorladen.
-            // Nur die unmittelbaren Nachbarn — jedes weitere Bild verdrängt sonst
-            // das nächste aus dem Cache und der Wechsel zeigt einen schwarzen Balken.
-            val context = LocalContext.current
-            val density = LocalDensity.current
-            val configuration = LocalConfiguration.current
-            val wide = configuration.screenWidthDp > configuration.screenHeightDp
-            val duo = wide && run {
-                val w = current.width
-                val h = current.height
-                w != null && h != null && h > w
-            }
-            LaunchedEffect(wide) { viewModel.setWindowLandscape(wide) }
-            LaunchedEffect(current.id, wide) {
-                val width = (configuration.screenWidthDp * density.density).toInt()
-                val height = (configuration.screenHeightDp * density.density).toInt()
-                val indices = if (duo) listOf(state.index + 1, state.index + 2, state.index + 3, state.index - 1) else listOf(state.index - 1, state.index + 1)
-                indices
-                    .mapNotNull { state.assets.getOrNull(it) }
-                    .forEach { asset ->
-                        val assetWidth = asset.width
-                        val assetHeight = asset.height
-                        imageLoader.enqueue(
-                            ImageRequest.Builder(context)
-                                .data(asset.thumbnailUrl)
-                                .size(width, height)
-                                .build(),
-                        )
-                        if (wide && assetWidth != null && assetHeight != null &&
-                            assetHeight > assetWidth
-                        ) {
-                            imageLoader.enqueue(
-                                ImageRequest.Builder(context)
-                                    .data(asset.thumbnailUrl)
-                                    .size(width / 2, height)
-                                    .build(),
-                            )
-                        }
-                    }
-            }
             AnimatedContent(
                 targetState = current,
                 transitionSpec = assetTransitionSpec(
@@ -250,8 +244,10 @@ fun PlayerScreen(
         val compact = LocalConfiguration.current.screenWidthDp < 600
         val horizontalInset = if (compact) 16.dp else 28.dp
         val verticalInset = if (compact) 16.dp else 24.dp
-        val showTopBar = (state.settings.showWeather && weather != null) ||
-            (state.settings.showMemoryBadge && current != null)
+        val badgeAsset = current?.takeIf {
+            !state.showControls && it.hasVisibleSourceBadge(state.settings.showMemoryBadge)
+        }
+        val showTopBar = badgeAsset != null || (state.settings.showWeather && weather != null)
         val showBottomBar = state.settings.showClock ||
             (state.settings.showExif && current != null) ||
             state.showControls
@@ -290,10 +286,24 @@ fun PlayerScreen(
             )
         }
 
-        // Obere Leiste, rechts oben: Memory-Badge + Wetter nebeneinander (Wetter am äußersten Rand).
-        // Oben links bleibt frei — dort sitzt bei Tap das Settings-Zahnrad (siehe unten), sodass
-        // die vier Ecken eine klare Rolle haben: TL controls, TR context, BL clock, BR exif.
-        if (showTopBar) {
+        // Obere Leiste: Quellen-Badge links, Wetter rechts (am äußersten Rand). Das Badge
+        // weicht dem Settings-Zahnrad, solange die Controls sichtbar sind. Die vier Ecken
+        // bleiben klar verteilt: TL controls, TR context, BL clock, BR exif.
+        if (badgeAsset != null) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                    .padding(horizontal = horizontalInset, vertical = verticalInset),
+            ) {
+                SourceBadgeOverlay(
+                    asset = badgeAsset,
+                    compact = compact,
+                    showMemory = state.settings.showMemoryBadge,
+                )
+            }
+        }
+        if (state.settings.showWeather && weather != null) {
             Row(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
@@ -302,12 +312,7 @@ fun PlayerScreen(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (state.settings.showMemoryBadge && current != null) {
-                    MemoryBadgeOverlay(asset = current, compact = compact)
-                }
-                if (state.settings.showWeather && weather != null) {
-                    WeatherOverlay(weather = weather, compact = compact)
-                }
+                WeatherOverlay(weather = weather, compact = compact)
             }
         }
 
@@ -486,5 +491,21 @@ private fun PortraitImage(
                 modifier = Modifier.align(Alignment.Center).padding(24.dp),
             )
         }
+    }
+}
+
+private class CoilPreloadSink(
+    private val context: Context,
+    private val imageLoader: coil3.ImageLoader,
+) : PreloadSink {
+
+    override fun enqueue(url: String, width: Int, height: Int): PreloadHandle {
+        val disposable = imageLoader.enqueue(
+            ImageRequest.Builder(context)
+                .data(url)
+                .size(width, height)
+                .build(),
+        )
+        return PreloadHandle { disposable.dispose() }
     }
 }

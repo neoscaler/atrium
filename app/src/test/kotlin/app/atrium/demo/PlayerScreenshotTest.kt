@@ -9,6 +9,7 @@ import app.atrium.core.designsystem.AtriumTheme
 import app.atrium.core.input.DisplayInput
 import app.atrium.core.model.AppSettings
 import app.atrium.core.model.AssetQuery
+import app.atrium.core.model.MemoryKind
 import app.atrium.core.model.WeatherNow
 import app.atrium.domain.AppSettingsRepository
 import app.atrium.domain.ImmichRepository
@@ -173,8 +174,8 @@ class PlayerScreenshotTest {
                     })
                 }
 
-            override suspend fun memoriesOnThisDay() =
-                delegate.memoriesOnThisDay().map {
+            override suspend fun memories(types: Set<MemoryKind>) =
+                delegate.memories(types).map {
                     it.copy(thumbnailUrl = mapUrl(it.thumbnailUrl), originalUrl = mapUrl(it.originalUrl))
                 }
         }

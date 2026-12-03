@@ -6,7 +6,9 @@ import app.atrium.core.model.AssetPage
 import app.atrium.core.model.AssetQuery
 import app.atrium.core.model.FaceBox
 import app.atrium.core.model.MediaAsset
+import app.atrium.core.model.MemoryKind
 import app.atrium.core.model.Person
+import app.atrium.core.model.Tag
 import app.atrium.core.model.WeatherNow
 import app.atrium.data.immich.ImmichRepositoryImpl
 import app.atrium.data.location.LocationManagerRepository
@@ -34,14 +36,16 @@ class DemoAwareImmichRepository @Inject constructor(
 
     override suspend fun people(): List<Person> = if (demoActive()) fake.people() else real.people()
 
+    override suspend fun tags(): List<Tag> = if (demoActive()) fake.tags() else real.tags()
+
     override suspend fun searchAssets(query: AssetQuery): AssetPage =
         if (demoActive()) fake.searchAssets(query) else real.searchAssets(query)
 
     override suspend fun facesFor(assetId: String): List<FaceBox> =
         if (demoActive()) fake.facesFor(assetId) else real.facesFor(assetId)
 
-    override suspend fun memoriesOnThisDay(): List<MediaAsset> =
-        if (demoActive()) fake.memoriesOnThisDay() else real.memoriesOnThisDay()
+    override suspend fun memories(types: Set<MemoryKind>): List<MediaAsset> =
+        if (demoActive()) fake.memories(types) else real.memories(types)
 }
 
 /** Gleiches Prinzip fürs Wetter: im Demo-Modus feste Beispieldaten statt Open-Meteo. */

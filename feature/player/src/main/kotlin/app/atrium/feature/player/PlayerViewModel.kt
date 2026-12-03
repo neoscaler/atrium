@@ -74,12 +74,13 @@ class PlayerViewModel @Inject constructor(
     companion object {
         const val WEATHER_REFRESH_MS = 10 * 60 * 1000L
         const val ERROR_RETRY_MS = 30_000L
+        const val FEED_REFRESH_MS = 30 * 60 * 1000L
     }
 
     init {
         viewModelScope.launch {
             settingsRepository.settings.collect { settings ->
-                val key = "${settings.sources}|${settings.albumIds}|${settings.personIds}|${settings.shuffle}|${settings.showVideos}"
+                val key = "${settings.sources}|${settings.albumIds}|${settings.personIds}|${settings.tagIds}|${settings.memoryTypes}|${settings.videoSharePercent}|${settings.shuffle}|${settings.showVideos}"
                 _state.update { it.copy(settings = settings) }
                 if (key != feedKey) {
                     feedKey = key
@@ -105,6 +106,14 @@ class PlayerViewModel @Inject constructor(
                     }
                     else -> delay(500)
                 }
+            }
+        }
+        viewModelScope.launch {
+            // Neue Favoriten/Memories auch im 24/7-Betrieb aufnehmen, ohne auf das Listenende zu warten
+            while (true) {
+                delay(FEED_REFRESH_MS)
+                val s = _state.value
+                if (s.isPlaying && !s.loading) reload()
             }
         }
         viewModelScope.launch {

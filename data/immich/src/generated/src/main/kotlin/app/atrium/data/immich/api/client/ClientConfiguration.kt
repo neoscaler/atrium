@@ -20,7 +20,7 @@ public class ClientConfiguration(
   public val baseUrl: String = "/api/",
   public val logLevel: LogLevel = LogLevel.HEADERS,
   public val apiKey: String? = null,
-  public val userAgent: String? = "Atrium/0.1.0 (Android)",
+  public val userAgent: String? = "atrium/0.1.0 (Android)",
   public val engine: HttpClientEngineFactory<*> = OkHttp,
   public val json: Json = Json { 
       ignoreUnknownKeys = true

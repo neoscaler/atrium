@@ -12,6 +12,7 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import app.atrium.core.model.AppSettings
 import app.atrium.core.model.DisplaySource
+import app.atrium.core.model.MemoryKind
 import app.atrium.core.model.ThemeMode
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
@@ -51,6 +52,12 @@ class SettingsStore @Inject constructor(
             .ifEmpty { setOf(DisplaySource.ALL) },
         albumIds = this[Keys.ALBUM_IDS] ?: emptySet(),
         personIds = this[Keys.PERSON_IDS] ?: emptySet(),
+        tagIds = this[Keys.TAG_IDS] ?: emptySet(),
+        memoryTypes = (this[Keys.MEMORY_TYPES] ?: setOf(MemoryKind.ON_THIS_DAY.name))
+            .mapNotNull { runCatching { MemoryKind.valueOf(it) }.getOrNull() }
+            .toSet()
+            .ifEmpty { setOf(MemoryKind.ON_THIS_DAY) },
+        videoSharePercent = (this[Keys.VIDEO_SHARE_PERCENT] ?: 10).coerceIn(0, 100),
         themeMode = this[Keys.THEME_MODE]
             ?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
             ?: ThemeMode.SYSTEM,
@@ -70,6 +77,9 @@ class SettingsStore @Inject constructor(
         prefs[Keys.SOURCES] = sources.map { it.name }.toSet()
         prefs[Keys.ALBUM_IDS] = albumIds
         prefs[Keys.PERSON_IDS] = personIds
+        prefs[Keys.TAG_IDS] = tagIds
+        prefs[Keys.MEMORY_TYPES] = memoryTypes.map { it.name }.toSet()
+        prefs[Keys.VIDEO_SHARE_PERCENT] = videoSharePercent
         prefs[Keys.THEME_MODE] = themeMode.name
         prefs[Keys.DEMO_MODE] = demoMode
     }
@@ -87,6 +97,9 @@ class SettingsStore @Inject constructor(
         val SOURCES = stringSetPreferencesKey("sources")
         val ALBUM_IDS = stringSetPreferencesKey("album_ids")
         val PERSON_IDS = stringSetPreferencesKey("person_ids")
+        val TAG_IDS = stringSetPreferencesKey("tag_ids")
+        val MEMORY_TYPES = stringSetPreferencesKey("memory_types")
+        val VIDEO_SHARE_PERCENT = intPreferencesKey("video_share_percent")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val DEMO_MODE = booleanPreferencesKey("demo_mode")
     }

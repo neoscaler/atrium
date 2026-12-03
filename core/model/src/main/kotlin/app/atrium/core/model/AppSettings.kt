@@ -5,6 +5,7 @@ enum class DisplaySource {
     ALBUMS,
     PEOPLE,
     FAVORITES,
+    TAGS,
     MEMORIES,
 }
 
@@ -12,6 +13,11 @@ enum class ThemeMode {
     SYSTEM,
     DARK,
     LIGHT,
+}
+
+enum class MemoryKind {
+    ON_THIS_DAY,
+    BIRTHDAY,
 }
 
 data class AppSettings(
@@ -27,6 +33,10 @@ data class AppSettings(
     val sources: Set<DisplaySource> = setOf(DisplaySource.ALL),
     val albumIds: Set<String> = emptySet(),
     val personIds: Set<String> = emptySet(),
+    val tagIds: Set<String> = emptySet(),
+    val memoryTypes: Set<MemoryKind> = setOf(MemoryKind.ON_THIS_DAY),
+    /** Anteil Videos an den Slides, wenn [showVideos] an ist (100 = nur Videos). */
+    val videoSharePercent: Int = 10,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     /** Nur in Debug-Builds nutzbar: serviert lokale Beispieldaten statt Immich. */
     val demoMode: Boolean = false,

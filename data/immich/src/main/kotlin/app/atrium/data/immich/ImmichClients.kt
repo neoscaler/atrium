@@ -11,6 +11,7 @@ import app.atrium.data.immich.api.client.FacesClient
 import app.atrium.data.immich.api.client.MemoriesClient
 import app.atrium.data.immich.api.client.PeopleClient
 import app.atrium.data.immich.api.client.SearchClient
+import app.atrium.data.immich.api.client.TagsClient
 import io.ktor.client.plugins.logging.LogLevel
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -40,6 +41,7 @@ class ImmichClients @Inject constructor(
         val memories: MemoriesClient,
         val faces: FacesClient,
         val people: PeopleClient,
+        val tags: TagsClient,
     )
 
     private val mutex = Mutex()
@@ -83,6 +85,7 @@ class ImmichClients @Inject constructor(
             memories = MemoriesClient(configuration),
             faces = FacesClient(configuration),
             people = PeopleClient(configuration),
+            tags = TagsClient(configuration),
         )
     }
 

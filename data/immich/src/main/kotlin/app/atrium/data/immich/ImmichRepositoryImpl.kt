@@ -6,12 +6,17 @@ import app.atrium.core.model.AssetPage
 import app.atrium.core.model.AssetQuery
 import app.atrium.core.model.FaceBox
 import app.atrium.core.model.MediaAsset
+import app.atrium.core.model.MediaKind
+import app.atrium.core.model.MemoryKind
 import app.atrium.core.model.Person
+import app.atrium.core.model.Tag
 import app.atrium.data.immich.api.client.OperationResponse
 import app.atrium.data.immich.api.client.OperationResponseSuccess
+import app.atrium.data.immich.api.model.AssetTypeEnum
 import app.atrium.data.immich.api.model.AssetVisibility
 import app.atrium.data.immich.api.model.BoolFilter
 import app.atrium.data.immich.api.model.DateFilter
+import app.atrium.data.immich.api.model.EnumFilterAssetType
 import app.atrium.data.immich.api.model.EnumFilterAssetVisibility
 import app.atrium.data.immich.api.model.IdsFilter
 import app.atrium.data.immich.api.model.MemoryType
@@ -37,11 +42,28 @@ class ImmichRepositoryImpl @Inject constructor(
             .people.map { dto -> Person(id = dto.id, name = dto.name) }
     }
 
+    override suspend fun tags(): List<Tag> = withContext(dispatchers.io) {
+        clients.current().tags.getAllTags().unwrap()
+            .map { dto -> Tag(id = dto.id, name = dto.name) }
+    }
+
     override suspend fun searchAssets(query: AssetQuery): AssetPage = withContext(dispatchers.io) {
         val c = clients.current()
         val filter = SearchFilter(
             albumIds = query.albumIds?.let { IdsFilter(any = it) },
             personIds = query.personIds?.let { IdsFilter(any = it) },
+            tagIds = query.tagIds?.let { IdsFilter(any = it) },
+            hasAlbums = query.hasAlbums?.let { BoolFilter(eq = it) },
+            hasPeople = query.hasPeople?.let { BoolFilter(eq = it) },
+            hasTags = query.hasTags?.let { BoolFilter(eq = it) },
+            type = query.mediaKind?.let { kind ->
+                EnumFilterAssetType(
+                    eq = when (kind) {
+                        MediaKind.IMAGE -> AssetTypeEnum.IMAGE
+                        MediaKind.VIDEO -> AssetTypeEnum.VIDEO
+                    },
+                )
+            },
             isFavorite = query.isFavorite?.let { BoolFilter(eq = it) },
             visibility = EnumFilterAssetVisibility(eq = AssetVisibility.TIMELINE),
             takenAt = if (query.takenAfter != null || query.takenBefore != null) {
@@ -68,13 +90,21 @@ class ImmichRepositoryImpl @Inject constructor(
         clients.current().faces.getFaces(assetId).unwrap().mapNotNull(AssetMapper::toFaceBox)
     }
 
-    override suspend fun memoriesOnThisDay(): List<MediaAsset> = withContext(dispatchers.io) {
+    override suspend fun memories(types: Set<MemoryKind>): List<MediaAsset> = withContext(dispatchers.io) {
+        if (types.isEmpty()) return@withContext emptyList()
         val c = clients.current()
-        c.memories.searchMemories(type = MemoryType.ON_THIS_DAY, size = 100).unwrap()
-            .flatMap { memory ->
-                val years = AssetMapper.memoryYears(memory.memoryAt)
-                memory.assets.mapNotNull { AssetMapper.toMediaAsset(it, c.baseUrl, memoryYears = years) }
-            }
+        types.flatMap { kind ->
+            c.memories.searchMemories(type = kind.toApiMemoryType(), size = 100).unwrap()
+                .flatMap { memory ->
+                    val years = AssetMapper.memoryYears(memory.memoryAt)
+                    memory.assets.mapNotNull { AssetMapper.toMediaAsset(it, c.baseUrl, memoryYears = years) }
+                }
+        }.distinctBy { it.id }
+    }
+
+    private fun MemoryKind.toApiMemoryType(): MemoryType = when (this) {
+        MemoryKind.ON_THIS_DAY -> MemoryType.ON_THIS_DAY
+        MemoryKind.BIRTHDAY -> MemoryType.BIRTHDAY
     }
 
     private fun <T, R : OperationResponse<T>> R.unwrap(): T = when (this) {

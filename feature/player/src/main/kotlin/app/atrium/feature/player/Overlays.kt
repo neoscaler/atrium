@@ -1,10 +1,17 @@
 package app.atrium.feature.player
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -21,11 +28,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.atrium.core.model.MediaAsset
+import app.atrium.core.model.MediaSourceKind
 import com.composables.icons.lucide.R as LucideR
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -77,30 +86,97 @@ fun ClockOverlay(
     }
 }
 
+/**
+ * Badge für die Herkunft des Assets (Album, Person, Tag, Favorit, Memory, Video).
+ * POOL und Memories ohne aktives Memory-Badge rendern nichts.
+ */
 @Composable
-fun MemoryBadgeOverlay(
+fun SourceBadgeOverlay(
     asset: MediaAsset,
     compact: Boolean,
+    showMemory: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val years = asset.memoryYears ?: return
-    // Dezent: transluzentes Schwarz statt gefüllter Theme-Container, plus Personenname wenn bekannt
-    val yearsText = pluralStringResource(R.plurals.memory_years_ago, years, years)
-    val name = asset.personNames.firstOrNull()
-    Surface(
-        modifier = modifier,
-        shape = MaterialTheme.shapes.extraLarge,
-        color = Color.Black.copy(alpha = 0.4f),
-        contentColor = Color.White,
-    ) {
-        Text(
-            text = if (name != null) "$yearsText · $name" else yearsText,
-            style = MaterialTheme.typography.labelLarge.onPhoto(),
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+    val source = asset.source ?: return
+    val kind = source.kind
+    if (kind == MediaSourceKind.POOL) return
+    if (kind == MediaSourceKind.MEMORY && !showMemory) return
+
+    val text = when (kind) {
+        MediaSourceKind.MEMORY -> {
+            val years = asset.memoryYears ?: return
+            val yearsText = pluralStringResource(R.plurals.memory_years_ago, years, years)
+            val name = asset.personNames.firstOrNull()
+            if (name != null) "$yearsText · $name" else yearsText
+        }
+        MediaSourceKind.FAVORITE -> stringResource(R.string.source_badge_favorite)
+        MediaSourceKind.ALBUM -> source.label ?: stringResource(R.string.source_badge_album)
+        MediaSourceKind.PERSON -> source.label ?: stringResource(R.string.source_badge_person)
+        MediaSourceKind.TAG -> source.label ?: stringResource(R.string.source_badge_tag)
+        MediaSourceKind.VIDEO -> stringResource(R.string.source_badge_video)
+        MediaSourceKind.POOL -> return
     }
+
+    AnimatedContent(
+        targetState = SourceBadgeState(assetId = asset.id, kind = kind, text = text),
+        transitionSpec = {
+            (fadeIn(tween(220)) + slideInVertically { -it / 4 }) togetherWith fadeOut(tween(120))
+        },
+        label = "sourceBadge",
+        modifier = modifier,
+    ) { badge ->
+        // Dezent: transluzentes Schwarz statt gefüllter Theme-Container
+        Surface(
+            shape = MaterialTheme.shapes.extraLarge,
+            color = Color.Black.copy(alpha = 0.4f),
+            contentColor = Color.White,
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    painter = painterResource(badge.kind.badgeIcon()),
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(16.dp),
+                )
+                Text(
+                    text = badge.text,
+                    style = MaterialTheme.typography.labelLarge.onPhoto(),
+                    modifier = Modifier.widthIn(max = if (compact) 200.dp else 300.dp),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+internal fun MediaAsset.hasVisibleSourceBadge(showMemory: Boolean): Boolean {
+    val kind = source?.kind ?: return false
+    return when (kind) {
+        MediaSourceKind.POOL -> false
+        MediaSourceKind.MEMORY -> showMemory && memoryYears != null
+        else -> true
+    }
+}
+
+private data class SourceBadgeState(
+    val assetId: String,
+    val kind: MediaSourceKind,
+    val text: String,
+)
+
+private fun MediaSourceKind.badgeIcon(): Int = when (this) {
+    MediaSourceKind.FAVORITE -> LucideR.drawable.lucide_ic_heart
+    MediaSourceKind.ALBUM -> LucideR.drawable.lucide_ic_images
+    MediaSourceKind.PERSON -> LucideR.drawable.lucide_ic_user
+    MediaSourceKind.TAG -> LucideR.drawable.lucide_ic_tag
+    MediaSourceKind.MEMORY -> LucideR.drawable.lucide_ic_sparkles
+    MediaSourceKind.VIDEO -> LucideR.drawable.lucide_ic_play
+    MediaSourceKind.POOL -> LucideR.drawable.lucide_ic_images
 }
 
 @Composable

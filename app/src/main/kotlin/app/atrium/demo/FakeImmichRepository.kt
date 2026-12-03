@@ -6,7 +6,9 @@ import app.atrium.core.model.AssetQuery
 import app.atrium.core.model.FaceBox
 import app.atrium.core.model.MediaAsset
 import app.atrium.core.model.MediaKind
+import app.atrium.core.model.MemoryKind
 import app.atrium.core.model.Person
+import app.atrium.core.model.Tag
 import app.atrium.domain.ImmichRepository
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -97,6 +99,12 @@ class FakeImmichRepository @Inject constructor() : ImmichRepository {
         Person(id = "demo-person-1", name = "Demo Person"),
     )
 
+    override suspend fun tags(): List<Tag> = listOf(
+        Tag(id = "demo-tag-urlaub", name = "Urlaub"),
+        Tag(id = "demo-tag-familie", name = "Familie"),
+        Tag(id = "demo-tag-natur", name = "Natur"),
+    )
+
     override suspend fun searchAssets(query: AssetQuery): AssetPage {
         val items = assets.filter { query.isFavorite == null || it.isFavorite == query.isFavorite }
         return AssetPage(items = items, nextCursor = null)
@@ -105,5 +113,6 @@ class FakeImmichRepository @Inject constructor() : ImmichRepository {
     override suspend fun facesFor(assetId: String): List<FaceBox> =
         assets.firstOrNull { it.id == assetId }?.faces ?: emptyList()
 
-    override suspend fun memoriesOnThisDay(): List<MediaAsset> = assets.filter { it.memoryYears != null }
+    override suspend fun memories(types: Set<MemoryKind>): List<MediaAsset> =
+        if (types.isEmpty()) emptyList() else assets.filter { it.memoryYears != null }
 }

@@ -11,9 +11,19 @@ data class Person(
     val name: String?,
 )
 
+data class Tag(
+    val id: String,
+    val name: String,
+)
+
 data class AssetQuery(
     val albumIds: List<String>? = null,
     val personIds: List<String>? = null,
+    val tagIds: List<String>? = null,
+    val hasAlbums: Boolean? = null,
+    val hasPeople: Boolean? = null,
+    val hasTags: Boolean? = null,
+    val mediaKind: MediaKind? = null,
     val isFavorite: Boolean? = null,
     val takenAfter: String? = null,
     val takenBefore: String? = null,
