@@ -175,19 +175,27 @@ fun PlayerScreen(
 
         if (current != null) {
             val direction = state.direction
-            // Nachbarn vorladen, damit beim Slide sofort ein fertiges Bild aus dem
+            // Nachbarn vorladen, damit beim Wechsel sofort ein fertiges Bild aus dem
             // Memory-Cache da ist: volle Display-Auflösung, für Portrait-Fotos im
             // Querformat zusätzlich die halbe Breite (exakte Zellgröße des Paars).
+            // Im Paar-Modus (Sprung um 2) auch die nächste Seite (index+2/+3) vorladen.
             // Nur die unmittelbaren Nachbarn — jedes weitere Bild verdrängt sonst
-            // das nächste aus dem Cache und der Slide zeigt einen schwarzen Balken.
+            // das nächste aus dem Cache und der Wechsel zeigt einen schwarzen Balken.
             val context = LocalContext.current
             val density = LocalDensity.current
             val configuration = LocalConfiguration.current
             val wide = configuration.screenWidthDp > configuration.screenHeightDp
-            LaunchedEffect(current.id) {
+            val duo = wide && run {
+                val w = current.width
+                val h = current.height
+                w != null && h != null && h > w
+            }
+            LaunchedEffect(wide) { viewModel.setWindowLandscape(wide) }
+            LaunchedEffect(current.id, wide) {
                 val width = (configuration.screenWidthDp * density.density).toInt()
                 val height = (configuration.screenHeightDp * density.density).toInt()
-                listOf(state.index - 1, state.index + 1)
+                val indices = if (duo) listOf(state.index + 1, state.index + 2, state.index + 3, state.index - 1) else listOf(state.index - 1, state.index + 1)
+                indices
                     .mapNotNull { state.assets.getOrNull(it) }
                     .forEach { asset ->
                         val assetWidth = asset.width
@@ -365,7 +373,8 @@ fun PlayerScreen(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        painter = painterResource(LucideR.drawable.lucide_ic_chevrons_left_right),
+                        // gallery-horizontal: mehrere "Screens" nebeneinander = Swipe in beide Richtungen
+                        painter = painterResource(LucideR.drawable.lucide_ic_gallery_horizontal),
                         contentDescription = null,
                         tint = Color.White.copy(alpha = 0.6f),
                         modifier = Modifier.size(if (compact) 20.dp else 28.dp),

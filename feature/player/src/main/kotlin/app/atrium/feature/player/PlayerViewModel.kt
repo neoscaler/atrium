@@ -48,10 +48,21 @@ class PlayerViewModel @Inject constructor(
         val noMedia: Boolean = false,
         val settings: AppSettings = AppSettings(),
         val weather: WeatherNow? = null,
+        val windowLandscape: Boolean = false,
     ) {
         val current: MediaAsset? get() = assets.getOrNull(index)
         val next: MediaAsset? get() = assets.getOrNull(index + 1)
         val previous: MediaAsset? get() = assets.getOrNull(index - 1)
+
+        /** Portrait-Paar im Querformat: das Paar ist die Seite, ein Schritt = 2 Assets. */
+        val pageStep: Int
+            get() {
+                val c = current
+                val w = c?.width
+                val h = c?.height
+                val portrait = w != null && h != null && h > w
+                return if (windowLandscape && portrait) 2 else 1
+            }
     }
 
     private val _state = MutableStateFlow(UiState())
@@ -163,10 +174,17 @@ class PlayerViewModel @Inject constructor(
 
     fun onVideoEnded() = advance()
 
+    fun setWindowLandscape(landscape: Boolean) {
+        _state.update { it.copy(windowLandscape = landscape) }
+    }
+
     fun advance() {
         _state.update { s ->
             if (s.assets.isEmpty()) return@update s
-            val nextIndex = (s.index + 1) % s.assets.size
+            // Im Portrait-Paar (Querformat) um eine ganze Seite weiterspringen, damit das
+            // rechte Paar-Bild nicht anschließend allein (z. B. vollflächig) erneut erscheint.
+            val step = s.pageStep
+            val nextIndex = (s.index + step) % s.assets.size
             s.copy(index = nextIndex, direction = 1, showControls = false)
         }
         if (_state.value.index == 0 && _state.value.assets.isNotEmpty() && _state.value.isPlaying) {
@@ -178,7 +196,8 @@ class PlayerViewModel @Inject constructor(
     fun previous() {
         _state.update { s ->
             if (s.assets.isEmpty()) return@update s
-            s.copy(index = (s.index - 1 + s.assets.size) % s.assets.size, direction = -1)
+            val step = s.pageStep
+            s.copy(index = (s.index - step + s.assets.size) % s.assets.size, direction = -1)
         }
     }
 
