@@ -24,11 +24,14 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
 
+    const val CONNECT_TIMEOUT_MS = 15_000L
+    const val REQUEST_TIMEOUT_MS = 60_000L
+
     @Provides
     @Singleton
     fun okHttpClient(): OkHttpClient = OkHttpClient.Builder()
-        .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(60, TimeUnit.SECONDS)
+        .connectTimeout(CONNECT_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+        .readTimeout(REQUEST_TIMEOUT_MS, TimeUnit.MILLISECONDS)
         .addInterceptor(
             HttpLoggingInterceptor { message -> AppLogger.d("OkHttp", message) }
                 .apply { level = HttpLoggingInterceptor.Level.BASIC },
@@ -43,9 +46,9 @@ object NetworkModule {
             json(Json { ignoreUnknownKeys = true; isLenient = true })
         }
         install(HttpTimeout) {
-            requestTimeoutMillis = 60_000
-            connectTimeoutMillis = 15_000
-            socketTimeoutMillis = 60_000
+            requestTimeoutMillis = REQUEST_TIMEOUT_MS
+            connectTimeoutMillis = CONNECT_TIMEOUT_MS
+            socketTimeoutMillis = REQUEST_TIMEOUT_MS
         }
         install(HttpRequestRetry) {
             maxRetries = 2

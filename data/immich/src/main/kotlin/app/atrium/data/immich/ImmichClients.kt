@@ -1,9 +1,11 @@
 package app.atrium.data.immich
 
 import app.atrium.core.common.AppDispatchers
+import app.atrium.core.common.AppLogger
 import app.atrium.core.datastore.SecureStore
 import app.atrium.core.model.AppError
 import app.atrium.core.model.ServerConfig
+import app.atrium.core.network.NetworkModule
 import app.atrium.core.network.toAppError
 import app.atrium.data.immich.api.client.AlbumsClient
 import app.atrium.data.immich.api.client.ClientConfiguration
@@ -12,6 +14,8 @@ import app.atrium.data.immich.api.client.MemoriesClient
 import app.atrium.data.immich.api.client.PeopleClient
 import app.atrium.data.immich.api.client.SearchClient
 import app.atrium.data.immich.api.client.TagsClient
+import io.ktor.client.plugins.HttpRequestRetry
+import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.logging.LogLevel
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -76,7 +80,27 @@ class ImmichClients @Inject constructor(
             baseUrl = config.baseUrl + "/api/",
             apiKey = config.apiKey,
             logLevel = LogLevel.INFO,
-            exceptionLogger = { transportError.set(System.currentTimeMillis() to toAppError()) },
+            // Der generierte Client bringt keine Timeouts mit und fällt sonst auf
+            // OkHttp-Defaults zurück (connect/read je 10 s).
+            httpClientAuthorization = {
+                install(HttpTimeout) {
+                    connectTimeoutMillis = NetworkModule.CONNECT_TIMEOUT_MS
+                    requestTimeoutMillis = NetworkModule.REQUEST_TIMEOUT_MS
+                    socketTimeoutMillis = NetworkModule.REQUEST_TIMEOUT_MS
+                }
+                install(HttpRequestRetry) {
+                    maxRetries = 1
+                    delayMillis { 500L }
+                }
+            },
+            exceptionLogger = {
+                AppLogger.e(
+                    "Immich",
+                    "request to ${config.baseUrl} failed: ${this::class.java.simpleName}: $message",
+                    this,
+                )
+                transportError.set(System.currentTimeMillis() to toAppError())
+            },
         )
         return Clients(
             baseUrl = config.baseUrl,
