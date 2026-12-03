@@ -1,0 +1,80 @@
+version: 2
+
+updates:
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Berlin
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+    commit-message:
+      prefix: chore
+    groups:
+      agp-and-gradle:
+        # AGP 9.x requires the matching Gradle wrapper version
+        patterns:
+          - com.android.tools.build*
+          - com.android.application*
+          - gradle
+      kotlin-toolchain:
+        # KGP, compose/serialization plugins and KSP stay in lockstep
+        patterns:
+          - org.jetbrains.kotlin*
+          - com.google.devtools.ksp*
+          - org.jetbrains.kotlinx*
+      androidx:
+        patterns:
+          - androidx.*
+      testing:
+        patterns:
+          - junit*
+          - org.robolectric*
+          - io.github.takahirom.roborazzi*
+      other:
+        patterns:
+          - "*"
+        exclude-patterns:
+          - com.android.tools.build*
+          - com.android.application*
+          - gradle
+          - org.jetbrains.kotlin*
+          - com.google.devtools.ksp*
+          - org.jetbrains.kotlinx*
+          - androidx.*
+          - junit*
+          - org.robolectric*
+          - io.github.takahirom.roborazzi*
+
+  - package-ecosystem: gradle
+    directory: /codegen
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Berlin
+    open-pull-requests-limit: 3
+    labels:
+      - dependencies
+    commit-message:
+      prefix: chore
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Berlin
+    open-pull-requests-limit: 3
+    labels:
+      - dependencies
+    commit-message:
+      prefix: ci
+    groups:
+      actions:
+        patterns:
+          - "*"
