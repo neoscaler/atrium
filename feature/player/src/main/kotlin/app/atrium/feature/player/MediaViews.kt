@@ -1,5 +1,6 @@
 package app.atrium.feature.player
 
+import androidx.annotation.OptIn
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
@@ -27,13 +28,12 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.ui.AspectRatioFrameLayout
-import androidx.media3.ui.PlayerView
+import androidx.media3.ui.compose.ContentFrame
 import app.atrium.core.common.AppLogger
 import app.atrium.core.model.FaceBox
 import app.atrium.core.model.MediaAsset
@@ -171,6 +171,7 @@ fun AssetImage(
  * Video via the single, reused ExoPlayer instance.
  * Plays to the end, then reports onEnded (player advances to the next asset).
  */
+@OptIn(UnstableApi::class)
 @Composable
 fun AssetVideo(
     asset: MediaAsset,
@@ -180,16 +181,11 @@ fun AssetVideo(
 ) {
     var loadError by remember(asset.id) { mutableStateOf(false) }
     Box(modifier = modifier.fillMaxSize()) {
-        AndroidView(
+        ContentFrame(
+            player = exoPlayer,
+            // Vollflächig ohne Verzerrung: Crop füllt den Screen und schneidet statt zu letterboxen
+            contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize(),
-            factory = { ctx ->
-                PlayerView(ctx).apply {
-                    useController = false
-                    // Vollflächig ohne Verzerrung: ZOOM füllt den Screen und cropped statt zu letterboxen
-                    resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-                }
-            },
-            update = { it.player = exoPlayer },
         )
         if (loadError) {
             AssetSkipChip(

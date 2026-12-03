@@ -24,7 +24,7 @@ dependencies {
     api(libs.compose.icons.lucide)
     api(libs.coil.compose)
     api(libs.media3.exoplayer)
-    api(libs.media3.ui)
+    api(libs.media3.ui.compose)
     implementation(libs.compose.ui.tooling.preview)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
