@@ -1,9 +1,9 @@
-# atrium — Native Immich Display
+# atrium — Immich on your Android tablet
 
-Native Android app (Kotlin + Jetpack Compose) that turns an Android tablet — e.g. a
-Google Pixel Tablet in its dock — into a smart-home display and a native
-screensaver (Android `DreamsService`). Talks directly to an Immich server via
-API key, no WebView, no middleware, no Docker container.
+Turns an Android tablet into a full-screen photo frame for your Immich library.
+Photos and videos come straight from your Immich server via API key — no
+WebView, no middleware, no extra container. Runs as a normal app and as a native
+Android screensaver (`DreamsService`) while docked or charging.
 
 <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/neoscaler/atrium">
   <img src="assets/obtainium-badge.png" alt="Get it on Obtainium" height="48">
@@ -20,40 +20,80 @@ Direct link (opens the Obtainium app straight away if installed): `obtainium://a
 
 Tablet layout (1280 × 800): portrait pair on the left, full-bleed photo on the right,
 both with clock, weather and location/EXIF overlays. Sample photos from
-[Unsplash](https://unsplash.com/license). Regenerate with
-`./gradlew :app:recordRoborazziDebug` (PNGs land in `app/src/test/screenshots/`).
+[Unsplash](https://unsplash.com/license).
 
 ## Features
 
-- 📺 **Native screensaver** — runs as an Android `DreamService` when docked or charging, and as a regular fullscreen player
-- 🔌 **Direct Immich access** — API key only, no WebView, no middleware, no extra container
+- 📺 **Photo frame & screensaver** — fullscreen player, plus a native Android `DreamService` that starts automatically when docked or charging
+- 🔌 **Direct from Immich** — your own server, your own library, no WebView, no middleware, no extra container
 - 🖼️ **Photos & videos** — videos play muted to the end, then the slideshow continues
 - 🎞️ **Slide transition & Ken Burns** — crossfade between slides, slow zoom on stills
 - 🔀 **Shuffle & interval** — random order and 5–120 s per slide
-- 📚 **Sources** — whole library, albums, people, tags or favorites; every filter narrows the same pool
+- 📚 **Pick your sources** — whole library, albums, people, tags or favorites; every filter narrows the same pool
 - 🧠 **Memories** — “On this day” and birthdays, mixed in by a configurable share
 - 🎥 **Video share** — mix videos into the rotation, or show videos only at 100 %
 - 🕒 **Clock & date overlay**
-- 📍 **Location & EXIF overlay** — city/country and capture date, also on memory slides
+- 📍 **Location & EXIF** — city/country and capture date, also on memory slides
 - 🏷️ **Memory badge** — “N years ago” on memory slides
 - 🌦️ **Weather** — current conditions for the tablet’s location (Open-Meteo, no API key)
-- 🙂 **Face-aware smart crop** — keeps the largest face in frame; landscape screens pair two portraits side by side, portrait screens fit the whole photo on a blurred fill
-- 🤝 **Partner libraries** — see below
-- 🔒 **Encrypted API key** — stored in Android Keystore (EncryptedSharedPreferences), never logged
-- 📶 **Easy setup** — LAN auto-discovery (port 2283), manual fields with autofill, QR scan (`atrium://setup?server=…&key=…`), deep link
+- 🙂 **Face-aware crop** — keeps the largest face in frame; landscape screens pair two portraits side by side, portrait screens fit the whole photo on a blurred fill
+- 🔒 **API key encrypted** — stored in Android Keystore, never logged
+- 📶 **Quick setup** — LAN auto-discovery, manual fields with autofill, QR scan or deep link
 - 🧪 **Demo mode** — bundled sample photos, no Immich or network required
-- ♻️ **24/7 ready** — capped Coil memory/disk caches, single ExoPlayer instance, ID-only state
+- ♻️ **24/7 ready** — capped caches, a single video player, ID-only state
 
-### Partner libraries
+## Install
 
-Atrium shows everything Immich exposes to your account. To include a partner’s
+- **Obtainium** (recommended, gets updates automatically): use the badge or
+  direct link above, or add `https://github.com/neoscaler/atrium` manually.
+- **APK**: download `atrium-<version>.apk` from
+  [Releases](https://github.com/neoscaler/atrium/releases) and install it.
+
+Requirements:
+
+- Android 9 (API 28) or newer; designed for a tablet in a dock
+- Immich server v3.x reachable from the tablet (LAN is enough)
+- Immich API key with the scopes `asset.read`, `asset.view`, `asset.download`,
+  `album.read`, `person.read`, `memory.read` (optionally `tag.read`,
+  `asset.statistics`)
+
+## Setup
+
+1. Start atrium. It scans your LAN for Immich on port 2283.
+2. Enter the server URL and API key, or scan the QR code
+   (`atrium://setup?server=…&key=…` or a JSON QR). The key is validated and then
+   stored encrypted.
+3. Pick sources, interval and overlays in Settings.
+4. Optional: set it as the system screensaver — *Android Settings → Display →
+   Screensaver → atrium*. It then starts automatically while docked or charging.
+5. Optional: enable Weather in Settings and allow location access (only asked
+   when you switch it on).
+
+The API key is read-only in practice: atrium only reads assets, albums, people,
+memories and faces.
+
+## Partner libraries
+
+atrium shows everything Immich exposes to your account. To include a partner’s
 photos and videos, enable **“Show in timeline”** for that partner in Immich
 (*Settings → Sharing → partner → Show in timeline*). All of that partner’s
-pictures and videos then appear in Atrium automatically — no extra setting in
+pictures and videos then appear in atrium automatically — no extra setting in
 the app. This works because Immich adds timeline-enabled partners to the normal
 media search.
 
-## Tech stack
+## Good to know
+
+- Videos are always muted and play once; the slideshow continues afterwards.
+- Archived and trashed assets are never shown.
+- Memories are your own; partner memories are not exposed by the Immich API.
+- Faces are only used to improve cropping, never uploaded anywhere.
+- Weather uses the tablet’s current location; only those coordinates are sent to
+  Open-Meteo. Nothing else leaves the device.
+- No writing, uploading or deleting — atrium is display-only.
+
+## Development
+
+### Tech stack
 
 - Kotlin 2.x, Coroutines/Flow, Jetpack Compose (Material 3, edge-to-edge)
 - Clean Architecture + UDF; Hilt (DI)
@@ -61,7 +101,7 @@ media search.
   official OpenAPI spec (see `codegen/`), pinned to Immich v3.x
 - Coil 3 (images), Media3 ExoPlayer (video), DataStore + EncryptedSharedPreferences
 
-## Prerequisites
+### Prerequisites
 
 - **Recommended: devenv + direnv** (reproducible NixOS setup):
   ```sh
@@ -72,10 +112,8 @@ media search.
   (Nix derivation, via `ORG_GRADLE_PROJECT_android.aapt2FromMavenOverride`).
   `.envrc` enables direnv.
 - Without devenv: JDK 21 + Android SDK 36 manually, `sdk.dir` in `local.properties`.
-- Immich server v3.x with an API key (scopes: `asset.read`, `asset.view`,
-  `asset.download`, `album.read`, `person.read`, `memory.read`)
 
-## Build & development
+### Build
 
 ```sh
 ./gradlew :app:assembleDebug     # build APK
@@ -93,7 +131,7 @@ Speed (measured on this repo, with daemon):
 
 CI builds identically (`.github/workflows/ci.yml`).
 
-## Module structure
+### Module structure
 
 ```
 app/                  Application, MainActivity, deep-link handling
@@ -118,10 +156,10 @@ Dependency rule: `feature/*` depends only on `domain` + `core/*`.
 `core:input` + size classes keep the player TV-compatible (Android TV target
 follows once tablet operation is stable).
 
-## Updating the Immich spec
+### Updating the Immich spec
 
-  see `codegen/README.md` (enter the new commit in `codegen/SPEC_PIN.txt`,
-  reload `spec/immich-openapi-specs.json`, run `gradle generateImmich` with Gradle 9).
+See `codegen/README.md` (enter the new commit in `codegen/SPEC_PIN.txt`,
+reload `spec/immich-openapi-specs.json`, run `gradle generateImmich` with Gradle 9).
 
 ## AI disclosure
 
