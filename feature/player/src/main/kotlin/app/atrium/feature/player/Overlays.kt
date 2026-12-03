@@ -23,6 +23,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.atrium.core.model.MediaAsset
 import com.composables.icons.lucide.R as LucideR
@@ -32,10 +33,11 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.coroutines.delay
 
-// Padding liegt in den Overlay-Reihen in PlayerScreen, nicht hier.
+// Inset-/Abstands-Padding liegt in den Overlay-Reihen in PlayerScreen, nicht hier.
 // Overlay-Text immer weiß + Schatten: Fotos sind beliebig hell/dunkel, Theme-Farben reichen nicht.
+// Die Scrims in PlayerScreen tragen den Großteil der Lesbarkeit; der Schatten deckt helle Bildstellen ab.
 
-private fun TextStyle.onPhoto() = copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.7f), blurRadius = 10f))
+private fun TextStyle.onPhoto() = copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.8f), blurRadius = 12f))
 
 @Composable
 fun ClockOverlay(
@@ -49,16 +51,28 @@ fun ClockOverlay(
             delay(1_000)
         }
     }
-    Column(modifier = modifier, horizontalAlignment = Alignment.Start) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.Start,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
         Text(
             text = now.format(DateTimeFormatter.ofPattern("HH:mm")),
             style = (if (compact) MaterialTheme.typography.displaySmall else MaterialTheme.typography.displayLarge).onPhoto(),
             color = Color.White,
         )
         Text(
-            text = now.format(DateTimeFormatter.ofPattern("EEEE, d. MMMM yyyy", Locale.getDefault())),
-            style = MaterialTheme.typography.titleMedium.onPhoto(),
-            color = Color.White.copy(alpha = 0.85f),
+            // Kompakt gekürzt, damit das Datum in der halben Spaltenbreite auf eine Zeile passt
+            text = now.format(
+                DateTimeFormatter.ofPattern(
+                    if (compact) "EEE, d. MMM yyyy" else "EEEE, d. MMMM yyyy",
+                    Locale.getDefault(),
+                ),
+            ),
+            style = (if (compact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleMedium).onPhoto(),
+            color = Color.White.copy(alpha = 0.8f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -76,13 +90,13 @@ fun MemoryBadgeOverlay(
     Surface(
         modifier = modifier,
         shape = MaterialTheme.shapes.extraLarge,
-        color = Color.Black.copy(alpha = 0.45f),
+        color = Color.Black.copy(alpha = 0.4f),
         contentColor = Color.White,
     ) {
         Text(
             text = if (name != null) "$yearsText · $name" else yearsText,
-            style = MaterialTheme.typography.labelMedium.onPhoto(),
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            style = MaterialTheme.typography.labelLarge.onPhoto(),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -92,9 +106,15 @@ fun MemoryBadgeOverlay(
 @Composable
 fun ExifOverlay(
     asset: MediaAsset,
+    compact: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val location = listOfNotNull(asset.city, asset.country).joinToString(", ")
+    // Kompakt nur die Stadt: "Stadt, Land" würde in der halben Spaltenbreite mittendrin ellipsisieren
+    val location = if (compact) {
+        asset.city ?: asset.country.orEmpty()
+    } else {
+        listOfNotNull(asset.city, asset.country).joinToString(", ")
+    }
     // Datum nur ohne Memory-Badge — das Badge zeigt dieselbe Info als "vor N Jahren"
     val showDate = asset.memoryYears == null
     val date = asset.takenAt?.take(10)?.let { raw ->
@@ -106,22 +126,24 @@ fun ExifOverlay(
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(4.dp),
-        horizontalAlignment = Alignment.Start,
+        horizontalAlignment = Alignment.End,
     ) {
         if (location.isNotBlank()) {
             MetadataLine(
                 icon = LucideR.drawable.lucide_ic_map_pin,
                 text = location,
-                style = MaterialTheme.typography.bodyLarge.onPhoto(),
+                style = (if (compact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge).onPhoto(),
                 color = Color.White,
+                iconSize = if (compact) 16.dp else 18.dp,
             )
         }
         if (date != null && showDate) {
             MetadataLine(
                 icon = LucideR.drawable.lucide_ic_calendar_days,
                 text = date,
-                style = MaterialTheme.typography.bodyMedium.onPhoto(),
-                color = Color.White.copy(alpha = 0.75f),
+                style = (if (compact) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium).onPhoto(),
+                color = Color.White.copy(alpha = 0.8f),
+                iconSize = if (compact) 16.dp else 18.dp,
             )
         }
     }
@@ -133,6 +155,7 @@ private fun MetadataLine(
     text: String,
     style: androidx.compose.ui.text.TextStyle,
     color: androidx.compose.ui.graphics.Color,
+    iconSize: Dp,
 ) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -142,7 +165,7 @@ private fun MetadataLine(
             painter = painterResource(icon),
             contentDescription = null,
             tint = color,
-            modifier = Modifier.size(16.dp),
+            modifier = Modifier.size(iconSize),
         )
         Text(
             text = text,
@@ -170,7 +193,7 @@ fun WeatherOverlay(
             painter = painterResource(kind.iconRes()),
             contentDescription = null,
             tint = Color.White,
-            modifier = Modifier.size(if (compact) 24.dp else 28.dp),
+            modifier = Modifier.size(if (compact) 22.dp else 28.dp),
         )
         Text(
             text = "${weather.temperatureC.toInt()}°C",

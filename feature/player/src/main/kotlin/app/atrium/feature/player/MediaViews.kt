@@ -1,7 +1,7 @@
 package app.atrium.feature.player
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -41,6 +41,17 @@ import app.atrium.core.model.MediaAsset
 import app.atrium.core.ui.SmartCrop
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
+import coil3.request.crossfade
+
+private const val KEN_BURNS_SCALE_FROM = 1.08f
+private const val KEN_BURNS_SCALE_TO = 1.25f
+private const val KEN_BURNS_MIN_DURATION_MS = 3_000
+
+/** Subtle fade-in when Coil delivers the bitmap (AsyncImage has none built in). */
+private const val LOAD_FADE_MS = 300
+
+/** Near-linear middle with softened ends: constant drift without the abrupt start/stop of LinearEasing. */
+private val KenBurnsEasing = CubicBezierEasing(0.4f, 0f, 0.6f, 1f)
 
 /**
  * Bild mit Cover-Crop + Gesichts-Smart-Crop + optionalem Ken-Burns-Zoom.
@@ -62,6 +73,13 @@ fun AssetImage(
     val context = LocalContext.current
     val density = LocalDensity.current
 
+    // Deterministic per asset id: zoom direction and pan sign alternate between
+    // photos, and a returning asset always restarts from the same state — no
+    // jump on recomposition.
+    val hash = asset.id.hashCode()
+    val zoomOut = (hash and 1) == 1
+    val panSign = if (((hash shr 1) and 1) == 1) 1f else -1f
+
     // Fortschritt 0..1 über das Anzeige-Intervall. Animatable statt animateFloatAsState,
     // sonst startet der Zoom beim ersten Compose direkt auf dem Endwert.
     val kenBurnsProgress = remember(asset.id) { Animatable(0f) }
@@ -70,8 +88,8 @@ fun AssetImage(
             kenBurnsProgress.animateTo(
                 targetValue = 1f,
                 animationSpec = tween(
-                    durationMillis = (intervalSeconds * 1000).coerceAtLeast(3_000),
-                    easing = LinearEasing,
+                    durationMillis = (intervalSeconds * 1000).coerceAtLeast(KEN_BURNS_MIN_DURATION_MS),
+                    easing = KenBurnsEasing,
                 ),
             )
         } else {
@@ -91,8 +109,12 @@ fun AssetImage(
 
     Box(modifier = modifier.onGloballyPositioned { containerSize = it.size }) {
         AsyncImage(
+            // crossfade(300): gentle fade-in when Coil actually loads the bitmap.
+            // Memory-cache hits (the preloaded neighbors) skip the fade and appear
+            // instantly, so it never doubles up with the asset transition.
             model = ImageRequest.Builder(context)
                 .data(asset.thumbnailUrl)
+                .crossfade(LOAD_FADE_MS)
                 .apply {
                     if (containerSize != IntSize.Zero) {
                         size(containerSize.width, containerSize.height)
@@ -114,15 +136,22 @@ fun AssetImage(
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
-                    // Zoom 1.08 -> 1.25 around a slightly drifting origin: that pans
-                    // toward the face without ever moving the image off its bounds.
-                    val progress = kenBurnsProgress.value
-                    val scale = 1.08f + 0.17f * progress
+                    // Zoom 1.08 -> 1.25 (inverted for every other asset) around a
+                    // slightly drifting origin: that pans toward the face without
+                    // ever moving the image off its bounds. Disabled = exactly 1f.
+                    // One layer for zoom + pan: only this layer is re-recorded per
+                    // frame, no recomposition.
+                    val progress = if (kenBurnsEnabled) kenBurnsProgress.value else 0f
+                    val scale = when {
+                        !kenBurnsEnabled -> 1f
+                        zoomOut -> KEN_BURNS_SCALE_TO - (KEN_BURNS_SCALE_TO - KEN_BURNS_SCALE_FROM) * progress
+                        else -> KEN_BURNS_SCALE_FROM + (KEN_BURNS_SCALE_TO - KEN_BURNS_SCALE_FROM) * progress
+                    }
                     scaleX = scale
                     scaleY = scale
                     transformOrigin = TransformOrigin(
-                        pivotFractionX = 0.5f + (progress - 0.5f) * 0.06f,
-                        pivotFractionY = 0.42f + (progress - 0.5f) * 0.08f,
+                        pivotFractionX = 0.5f + panSign * (progress - 0.5f) * 0.06f,
+                        pivotFractionY = 0.42f + panSign * (progress - 0.5f) * 0.08f,
                     )
                 },
         )
@@ -203,7 +232,10 @@ fun BlurredBackground(
 ) {
     val context = LocalContext.current
     AsyncImage(
-        model = ImageRequest.Builder(context).data(asset.thumbnailUrl).build(),
+        model = ImageRequest.Builder(context)
+            .data(asset.thumbnailUrl)
+            .crossfade(LOAD_FADE_MS)
+            .build(),
         contentDescription = null,
         imageLoader = imageLoader,
         contentScale = ContentScale.Crop,
@@ -213,6 +245,12 @@ fun BlurredBackground(
         modifier = modifier
             .fillMaxSize()
             .blur(32.dp)
-            .graphicsLayer { scaleX = 1.2f; scaleY = 1.2f },
+            .graphicsLayer {
+                // Scale 1.2 covers the transparent fringe the blur samples beyond
+                // the image edges. The layer is static, so the blur is rasterized
+                // once and then cached — no per-frame cost for 24/7.
+                scaleX = 1.2f
+                scaleY = 1.2f
+            },
     )
 }

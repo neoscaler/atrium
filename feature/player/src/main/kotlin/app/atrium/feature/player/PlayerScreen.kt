@@ -1,16 +1,7 @@
 package app.atrium.feature.player
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.ContentTransform
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -26,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.Icon
@@ -183,18 +175,6 @@ fun PlayerScreen(
 
         if (current != null) {
             val direction = state.direction
-            val slideSpec: AnimatedContentTransitionScope<MediaAsset>.() -> ContentTransform =
-                if (state.settings.crossfadeEnabled) {
-                    // Das alte Bild bleibt stehen, das neue wischt darüber. Würde es
-                    // mitwandern, entstünde zwischen beiden ein schwarzer Spalt, sobald
-                    // das Vorschaubild (Cache-Miss) noch nicht geladen ist.
-                    {
-                        slideInHorizontally(tween(700)) { width -> if (direction >= 0) width else -width } togetherWith
-                            ExitTransition.KeepUntilTransitionsFinished
-                    }
-                } else {
-                    { EnterTransition.None togetherWith ExitTransition.None }
-                }
             // Nachbarn vorladen, damit beim Slide sofort ein fertiges Bild aus dem
             // Memory-Cache da ist: volle Display-Auflösung, für Portrait-Fotos im
             // Querformat zusätzlich die halbe Breite (exakte Zellgröße des Paars).
@@ -232,7 +212,10 @@ fun PlayerScreen(
             }
             AnimatedContent(
                 targetState = current,
-                transitionSpec = slideSpec,
+                transitionSpec = assetTransitionSpec(
+                    direction = direction,
+                    crossfadeEnabled = state.settings.crossfadeEnabled,
+                ),
                 label = "asset",
                 modifier = Modifier.fillMaxSize(),
             ) { asset ->
@@ -253,22 +236,30 @@ fun PlayerScreen(
             }
         }
 
-        // Subtle scrims behind overlays/controls so text stays readable on bright photos
+        // Scrims hinter den Overlay-Leisten: weicher 3-Stop-Verlauf statt harter Kante, damit
+        // weiße Schrift (plus Schatten, siehe Overlays.kt) auch auf hellen Fotos lesbar bleibt
         val weather = state.weather
         val compact = LocalConfiguration.current.screenWidthDp < 600
-        val showTopBar = state.settings.showClock ||
-            (state.settings.showWeather && weather != null) ||
+        val horizontalInset = if (compact) 16.dp else 28.dp
+        val verticalInset = if (compact) 16.dp else 24.dp
+        val showTopBar = (state.settings.showWeather && weather != null) ||
             (state.settings.showMemoryBadge && current != null)
-        val showBottomBar = (state.settings.showExif && current != null) || state.showControls
+        val showBottomBar = state.settings.showClock ||
+            (state.settings.showExif && current != null) ||
+            state.showControls
         if (showTopBar) {
             Box(
                 Modifier
                     .align(Alignment.TopStart)
                     .fillMaxWidth()
-                    .height(220.dp)
+                    .height(if (compact) 120.dp else 150.dp)
                     .background(
                         Brush.verticalGradient(
-                            listOf(Color.Black.copy(alpha = 0.5f), Color.Transparent),
+                            listOf(
+                                Color.Black.copy(alpha = 0.5f),
+                                Color.Black.copy(alpha = 0.2f),
+                                Color.Transparent,
+                            ),
                         ),
                     ),
             )
@@ -278,91 +269,106 @@ fun PlayerScreen(
                 Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .height(200.dp)
+                    .height(if (compact) 200.dp else 260.dp)
                     .background(
                         Brush.verticalGradient(
-                            listOf(Color.Transparent, Color.Black.copy(alpha = 0.55f)),
+                            listOf(
+                                Color.Transparent,
+                                Color.Black.copy(alpha = 0.28f),
+                                Color.Black.copy(alpha = 0.65f),
+                            ),
                         ),
                     ),
             )
         }
 
-        // Top bar: clock left, weather + memory badge right — one row, no overlap
+        // Obere Leiste, rechts oben: Memory-Badge + Wetter nebeneinander (Wetter am äußersten Rand).
+        // Oben links bleibt frei — dort sitzt bei Tap das Settings-Zahnrad (siehe unten), sodass
+        // die vier Ecken eine klare Rolle haben: TL controls, TR context, BL clock, BR exif.
         if (showTopBar) {
             Row(
                 modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .fillMaxWidth()
+                    .align(Alignment.TopEnd)
                     .windowInsetsPadding(WindowInsets.safeDrawing)
-                    .padding(horizontal = 24.dp, vertical = 20.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top,
+                    .padding(horizontal = horizontalInset, vertical = verticalInset),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (state.settings.showClock) {
-                    ClockOverlay(compact = compact)
+                if (state.settings.showMemoryBadge && current != null) {
+                    MemoryBadgeOverlay(asset = current, compact = compact)
                 }
-                Column(
-                    horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    if (state.settings.showWeather && weather != null) {
-                        WeatherOverlay(weather = weather, compact = compact)
-                    }
-                    if (state.settings.showMemoryBadge && current != null) {
-                        MemoryBadgeOverlay(asset = current, compact = compact)
-                    }
+                if (state.settings.showWeather && weather != null) {
+                    WeatherOverlay(weather = weather, compact = compact)
                 }
             }
         }
 
-        // Bottom bar: nur noch EXIF links
+        // Untere Leiste: Uhr links, EXIF rechts. Beide Spalten unten verankert (Alignment.Bottom),
+        // damit die Datumszeilen auf einer Grundlinie liegen; je Spalte halbe Breite, Text ellipsisiert.
         if (showBottomBar) {
             Row(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
                     .windowInsetsPadding(WindowInsets.safeDrawing)
-                    .padding(24.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+                    .padding(horizontal = horizontalInset, vertical = verticalInset),
+                verticalAlignment = Alignment.Bottom,
             ) {
+                if (state.settings.showClock) {
+                    ClockOverlay(compact = compact, modifier = Modifier.weight(1f))
+                }
                 if (state.settings.showExif && current != null) {
-                    ExifOverlay(asset = current, modifier = Modifier.weight(1f, fill = false))
+                    ExifOverlay(asset = current, compact = compact, modifier = Modifier.weight(1f))
                 }
             }
         }
 
-        // Tap-Hinweis: dezentes Slide-Icon unten mittig + kleines Settings-Zahnrad, blendet von selbst aus
+        // Tap-Hinweis, blendet von selbst aus: dezentes Slide-Icon unten mittig (zwischen Uhr und
+        // EXIF frei), Settings-Zahnrad oben links — unten rechts würde es mit dem EXIF kollidieren.
+        // Das Zahnrad bekommt einen eigenen Kreis-Scrim, damit es auch ohne obere Leiste lesbar ist.
         AnimatedVisibility(
             visible = state.showControls,
-            enter = fadeIn(tween(300)),
-            exit = fadeOut(tween(600)),
+            enter = controlsEnterTransition,
+            exit = controlsExitTransition,
             modifier = Modifier.fillMaxSize(),
         ) {
             Box(Modifier.fillMaxSize()) {
-                Icon(
-                    painter = painterResource(LucideR.drawable.lucide_ic_chevrons_left_right),
-                    contentDescription = null,
-                    tint = Color.White.copy(alpha = 0.55f),
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .windowInsetsPadding(WindowInsets.safeDrawing)
-                        .padding(bottom = 96.dp)
-                        .size(44.dp),
-                )
                 IconButton(
                     onClick = onOpenSettings,
                     modifier = Modifier
-                        .align(Alignment.BottomEnd)
+                        .align(Alignment.TopStart)
                         .windowInsetsPadding(WindowInsets.safeDrawing)
-                        .padding(16.dp)
-                        .alpha(0.6f),
+                        .padding(horizontal = horizontalInset, vertical = verticalInset)
+                        .alpha(0.65f),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .background(Color.Black.copy(alpha = 0.35f), CircleShape)
+                            .padding(10.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            painter = painterResource(LucideR.drawable.lucide_ic_settings),
+                            contentDescription = stringResource(R.string.player_cd_settings),
+                            tint = Color.White,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                }
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .windowInsetsPadding(WindowInsets.safeDrawing)
+                        .padding(bottom = verticalInset + 4.dp)
+                        .background(Color.Black.copy(alpha = 0.3f), CircleShape)
+                        .padding(6.dp),
+                    contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        painter = painterResource(LucideR.drawable.lucide_ic_settings),
-                        contentDescription = stringResource(R.string.player_cd_settings),
-                        tint = Color.White,
-                        modifier = Modifier.size(24.dp),
+                        painter = painterResource(LucideR.drawable.lucide_ic_chevrons_left_right),
+                        contentDescription = null,
+                        tint = Color.White.copy(alpha = 0.6f),
+                        modifier = Modifier.size(if (compact) 20.dp else 28.dp),
                     )
                 }
             }
