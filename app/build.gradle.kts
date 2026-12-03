@@ -106,7 +106,7 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach 
     compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
 }
 
-// Goldens liegen versioniert in app/src/test/screenshots (relative Pfade aus den Tests).
+// Screenshot-Ausgabe liegt in app/src/test/screenshots (relative Pfade aus den Tests, nicht versioniert).
 roborazzi {
     outputDir.set(file("src/test/screenshots"))
 }

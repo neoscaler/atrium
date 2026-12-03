@@ -98,8 +98,9 @@ scripts/dev.sh                # build + tests + adb install + launch app
 - Demo mode (debug only): `atrium://demo?interval=3&weather=1&exif=1` or button in setup —
   `FakeImmichRepository` serves sample photos from `app/src/debug/res/drawable-nodpi` as
   `android.resource://` URIs, no Immich/network. Headless screenshots (JVM, no emulator, Roborazzi):
-  `./gradlew :app:recordRoborazziDebug` (PNGs in `app/src/test/screenshots/`, verify with
-  `:app:verifyRoborazziDebug`); screenshots run inside the normal `testDebugUnitTest`;
+  `./gradlew :app:recordRoborazziDebug` (PNGs in `app/src/test/screenshots/`, local only, gitignored;
+  verify against locally recorded goldens with `:app:verifyRoborazziDebug`); screenshots run inside
+  the normal `testDebugUnitTest`;
   emulator variant: `scripts/screenshot.sh [out-dir] [count]`.
   Player framing proof (no black bars, portrait screen never split):
   `./gradlew :app:testDebugUnitTest --tests "*PlayerFrameTest*"`

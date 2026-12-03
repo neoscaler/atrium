@@ -11,4 +11,6 @@ captures/
 .devenv/
 result
 
-# Roborazzi goldens live in app/src/test/screenshots and are versioned
+# Roborazzi output is generated, not versioned
+app/src/test/screenshots/
+app/src/test/snapshots/
