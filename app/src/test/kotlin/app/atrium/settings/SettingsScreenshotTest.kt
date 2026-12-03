@@ -120,11 +120,7 @@ class SettingsScreenshotTest {
     @Config(qualifiers = "w1920dp-h1440dp-xlarge-mdpi")
     fun `tablet layout`() {
         snap("settings/tablet_01_two_columns.png") {
-            render(
-                makeViewModel(
-                    AppSettings(sources = DisplaySource.entries.toSet(), memoryTypes = setOf(MemoryKind.ON_THIS_DAY)),
-                ),
-            )()
+            render(makeViewModel(AppSettings(memoryTypes = setOf(MemoryKind.ON_THIS_DAY))))()
         }
     }
 
