@@ -92,11 +92,12 @@ scripts/dev.sh                # build + tests + adb install + launch app
   (keystore as base64), `ATRIUM_KEYSTORE_PASSWORD`, `ATRIUM_KEY_ALIAS`, `ATRIUM_KEY_PASSWORD`.
 - Demo mode (debug only): `atrium://demo?interval=3&weather=1&exif=1` or button in setup —
   `FakeImmichRepository` serves sample photos from `app/src/debug/res/drawable-nodpi` as
-  `android.resource://` URIs, no Immich/network. Headless screenshots (JVM, no emulator):
-  `./gradlew :app:recordPaparazziDebug` (PNGs in `app/src/test/snapshots/`, verify with `:app:testPaparazziDebug`);
+  `android.resource://` URIs, no Immich/network. Headless screenshots (JVM, no emulator, Roborazzi):
+  `./gradlew :app:recordRoborazziDebug` (PNGs in `app/src/test/screenshots/`, verify with
+  `:app:verifyRoborazziDebug`); screenshots run inside the normal `testDebugUnitTest`;
   emulator variant: `scripts/screenshot.sh [out-dir] [count]`.
   Player framing proof (no black bars, portrait screen never split):
-  `./gradlew :app:recordPaparazziDebug -PincludePaparazziTests=true --tests "*PlayerFrameTest*"`
+  `./gradlew :app:testDebugUnitTest --tests "*PlayerFrameTest*"`
   — PNGs in `app/build/reports/player-frames/`, pixel assertions on the frame edges.
 
 ### Feedback loop budget

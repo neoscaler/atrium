@@ -1,6 +1,14 @@
 package app.atrium.setup
 
+import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.junit4.createComposeRule
+import app.atrium.testing.snapStable
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.atrium.core.common.AppDispatchers
 import app.atrium.core.common.DeepLinkBus
 import app.atrium.core.designsystem.AtriumTheme
@@ -12,25 +20,50 @@ import app.atrium.domain.SecureConfigRepository
 import app.atrium.feature.settings.SetupScreen
 import app.atrium.feature.settings.SetupStep
 import app.atrium.feature.settings.SetupViewModel
-import app.cash.paparazzi.DeviceConfig
-import app.cash.paparazzi.Paparazzi
-import com.android.resources.Density
-import com.android.resources.ScreenOrientation
+import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /**
- * Headless screenshots of the whole setup flow (no emulator, no Immich) via Paparazzi.
- * Run:  ./gradlew :app:recordPaparazziDebug --tests "app.atrium.setup.SetupScreenshotTest"
- *       → PNGs in app/src/test/snapshots/
+ * Headless screenshots of the whole setup flow (no emulator, no Immich).
+ * Run:  ./gradlew :app:recordRoborazziDebug  → PNGs in app/src/test/screenshots/
  */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], qualifiers = RobolectricDeviceQualifiers.Pixel5)
 class SetupScreenshotTest {
 
     @get:Rule
-    val paparazzi = Paparazzi()
+    val composeRule = createComposeRule()
+
+    private val content = mutableStateOf<@Composable () -> Unit>({})
+    private val contentKey = mutableIntStateOf(0)
+
+    @Before
+    fun setUp() {
+        // Frozen clock: the scanning spinner is an infinite animation and would
+        // otherwise never let the capture settle.
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            key(contentKey.intValue) { content.value() }
+        }
+    }
+
+    private fun snap(path: String, block: @Composable () -> Unit) {
+        content.value = block
+        contentKey.intValue++
+        composeRule.waitForIdle()
+        composeRule.snapStable(path)
+    }
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
 
     private fun makeViewModel(): SetupViewModel {
         val dispatchers = AppDispatchers()
@@ -41,8 +74,8 @@ class SetupScreenshotTest {
             override suspend fun clear() {}
         }
         return SetupViewModel(
-            context = paparazzi.context,
-            discovery = ServerDiscovery(paparazzi.context, http, dispatchers),
+            context = context,
+            discovery = ServerDiscovery(context, http, dispatchers),
             probe = ServerProbe(http, dispatchers),
             configRepository = configRepo,
             deepLinkBus = DeepLinkBus(),
@@ -73,18 +106,18 @@ class SetupScreenshotTest {
     fun `phone portrait setup steps`() {
         // 1. Server step, empty
         var vm = makeViewModel()
-        paparazzi.snapshot(name = "phone_01_server_empty") { render(vm)() }
+        snap("setup/phone_01_server_empty.png") { render(vm)() }
 
         // 2. Server step, URL typed
         vm = makeViewModel()
         vm.onServerUrlChange("https://immich.home.lan:2283")
-        paparazzi.snapshot(name = "phone_02_server_url_filled") { render(vm)() }
+        snap("setup/phone_02_server_url_filled.png") { render(vm)() }
 
         // 3. Server step, invalid URL -> error via real validation path
         vm = makeViewModel()
         vm.onServerUrlChange("immich.local")
         vm.nextFromServer()
-        paparazzi.snapshot(name = "phone_03_server_url_error") { render(vm)() }
+        snap("setup/phone_03_server_url_error.png") { render(vm)() }
 
         // 4. Server step, network scan results
         vm = makeViewModel()
@@ -95,12 +128,12 @@ class SetupScreenshotTest {
                 isError = false,
             )
         }
-        paparazzi.snapshot(name = "phone_04_server_discovered") { render(vm)() }
+        snap("setup/phone_04_server_discovered.png") { render(vm)() }
 
         // 5. Server step, scanning spinner
         vm = makeViewModel()
         vm.setState { it.copy(scanning = true) }
-        paparazzi.snapshot(name = "phone_05_server_scanning") { render(vm)() }
+        snap("setup/phone_05_server_scanning.png") { render(vm)() }
 
         // 6. API key step
         vm = makeViewModel()
@@ -111,13 +144,13 @@ class SetupScreenshotTest {
                 apiKey = "a1b2c3d4e5f6g7h8i9j0",
             )
         }
-        paparazzi.snapshot(name = "phone_06_api_key") { render(vm)() }
+        snap("setup/phone_06_api_key.png") { render(vm)() }
 
         // 7. API key step, empty key error via real path
         vm = makeViewModel()
         vm.setState { it.copy(step = SetupStep.API_KEY, serverUrl = "https://immich.home.lan:2283") }
         vm.nextFromApiKey()
-        paparazzi.snapshot(name = "phone_07_api_key_error") { render(vm)() }
+        snap("setup/phone_07_api_key_error.png") { render(vm)() }
 
         // 8. Connect step
         vm = makeViewModel()
@@ -128,7 +161,7 @@ class SetupScreenshotTest {
                 apiKey = "a1b2c3d4e5f6g7h8i9j0",
             )
         }
-        paparazzi.snapshot(name = "phone_08_connect") { render(vm)() }
+        snap("setup/phone_08_connect.png") { render(vm)() }
 
         // 9. Connect step, validation failed
         vm = makeViewModel()
@@ -141,7 +174,7 @@ class SetupScreenshotTest {
                 isError = true,
             )
         }
-        paparazzi.snapshot(name = "phone_09_connect_failed") { render(vm)() }
+        snap("setup/phone_09_connect_failed.png") { render(vm)() }
 
         // 10. Screensaver step after successful connect
         vm = makeViewModel()
@@ -153,28 +186,16 @@ class SetupScreenshotTest {
                 connectedInfo = "Immich 2.3.1 · alex@example.com",
             )
         }
-        paparazzi.snapshot(name = "phone_10_screensaver") { render(vm)() }
+        snap("setup/phone_10_screensaver.png") { render(vm)() }
 
         // 11. Dark theme variant of the first step
         vm = makeViewModel()
-        paparazzi.snapshot(name = "phone_11_server_dark") { render(vm, dark = true)() }
+        snap("setup/phone_11_server_dark.png") { render(vm, dark = true)() }
     }
 
     @Test
+    @Config(qualifiers = "w1920dp-h1440dp-xlarge-mdpi")
     fun `tablet landscape setup steps`() {
-        // 1920x1440dp at 160dpi → expanded width (≥840dp); pixel count kept near PIXEL (PIXEL_TABLET SIGABRTs).
-        // xdpi/ydpi must be set explicitly — screenWidthDp derives from them, not from the density enum.
-        paparazzi.unsafeUpdateConfig(
-            deviceConfig = DeviceConfig.PIXEL.copy(
-                screenWidth = 1920,
-                screenHeight = 1440,
-                orientation = ScreenOrientation.LANDSCAPE,
-                density = Density.MEDIUM,
-                xdpi = 160,
-                ydpi = 160,
-            ),
-        )
-
         var vm = makeViewModel()
         vm.setState {
             it.copy(
@@ -183,7 +204,7 @@ class SetupScreenshotTest {
                 message = "2 Immich server(s) found.",
             )
         }
-        paparazzi.snapshot(name = "tablet_01_server_discovered") { render(vm)() }
+        snap("setup/tablet_01_server_discovered.png") { render(vm)() }
 
         vm = makeViewModel()
         vm.setState {
@@ -193,7 +214,7 @@ class SetupScreenshotTest {
                 apiKey = "a1b2c3d4e5f6g7h8i9j0",
             )
         }
-        paparazzi.snapshot(name = "tablet_02_api_key") { render(vm)() }
+        snap("setup/tablet_02_api_key.png") { render(vm)() }
 
         vm = makeViewModel()
         vm.setState {
@@ -203,7 +224,7 @@ class SetupScreenshotTest {
                 connectedInfo = "Immich 2.3.1 · alex@example.com",
             )
         }
-        paparazzi.snapshot(name = "tablet_03_screensaver") { render(vm)() }
+        snap("setup/tablet_03_screensaver.png") { render(vm)() }
 
         vm = makeViewModel()
         vm.setState {
@@ -213,18 +234,14 @@ class SetupScreenshotTest {
                 apiKey = "a1b2c3d4e5f6g7h8i9j0",
             )
         }
-        paparazzi.snapshot(name = "tablet_04_api_key_dark") { render(vm, dark = true)() }
+        snap("setup/tablet_04_api_key_dark.png") { render(vm, dark = true)() }
     }
 
     @Test
+    @Config(qualifiers = "w914dp-h411dp-normal-long-420dpi")
     fun `medium landscape stays single column`() {
-        // PIXEL landscape: 2400x1080 @420dpi ≈ 914x411dp → Medium width, not Expanded
-        paparazzi.unsafeUpdateConfig(
-            deviceConfig = DeviceConfig.PIXEL.copy(orientation = ScreenOrientation.LANDSCAPE),
-        )
         val vm = makeViewModel()
         vm.setState { it.copy(serverUrl = "https://immich.home.lan:2283") }
-        paparazzi.snapshot(name = "medium_01_server") { render(vm)() }
+        snap("setup/medium_01_server.png") { render(vm)() }
     }
-
 }

@@ -19,27 +19,64 @@ import app.atrium.domain.ImmichRepository
 import app.atrium.domain.LocationRepository
 import app.atrium.domain.WeatherRepository
 import app.atrium.feature.player.AssetFeed
+import app.atrium.feature.player.LocalClock
 import app.atrium.feature.player.PlayerScreen
 import app.atrium.feature.player.PlayerViewModel
-import app.cash.paparazzi.DeviceConfig
-import app.cash.paparazzi.Paparazzi
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.junit4.createComposeRule
+import app.atrium.testing.snapStable
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import coil3.ImageLoader
-import com.android.resources.ScreenOrientation
+import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import java.io.File
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import java.time.LocalDateTime
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /**
- * Headless UI screenshots of the player with demo data (no emulator, no Immich) via Paparazzi.
- * Run:  ./gradlew :app:recordPaparazziDebug   → PNGs in app/src/test/snapshots/
- *       ./gradlew :app:verifyPaparazziDebug   → compares against goldens (CI-ready)
+ * Headless UI screenshots of the player with demo data (no emulator, no Immich).
+ * Run:  ./gradlew :app:recordRoborazziDebug   → PNGs in app/src/test/screenshots/
+ *       ./gradlew :app:verifyRoborazziDebug   → compares against goldens
  */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], qualifiers = RobolectricDeviceQualifiers.Pixel5)
 class PlayerScreenshotTest {
 
     @get:Rule
-    val paparazzi = Paparazzi()
+    val composeRule = createComposeRule()
+
+    private val content = mutableStateOf<@Composable () -> Unit>({})
+    private val contentKey = mutableIntStateOf(0)
+
+    @Before
+    fun setUp() {
+        // Frozen clock: Ken Burns and the asset transition would otherwise keep
+        // the composition busy for the whole display interval.
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            key(contentKey.intValue) { content.value() }
+        }
+    }
+
+    private fun snap(path: String, block: @Composable () -> Unit) {
+        content.value = block
+        contentKey.intValue++
+        composeRule.waitForIdle()
+        composeRule.snapStable(path)
+    }
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
 
     private fun makeViewModel(
         context: Context,
@@ -49,6 +86,7 @@ class PlayerScreenshotTest {
         val settingsFlow = MutableStateFlow(
             AppSettings(
                 displayIntervalSeconds = 3600,
+                shuffle = false,
                 showClock = true,
                 showWeather = true,
                 showExif = true,
@@ -81,13 +119,15 @@ class PlayerScreenshotTest {
     }
 
     private fun render(player: PlayerViewModel, imageLoader: ImageLoader, exoPlayer: ExoPlayer): @Composable () -> Unit = {
-        AtriumTheme(darkTheme = true) {
-            PlayerScreen(
-                onOpenSettings = {},
-                imageLoader = imageLoader,
-                exoPlayer = exoPlayer,
-                viewModel = player,
-            )
+        CompositionLocalProvider(LocalClock provides { LocalDateTime.of(2024, 11, 21, 9, 41) }) {
+            AtriumTheme(darkTheme = true) {
+                PlayerScreen(
+                    onOpenSettings = {},
+                    imageLoader = imageLoader,
+                    exoPlayer = exoPlayer,
+                    viewModel = player,
+                )
+            }
         }
     }
 
@@ -108,76 +148,59 @@ class PlayerScreenshotTest {
 
     @Test
     fun `phone portrait`() {
-        val context = paparazzi.context
         val imageLoader = ImageLoader.Builder(context).build()
         val viewModel = makeViewModel(context)
         val exoPlayer = noopExoPlayer()
         val render = render(viewModel, imageLoader, exoPlayer)
 
-        paparazzi.snapshot(name = "phone_00_warmup") { render() }
-        Thread.sleep(2500)
-
-        paparazzi.snapshot(name = "phone_01_first_asset") { render() }
+        snap("player/phone_01_first_asset.png") { render() }
         viewModel.onInput(DisplayInput.Tap)
-        paparazzi.snapshot(name = "phone_02_controls") { render() }
+        snap("player/phone_02_controls.png") { render() }
         viewModel.onInput(DisplayInput.Tap)
 
         repeat(5) { i ->
             viewModel.advance()
-            Thread.sleep(800)
-            paparazzi.snapshot(name = "phone_asset_${i + 2}") { render() }
+            snap("player/phone_asset_${i + 2}.png") { render() }
         }
     }
 
     @Test
+    @Config(qualifiers = "w851dp-h393dp-440dpi")
     fun `landscape wide`() {
-        // PIXEL_TABLET (2560x1600) crasht den Test-JVM (native graphics SIGABRT) — PIXEL landscape reicht
-        paparazzi.unsafeUpdateConfig(
-            deviceConfig = DeviceConfig.PIXEL.copy(orientation = ScreenOrientation.LANDSCAPE),
-        )
-        val context = paparazzi.context
         val imageLoader = ImageLoader.Builder(context).build()
         val viewModel = makeViewModel(context)
         val exoPlayer = noopExoPlayer()
         val render = render(viewModel, imageLoader, exoPlayer)
 
-        paparazzi.snapshot(name = "landscape_00_warmup") { render() }
-        Thread.sleep(2500)
-
-        paparazzi.snapshot(name = "landscape_01_first_asset") { render() }
+        snap("player/landscape_01_first_asset.png") { render() }
         viewModel.onInput(DisplayInput.Tap)
-        paparazzi.snapshot(name = "landscape_02_controls") { render() }
+        snap("player/landscape_02_controls.png") { render() }
         viewModel.onInput(DisplayInput.Tap)
 
         // durch die Assets blättern — auch Hochkant-Assets im breiten Layout (Duo-Split)
         repeat(5) { i ->
             viewModel.advance()
-            Thread.sleep(2500)
-            paparazzi.snapshot(name = "landscape_asset_${i + 2}") { render() }
+            snap("player/landscape_asset_${i + 2}.png") { render() }
         }
     }
 
     /** Status cards: feed errors and the empty feed — the black-screen states. */
     @Test
     fun `status panels`() {
-        val context = paparazzi.context
         val imageLoader = ImageLoader.Builder(context).build()
         val exoPlayer = noopExoPlayer()
 
         val offline = makeViewModel(context, repository = failingRepository(AppError.NoNetwork))
         val offlineRender = render(offline, imageLoader, exoPlayer)
-        Thread.sleep(1_500)
-        paparazzi.snapshot(name = "status_00_no_network") { offlineRender() }
+        snap("player/status_00_no_network.png") { offlineRender() }
 
         val unauthorized = makeViewModel(context, repository = failingRepository(AppError.Unauthorized))
         val unauthorizedRender = render(unauthorized, imageLoader, exoPlayer)
-        Thread.sleep(1_500)
-        paparazzi.snapshot(name = "status_01_unauthorized") { unauthorizedRender() }
+        snap("player/status_01_unauthorized.png") { unauthorizedRender() }
 
         val empty = makeViewModel(context, repository = emptyRepository())
         val emptyRender = render(empty, imageLoader, exoPlayer)
-        Thread.sleep(1_500)
-        paparazzi.snapshot(name = "status_02_no_media") { emptyRender() }
+        snap("player/status_02_no_media.png") { emptyRender() }
     }
 
     private fun failingRepository(error: AppError): ImmichRepository =

@@ -16,7 +16,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.hilt)
     alias(libs.plugins.ksp)
-    alias(libs.plugins.paparazzi)
+    alias(libs.plugins.roborazzi)
 }
 android {
     namespace = "app.atrium"
@@ -85,8 +85,15 @@ dependencies {
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
     debugImplementation(libs.leakcanary)
+    debugImplementation(libs.compose.ui.test.manifest)
     testImplementation(libs.junit)
-    testImplementation(libs.paparazzi)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.androidx.test.ext.junit)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test.junit4)
 }
 
 android {
@@ -99,16 +106,8 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach 
     compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
 }
 
-// Paparazzi native rendering SIGABRTs the test worker on CI runners (flaky);
-// screenshots stay available locally via :app:recordPaparazziDebug / :app:testPaparazziDebug
-tasks.withType<org.gradle.api.tasks.testing.Test>()
-    .matching { it.name == "testDebugUnitTest" }
-    .configureEach {
-        if (findProperty("includePaparazziTests") != "true") {
-            filter {
-                excludeTestsMatching("app.atrium.demo.PlayerScreenshotTest")
-                excludeTestsMatching("app.atrium.setup.SetupScreenshotTest")
-                excludeTestsMatching("app.atrium.player.PlayerFrameTest")
-            }
-        }
-    }
+// Goldens liegen versioniert in app/src/test/screenshots (relative Pfade aus den Tests).
+roborazzi {
+    outputDir.set(file("src/test/screenshots"))
+}
+

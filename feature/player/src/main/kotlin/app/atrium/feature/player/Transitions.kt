@@ -76,7 +76,8 @@ fun assetTransitionSpec(
 
 /**
  * Error panel: short, with a small scale-up — the card is an interruption and gets weight.
- * Tween, not spring: a spring inside AnimatedContent aborts the Paparazzi JVM (native SIGABRT).
+ * Tween, not spring: a spring inside AnimatedContent made the headless render
+ * unstable (native SIGABRT in the screenshot JVM).
  */
 private const val ERROR_ENTER_MS = 260
 private const val ERROR_EXIT_MS = 180

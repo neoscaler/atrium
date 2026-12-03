@@ -6,7 +6,13 @@ import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.junit4.createComposeRule
+import app.atrium.testing.snapStable
 import androidx.core.app.ActivityOptionsCompat
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.atrium.core.common.AppDispatchers
 import app.atrium.core.designsystem.AtriumTheme
 import app.atrium.core.model.AppSettings
@@ -18,20 +24,46 @@ import app.atrium.domain.AppSettingsRepository
 import app.atrium.domain.SecureConfigRepository
 import app.atrium.feature.settings.SettingsScreen
 import app.atrium.feature.settings.SettingsViewModel
-import app.cash.paparazzi.Paparazzi
+import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /**
  * Headless screenshots of the media settings section (no emulator, no Immich).
- * Run: ./gradlew :app:recordPaparazziDebug --tests "app.atrium.settings.SettingsScreenshotTest"
+ * Run: ./gradlew :app:recordRoborazziDebug  → PNGs in app/src/test/screenshots/
  */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], qualifiers = RobolectricDeviceQualifiers.Pixel5)
 class SettingsScreenshotTest {
 
     @get:Rule
-    val paparazzi = Paparazzi()
+    val composeRule = createComposeRule()
+
+    private val content = mutableStateOf<@Composable () -> Unit>({})
+    private val contentKey = mutableIntStateOf(0)
+
+    @Before
+    fun setUp() {
+        // Frozen clock: an infinite animation (spinner) would otherwise block the capture.
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            key(contentKey.intValue) { content.value() }
+        }
+    }
+
+    private fun snap(path: String, block: @Composable () -> Unit) {
+        content.value = block
+        contentKey.intValue++
+        composeRule.waitForIdle()
+        composeRule.snapStable(path)
+    }
 
     private class FakeSettingsRepository(initial: AppSettings) : AppSettingsRepository {
         private val flow = MutableStateFlow(initial)
@@ -87,7 +119,7 @@ class SettingsScreenshotTest {
 
     @Test
     fun `media section states`() {
-        paparazzi.snapshot(name = "settings_01_media_all") {
+        snap("settings/settings_01_media_all.png") {
             render(
                 makeViewModel(
                     AppSettings(sources = DisplaySource.entries.toSet(), memoryTypes = setOf(MemoryKind.ON_THIS_DAY)),
@@ -95,7 +127,7 @@ class SettingsScreenshotTest {
             )()
         }
 
-        paparazzi.snapshot(name = "settings_02_media_selection") {
+        snap("settings/settings_02_media_selection.png") {
             render(
                 makeViewModel(
                     AppSettings(

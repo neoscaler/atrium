@@ -11,5 +11,4 @@ captures/
 .devenv/
 result
 
-# Paparazzi golden images (regenerierbar via :app:recordPaparazziDebug)
-app/src/test/snapshots/
+# Roborazzi goldens live in app/src/test/screenshots and are versioned

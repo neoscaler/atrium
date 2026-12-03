@@ -1,7 +1,15 @@
 package app.atrium.player
 
+import android.content.Context
+import android.graphics.Bitmap
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onRoot
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.atrium.core.common.AppDispatchers
 import app.atrium.core.designsystem.AtriumTheme
 import app.atrium.core.model.AppSettings
@@ -19,13 +27,8 @@ import app.atrium.domain.WeatherRepository
 import app.atrium.feature.player.AssetFeed
 import app.atrium.feature.player.PlayerScreen
 import app.atrium.feature.player.PlayerViewModel
-import app.cash.paparazzi.DeviceConfig
-import app.cash.paparazzi.Paparazzi
-import app.cash.paparazzi.Snapshot
-import app.cash.paparazzi.SnapshotHandler
 import coil3.ImageLoader
 import coil3.request.ImageRequest
-import com.android.resources.ScreenOrientation
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
@@ -39,41 +42,38 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /**
  * Proves the player never letterboxes and never splits a portrait screen:
  * tablet frames are rendered headless and their pixels checked. Frames land in
  * app/build/reports/player-frames/ for eyeballing.
  *
- * Decoding while layoutlib renders aborts the test JVM, so every asset is
- * preloaded into Coil's memory cache at the exact sizes the player requests.
+ * Every asset is preloaded into Coil's memory cache at the exact sizes the
+ * player requests, so the rendered frame never races an in-flight decode.
  */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], qualifiers = "w1280dp-h800dp-xhdpi")
 class PlayerFrameTest {
 
-    private class FrameCapture : SnapshotHandler {
-        val frames = ConcurrentHashMap<String, BufferedImage>()
-        private val dir = File("build/reports/player-frames").apply { mkdirs() }
+    @get:Rule
+    val composeRule = createComposeRule()
 
-        override fun newFrameHandler(snapshot: Snapshot, frameCount: Int, fps: Int) =
-            object : SnapshotHandler.FrameHandler {
-                override fun handle(image: BufferedImage) {
-                    val key = snapshot.name ?: "frame"
-                    frames[key] = image
-                    ImageIO.write(image, "png", File(dir, "$key.png"))
-                }
-
-                override fun close() = Unit
-            }
-
-        override fun close() = Unit
+    @Before
+    fun freezeClock() {
+        // Ken Burns runs for the whole display interval; a live clock would never settle.
+        composeRule.mainClock.autoAdvance = false
     }
 
-    private val capture = FrameCapture()
-
-    @get:Rule
-    val paparazzi = Paparazzi(snapshotHandler = capture)
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val frames = ConcurrentHashMap<String, BufferedImage>()
+    private val dir = File("build/reports/player-frames").apply { mkdirs() }
 
     private fun noopExoPlayer(): ExoPlayer =
         java.lang.reflect.Proxy.newProxyInstance(
@@ -114,10 +114,7 @@ class PlayerFrameTest {
         )
     }
 
-    /**
-     * PNG writer without java.awt: layoutlib aborts the JVM when the test
-     * creates AWT images, so the solid frames are encoded by hand.
-     */
+    /** Hand-encoded solid PNG: the fixture must not depend on an image codec. */
     private fun writeSolidPng(file: File, width: Int, height: Int, rgb: Int) {
         val r = (rgb shr 16) and 0xFF
         val g = (rgb shr 8) and 0xFF
@@ -161,23 +158,37 @@ class PlayerFrameTest {
         return out.toByteArray()
     }
 
+    private fun Bitmap.toBufferedImage(): BufferedImage {
+        val image = BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB)
+        val pixels = IntArray(width * height)
+        getPixels(pixels, 0, width, 0, 0, width, height)
+        image.setRGB(0, 0, width, height, pixels, 0, width)
+        return image
+    }
+
     private fun renderAssets(
         name: String,
         assets: List<MediaAsset>,
         faces: List<FaceBox> = emptyList(),
     ): String {
-        val context = paparazzi.context
-        val imageLoader = ImageLoader.Builder(context).build()
+        val imageLoader = ImageLoader.Builder(context)
+            // Headless heap is small; the default 25 % evicts the no-size request the
+            // blurred background uses before the frame is rendered.
+            .memoryCache {
+                coil3.memory.MemoryCache.Builder()
+                    .maxSizePercent(context, 0.8)
+                    .build()
+            }
+            .build()
 
         // Exact request sizes PlayerScreen uses, in both orientations: full window,
-        // half window (portrait pair). Anything not cached would decode during the
-        // render and abort layoutlib.
-        val device = DeviceConfig.PIXEL_TABLET
+        // half window (portrait pair).
+        val metrics = context.resources.displayMetrics
         val sizes = listOf(
-            device.screenWidth to device.screenHeight,
-            device.screenHeight to device.screenWidth,
-            device.screenWidth / 2 to device.screenHeight,
-            device.screenHeight / 2 to device.screenWidth,
+            metrics.widthPixels to metrics.heightPixels,
+            metrics.heightPixels to metrics.widthPixels,
+            metrics.widthPixels / 2 to metrics.heightPixels,
+            metrics.heightPixels / 2 to metrics.widthPixels,
         )
         runBlocking {
             assets.forEach { asset ->
@@ -186,6 +197,10 @@ class PlayerFrameTest {
                         ImageRequest.Builder(context).data(asset.thumbnailUrl).size(w, h).build(),
                     )
                 }
+            }
+            // Last pass: the blurred background requests the asset without a size.
+            // Run it after the sized decodes so it is not the first cache eviction.
+            assets.forEach { asset ->
                 imageLoader.execute(ImageRequest.Builder(context).data(asset.thumbnailUrl).build())
             }
         }
@@ -226,15 +241,26 @@ class PlayerFrameTest {
                 viewModel = viewModel,
             )
         }
-        // First pass starts the async loads, the second one renders the settled frame.
-        paparazzi.snapshot(name = name) { content() }
-        Thread.sleep(300)
-        paparazzi.snapshot(name = name) { content() }
+        composeRule.setContent { content() }
+        // First idle starts the async loads, the sleep plus a looper tick lets
+        // Coil's fade finish, the second idle paints the settled frame.
+        composeRule.waitForIdle()
+        Thread.sleep(1_500)
+        org.robolectric.shadows.ShadowLooper.idleMainLooper(1, java.util.concurrent.TimeUnit.SECONDS)
+        composeRule.waitForIdle()
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.waitForIdle()
+
+        val bitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
+        val image = bitmap.toBufferedImage()
+        frames[name] = image
+        ImageIO.write(image, "png", File(dir, "$name.png"))
+        bitmap.recycle()
         return name
     }
 
     private fun frame(name: String): BufferedImage =
-        requireNotNull(capture.frames[name]) { "no frame captured for $name" }
+        requireNotNull(frames[name]) { "no frame captured for $name" }
 
     private fun assertNoBlackBands(name: String) {
         val image = frame(name)
@@ -303,13 +329,9 @@ class PlayerFrameTest {
         )
     }
 
-    private fun tablet(orientation: ScreenOrientation) {
-        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_TABLET.copy(orientation = orientation))
-    }
-
     @Test
+    @Config(qualifiers = "w800dp-h1280dp-xhdpi")
     fun `tablet portrait shows one portrait photo without black bands`() {
-        tablet(ScreenOrientation.PORTRAIT)
         val name = renderAssets(
             "tablet_portrait_photo",
             assets = listOf(
@@ -322,8 +344,8 @@ class PlayerFrameTest {
     }
 
     @Test
+    @Config(qualifiers = "w800dp-h1280dp-xhdpi")
     fun `tablet portrait shows one landscape photo without black bands`() {
-        tablet(ScreenOrientation.PORTRAIT)
         val name = renderAssets(
             "tablet_portrait_screen_landscape_photo",
             assets = listOf(
@@ -337,7 +359,6 @@ class PlayerFrameTest {
 
     @Test
     fun `tablet landscape fills the screen with a landscape photo`() {
-        tablet(ScreenOrientation.LANDSCAPE)
         val name = renderAssets(
             "tablet_landscape_photo",
             assets = listOf(solidAsset(1600, 900, 0x2244CC, "landscape_photo_landscape_screen")),
@@ -347,7 +368,6 @@ class PlayerFrameTest {
 
     @Test
     fun `tablet landscape pairs a portrait photo without black bands`() {
-        tablet(ScreenOrientation.LANDSCAPE)
         val name = renderAssets(
             "tablet_landscape_screen_portrait_photo",
             assets = listOf(
@@ -361,7 +381,6 @@ class PlayerFrameTest {
 
     @Test
     fun `face at the edge is cropped, not translated into a black band`() {
-        tablet(ScreenOrientation.LANDSCAPE)
         val name = renderAssets(
             "landscape_photo_with_edge_face",
             assets = listOf(solidAsset(1600, 900, 0x2288CC, "face_photo")),
@@ -372,7 +391,6 @@ class PlayerFrameTest {
 
     @Test
     fun `portrait pair with faces keeps both tiles on their edges`() {
-        tablet(ScreenOrientation.LANDSCAPE)
         val name = renderAssets(
             "portrait_duo_with_faces",
             assets = listOf(

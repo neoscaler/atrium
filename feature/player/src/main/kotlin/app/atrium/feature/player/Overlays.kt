@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -48,15 +49,22 @@ import kotlinx.coroutines.delay
 
 private fun TextStyle.onPhoto() = copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.8f), blurRadius = 12f))
 
+/**
+ * Wall clock for the overlay. Screenshots pin it to a fixed instant so goldens
+ * do not change every minute.
+ */
+val LocalClock = staticCompositionLocalOf<() -> LocalDateTime> { { LocalDateTime.now() } }
+
 @Composable
 fun ClockOverlay(
     compact: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    var now by remember { mutableStateOf(LocalDateTime.now()) }
+    val clock: () -> LocalDateTime = LocalClock.current
+    var now by remember { mutableStateOf(clock()) }
     LaunchedEffect(Unit) {
         while (true) {
-            now = LocalDateTime.now()
+            now = clock()
             delay(1_000)
         }
     }
