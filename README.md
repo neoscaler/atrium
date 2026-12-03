@@ -11,6 +11,36 @@ API key, no WebView, no middleware, no Docker container.
 
 Direct link (opens the Obtainium app straight away if installed): `obtainium://add/https://github.com/neoscaler/atrium`
 
+## Features
+
+- 📺 **Native screensaver** — runs as an Android `DreamService` when docked or charging, and as a regular fullscreen player
+- 🔌 **Direct Immich access** — API key only, no WebView, no middleware, no extra container
+- 🖼️ **Photos & videos** — videos play muted to the end, then the slideshow continues
+- 🎞️ **Slide transition & Ken Burns** — crossfade between slides, slow zoom on stills
+- 🔀 **Shuffle & interval** — random order and 5–120 s per slide
+- 📚 **Sources** — whole library, albums, people, tags or favorites; every filter narrows the same pool
+- 🧠 **Memories** — “On this day” and birthdays, mixed in by a configurable share
+- 🎥 **Video share** — mix videos into the rotation, or show videos only at 100 %
+- 🕒 **Clock & date overlay**
+- 📍 **Location & EXIF overlay** — city/country and capture date, also on memory slides
+- 🏷️ **Memory badge** — “N years ago” on memory slides
+- 🌦️ **Weather** — current conditions for the tablet’s location (Open-Meteo, no API key)
+- 🙂 **Face-aware smart crop** — keeps the largest face in frame; landscape screens pair two portraits side by side, portrait screens fit the whole photo on a blurred fill
+- 🤝 **Partner libraries** — see below
+- 🔒 **Encrypted API key** — stored in Android Keystore (EncryptedSharedPreferences), never logged
+- 📶 **Easy setup** — LAN auto-discovery (port 2283), manual fields with autofill, QR scan (`atrium://setup?server=…&key=…`), deep link
+- 🧪 **Demo mode** — bundled sample photos, no Immich or network required
+- ♻️ **24/7 ready** — capped Coil memory/disk caches, single ExoPlayer instance, ID-only state
+
+### Partner libraries
+
+Atrium shows everything Immich exposes to your account. To include a partner’s
+photos and videos, enable **“Show in timeline”** for that partner in Immich
+(*Settings → Sharing → partner → Show in timeline*). All of that partner’s
+pictures and videos then appear in Atrium automatically — no extra setting in
+the app. This works because Immich adds timeline-enabled partners to the normal
+media search.
+
 ## Tech stack
 
 - Kotlin 2.x, Coroutines/Flow, Jetpack Compose (Material 3, edge-to-edge)
@@ -18,8 +48,6 @@ Direct link (opens the Obtainium app straight away if installed): `obtainium://a
 - Ktor 3 (HTTP), kotlinx.serialization; Immich API client generated from the
   official OpenAPI spec (see `codegen/`), pinned to Immich v3.x
 - Coil 3 (images), Media3 ExoPlayer (video), DataStore + EncryptedSharedPreferences
-- Setup: LAN auto-discovery (port 2283, `GET /api/server/version`), manual
-  input with autofill, QR scan (`atrium://setup?server=…&key=…` or JSON QR)
 
 ## Prerequisites
 
