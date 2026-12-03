@@ -20,26 +20,34 @@ class PreloadControllerTest {
         PreloadTarget(id, requests.toList())
 
     @Test
-    fun `Window nimmt nur beide Nachbarn in der Liste`() {
-        assertEquals(listOf(1), PreloadWindow.indices(index = 0, size = 3, duo = false))
-        assertEquals(listOf(0, 2), PreloadWindow.indices(index = 1, size = 3, duo = false))
-        assertEquals(listOf(1), PreloadWindow.indices(index = 2, size = 3, duo = false))
+    fun `Window nimmt beide direkten Nachbarn in der Liste`() {
+        assertEquals(listOf(1), PreloadWindow.indices(index = 0, size = 3))
+        assertEquals(listOf(2, 0), PreloadWindow.indices(index = 1, size = 3))
+        assertEquals(listOf(1), PreloadWindow.indices(index = 2, size = 3))
     }
 
     @Test
     fun `Window im Paar-Modus springt bis drei nach vorn und eins zurueck`() {
-        assertEquals(listOf(1, 2, 3), PreloadWindow.indices(index = 0, size = 10, duo = true))
-        assertEquals(listOf(6, 7, 8, 4), PreloadWindow.indices(index = 5, size = 10, duo = true))
-        assertEquals(listOf(8, 9, 6), PreloadWindow.indices(index = 7, size = 10, duo = true))
+        assertEquals(listOf(1, 2, 3), PreloadWindow.indices(index = 0, size = 10, ahead = 3))
+        assertEquals(listOf(6, 7, 8, 4), PreloadWindow.indices(index = 5, size = 10, ahead = 3))
+        assertEquals(listOf(8, 9, 6), PreloadWindow.indices(index = 7, size = 10, ahead = 3))
+    }
+
+    @Test
+    fun `Window waechst beim schnellen Wischen nach vorn und hinten`() {
+        assertEquals(
+            listOf(6, 7, 8, 9, 4, 3),
+            PreloadWindow.indices(index = 5, size = 10, ahead = 6, behind = 2),
+        )
     }
 
     @Test
     fun `Window bleibt bei leerer oder einzelner Liste leer`() {
-        assertEquals(emptyList<Int>(), PreloadWindow.indices(index = 0, size = 0, duo = false))
-        assertEquals(emptyList<Int>(), PreloadWindow.indices(index = 0, size = 0, duo = true))
-        assertEquals(emptyList<Int>(), PreloadWindow.indices(index = 0, size = 1, duo = false))
-        assertEquals(emptyList<Int>(), PreloadWindow.indices(index = 0, size = 1, duo = true))
-        assertTrue(PreloadWindow.indices(index = 3, size = 5, duo = false).none { it == 3 })
+        assertEquals(emptyList<Int>(), PreloadWindow.indices(index = 0, size = 0))
+        assertEquals(emptyList<Int>(), PreloadWindow.indices(index = 0, size = 0, ahead = 3))
+        assertEquals(emptyList<Int>(), PreloadWindow.indices(index = 0, size = 1))
+        assertEquals(emptyList<Int>(), PreloadWindow.indices(index = 0, size = 1, ahead = 3))
+        assertTrue(PreloadWindow.indices(index = 3, size = 5).none { it == 3 })
     }
 
     @Test

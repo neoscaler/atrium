@@ -3,17 +3,15 @@ package app.atrium.feature.player
 object PreloadWindow {
 
     /**
-     * Nachbar-Indizes für das Vorladen. Im Paar-Modus (Hochkant-Paar im Querformat) wird
-     * eine ganze Seite übersprungen, daher zusätzlich index+2/+3.
+     * Indizes für das Vorladen: [ahead] Slides vorwärts, [behind] zurück.
+     * Beim schnellen Wischen wächst [ahead], damit auch der übernächste Slide
+     * schon dekodiert ist; danach fällt das Fenster wieder auf die Nachbarn zurück.
      */
-    fun indices(index: Int, size: Int, duo: Boolean): List<Int> {
+    fun indices(index: Int, size: Int, ahead: Int = 1, behind: Int = 1): List<Int> {
         if (size == 0) return emptyList()
-        val candidates = if (duo) {
-            listOf(index + 1, index + 2, index + 3, index - 1)
-        } else {
-            listOf(index - 1, index + 1)
-        }
-        return candidates.distinct().filter { it in 0 until size && it != index }
+        val forward = (1..ahead).map { index + it }
+        val backward = (1..behind).map { index - it }
+        return (forward + backward).distinct().filter { it in 0 until size }
     }
 }
 

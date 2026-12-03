@@ -69,6 +69,12 @@ import kotlinx.coroutines.delay
 
 private const val SWIPE_THRESHOLD_PX = 100f
 
+/** Abstand zwischen zwei Asset-Wechseln, ab dem von schnellem Wischen ausgegangen wird. */
+private const val FAST_SWIPE_MS = 1_200L
+
+/** Zusätzliche Slides voraus, solange schnell gewischt wird. */
+private const val FAST_SWIPE_LOOKAHEAD = 3
+
 @Composable
 fun PlayerScreen(
     onOpenSettings: () -> Unit,
@@ -134,15 +140,21 @@ fun PlayerScreen(
         // Nachbarn vorladen, damit beim Wechsel sofort ein fertiges Bild aus dem
         // Memory-Cache da ist: volle Display-Auflösung, für Portrait-Fotos im
         // Querformat zusätzlich die halbe Breite (exakte Zellgröße des Paars).
-        // Nur die unmittelbaren Nachbarn — jedes weitere Bild verdrängt sonst
-        // das nächste aus dem Cache und der Wechsel zeigt einen schwarzen Balken.
+        // Bei schnellem Wischen reichen die direkten Nachbarn nicht (zwei Swipes
+        // überspringen einen), daher wächst das Fenster kurzzeitig nach vorn.
         // Key auf state.assets: Settings-Wechsel laden eine neue Liste und brechen
         // die alten Anfragen ab (PreloadController.sync).
+        var lastAssetChangeAt by remember { mutableStateOf(0L) }
         LaunchedEffect(current?.id, state.assets, wide) {
+            val now = android.os.SystemClock.elapsedRealtime()
+            val fastSwipe = lastAssetChangeAt != 0L && now - lastAssetChangeAt < FAST_SWIPE_MS
+            lastAssetChangeAt = now
             val width = (configuration.screenWidthDp * density.density).toInt()
             val height = (configuration.screenHeightDp * density.density).toInt()
             val duo = wide && current?.isPortrait == true
-            val targets = PreloadWindow.indices(state.index, state.assets.size, duo)
+            val ahead = (if (duo) 3 else 1) + if (fastSwipe) FAST_SWIPE_LOOKAHEAD else 0
+            val behind = if (fastSwipe) 2 else 1
+            val targets = PreloadWindow.indices(state.index, state.assets.size, ahead, behind)
                 .mapNotNull { state.assets.getOrNull(it) }
                 .map { asset ->
                     val requests = buildList {
