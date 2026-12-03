@@ -36,6 +36,8 @@ class PlayerViewModel @Inject constructor(
 
     data class UiState(
         val assets: List<MediaAsset> = emptyList(),
+        /** Seiten der aktuellen Ausrichtung: im Querformat oft zwei Hochkant-Fotos. */
+        val pages: List<PlayerPage> = emptyList(),
         val index: Int = 0,
         val direction: Int = 1, // 1 = vorwärts (Slide nach links), -1 = zurück (Slide nach rechts)
         val isPlaying: Boolean = true,
@@ -50,19 +52,10 @@ class PlayerViewModel @Inject constructor(
         val weather: WeatherNow? = null,
         val windowLandscape: Boolean = false,
     ) {
-        val current: MediaAsset? get() = assets.getOrNull(index)
-        val next: MediaAsset? get() = assets.getOrNull(index + 1)
-        val previous: MediaAsset? get() = assets.getOrNull(index - 1)
-
-        /** Portrait-Paar im Querformat: das Paar ist die Seite, ein Schritt = 2 Assets. */
-        val pageStep: Int
-            get() {
-                val c = current
-                val w = c?.width
-                val h = c?.height
-                val portrait = w != null && h != null && h > w
-                return if (windowLandscape && portrait) 2 else 1
-            }
+        val page: PlayerPage? get() = pages.getOrNull(index)
+        val current: MediaAsset? get() = page?.first
+        val partner: MediaAsset? get() = page?.second
+        val previous: PlayerPage? get() = pages.getOrNull(index - 1)
     }
 
     private val _state = MutableStateFlow(UiState())
@@ -124,7 +117,7 @@ class PlayerViewModel @Inject constructor(
                     // Nachbar (Portrait-Paar im Landscape) braucht eigene Gesichter für den Crop
                     val ids = listOfNotNull(
                         current.id,
-                        s.next?.takeIf { it.kind == MediaKind.IMAGE }?.id,
+                        s.partner?.id,
                     )
                     val loaded = ids.associateWith { id ->
                         runCatching { repository.facesFor(id) }
@@ -184,17 +177,23 @@ class PlayerViewModel @Inject constructor(
     fun onVideoEnded() = advance()
 
     fun setWindowLandscape(landscape: Boolean) {
-        _state.update { it.copy(windowLandscape = landscape) }
+        _state.update { s ->
+            if (s.windowLandscape == landscape) return@update s
+            val currentId = s.current?.id
+            val pages = PlayerPages.build(s.assets, landscape)
+            val index = pages.indexOfFirst { it.first.id == currentId }
+            s.copy(
+                windowLandscape = landscape,
+                pages = pages,
+                index = if (index >= 0) index else 0,
+            )
+        }
     }
 
     fun advance() {
         _state.update { s ->
-            if (s.assets.isEmpty()) return@update s
-            // Im Portrait-Paar (Querformat) um eine ganze Seite weiterspringen, damit das
-            // rechte Paar-Bild nicht anschließend allein (z. B. vollflächig) erneut erscheint.
-            val step = s.pageStep
-            val nextIndex = (s.index + step) % s.assets.size
-            s.copy(index = nextIndex, direction = 1, showControls = false)
+            if (s.pages.isEmpty()) return@update s
+            s.copy(index = (s.index + 1) % s.pages.size, direction = 1, showControls = false)
         }
         if (_state.value.index == 0 && _state.value.assets.isNotEmpty() && _state.value.isPlaying) {
             // Liste durchlaufen -> neu laden (reshuffle)
@@ -204,9 +203,8 @@ class PlayerViewModel @Inject constructor(
 
     fun previous() {
         _state.update { s ->
-            if (s.assets.isEmpty()) return@update s
-            val step = s.pageStep
-            s.copy(index = (s.index - step + s.assets.size) % s.assets.size, direction = -1)
+            if (s.pages.isEmpty()) return@update s
+            s.copy(index = (s.index - 1 + s.pages.size) % s.pages.size, direction = -1)
         }
     }
 
@@ -218,6 +216,7 @@ class PlayerViewModel @Inject constructor(
                     _state.update {
                         it.copy(
                             assets = assets,
+                            pages = PlayerPages.build(assets, it.windowLandscape),
                             index = 0,
                             direction = 1,
                             facesById = emptyMap(),

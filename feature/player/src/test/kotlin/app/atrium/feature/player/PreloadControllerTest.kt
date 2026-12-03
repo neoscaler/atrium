@@ -51,7 +51,7 @@ class PreloadControllerTest {
     }
 
     @Test
-    fun `sync laedt neue Ziele und bricht nicht mehr benoetigte ab`() {
+    fun `sync laedt neue Ziele ohne die alten sofort abzubrechen`() {
         val sink = FakeSink()
         val controller = PreloadController(sink)
         val a = PreloadRequest("a", 100, 200)
@@ -65,6 +65,36 @@ class PreloadControllerTest {
         controller.sync(listOf(target("A", a)))
 
         assertEquals(listOf(a, b), sink.enqueued)
+        assertTrue(sink.cancelled.isEmpty())
+    }
+
+    @Test
+    fun `Ziel ausserhalb des Fensters wird erst nach der Karenz abgebrochen`() {
+        val sink = FakeSink()
+        val controller = PreloadController(sink, retainSlides = 1)
+        val a = PreloadRequest("a", 100, 200)
+        val b = PreloadRequest("b", 100, 200)
+
+        controller.sync(listOf(target("A", a), target("B", b)))
+        controller.sync(listOf(target("A", a)))
+        assertTrue(sink.cancelled.isEmpty())
+
+        controller.sync(listOf(target("A", a)))
+        assertEquals(listOf("b"), sink.cancelled)
+    }
+
+    @Test
+    fun `Wiedereinstieg ins Fenster fordert erneut an`() {
+        val sink = FakeSink()
+        val controller = PreloadController(sink)
+        val a = PreloadRequest("a", 100, 200)
+        val b = PreloadRequest("b", 100, 200)
+
+        controller.sync(listOf(target("A", a), target("B", b)))
+        controller.sync(listOf(target("A", a)))
+        controller.sync(listOf(target("A", a), target("B", b)))
+
+        assertEquals(listOf(a, b, b), sink.enqueued)
         assertEquals(listOf("b"), sink.cancelled)
     }
 

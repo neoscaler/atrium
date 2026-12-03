@@ -38,6 +38,7 @@ import java.util.zip.CRC32
 import java.util.zip.DeflaterOutputStream
 import javax.imageio.ImageIO
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
@@ -182,13 +183,16 @@ class PlayerFrameTest {
             .build()
 
         // Exact request sizes PlayerScreen uses, in both orientations: full window,
-        // half window (portrait pair).
+        // paired cell (window minus the 2 dp seam, split in two).
         val metrics = context.resources.displayMetrics
+        val gapPx = (2 * metrics.density).roundToInt()
+        val cellWidth = (metrics.widthPixels - gapPx) / 2
+        val cellHeight = (metrics.heightPixels - gapPx) / 2
         val sizes = listOf(
             metrics.widthPixels to metrics.heightPixels,
             metrics.heightPixels to metrics.widthPixels,
-            metrics.widthPixels / 2 to metrics.heightPixels,
-            metrics.heightPixels / 2 to metrics.widthPixels,
+            cellWidth to metrics.heightPixels,
+            cellHeight to metrics.widthPixels,
         )
         runBlocking {
             assets.forEach { asset ->
@@ -377,6 +381,19 @@ class PlayerFrameTest {
         )
         assertNoBlackBands(name)
         assertTwoTiles(name)
+    }
+
+    @Test
+    fun `tablet landscape never pairs a landscape photo with a portrait`() {
+        val name = renderAssets(
+            "tablet_landscape_screen_portrait_next_to_landscape",
+            assets = listOf(
+                solidAsset(900, 1600, 0xCC22CC, "solo_portrait_landscape_screen"),
+                solidAsset(1600, 900, 0x22CC88, "landscape_after_portrait"),
+            ),
+        )
+        assertNoBlackBands(name)
+        assertSingleImage(name)
     }
 
     @Test

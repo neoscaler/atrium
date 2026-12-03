@@ -63,6 +63,7 @@ fun AssetImage(
     kenBurnsEnabled: Boolean,
     intervalSeconds: Int,
     imageLoader: coil3.ImageLoader,
+    requestSize: IntSize,
     modifier: Modifier = Modifier,
 ) {
     var containerSize by remember(asset.id) { mutableStateOf(IntSize.Zero) }
@@ -116,8 +117,10 @@ fun AssetImage(
                 .data(asset.thumbnailUrl)
                 .crossfade(LOAD_FADE_MS)
                 .apply {
-                    if (containerSize != IntSize.Zero) {
-                        size(containerSize.width, containerSize.height)
+                    // Größe beim ersten Compose festlegen (identisch zum Preload), nicht
+                    // erst nach dem ersten Layout: ein ORIGINAL-Request wäre ein Cache-Miss.
+                    if (requestSize.width > 0 && requestSize.height > 0) {
+                        size(requestSize.width, requestSize.height)
                     }
                 }
                 .build(),

@@ -4,8 +4,9 @@ object PreloadWindow {
 
     /**
      * Indizes für das Vorladen: [ahead] Slides vorwärts, [behind] zurück.
-     * Beim schnellen Wischen wächst [ahead], damit auch der übernächste Slide
-     * schon dekodiert ist; danach fällt das Fenster wieder auf die Nachbarn zurück.
+     * Beim schnellen Wischen wächst das Fenster in Wischrichtung, damit auch
+     * der übernächste Slide schon dekodiert ist; danach fällt es wieder auf
+     * die Nachbarn zurück.
      */
     fun indices(index: Int, size: Int, ahead: Int = 1, behind: Int = 1): List<Int> {
         if (size == 0) return emptyList()
@@ -35,36 +36,60 @@ data class PreloadTarget(
 )
 
 /**
- * Hält genau die aktiven Vorlade-Anfragen der Ziel-Assets. Ein [sync] mit einer neuen
- * Asset-Liste bricht die nicht mehr benötigten Anfragen ab (z. B. nach Settings-Wechsel).
+ * Hält die Vorlade-Anfragen der zuletzt besuchten Slides. Anfragen, die das Fenster
+ * verlassen, laufen weiter und werden erst nach [retainSlides] weiteren Wechseln
+ * abgebrochen: beim schnellen Hin- und Herwischen würde ein sofortiger Abbruch die
+ * gerade benötigte Anfrage töten und der Slide bliebe schwarz.
  */
-class PreloadController(private val sink: PreloadSink) {
+class PreloadController(
+    private val sink: PreloadSink,
+    private val retainSlides: Int = 3,
+) {
 
-    private data class Entry(val requests: List<PreloadRequest>, val handles: List<PreloadHandle>)
+    private data class Entry(
+        val requests: List<PreloadRequest>,
+        val handles: List<PreloadHandle>,
+        var slide: Long,
+    )
 
-    private val active = mutableMapOf<String, Entry>()
+    private val active = LinkedHashMap<String, Entry>()
+    private var slide = 0L
 
     fun sync(targets: List<PreloadTarget>) {
-        val wanted = targets.associateBy { it.assetId }
-        // Auch bei gleicher ID neu anfordern, wenn sich die Größen ändern (Rotation, Duo-Modus).
-        active.keys
-            .filter { id -> wanted[id]?.requests != active.getValue(id).requests }
-            .forEach { id -> active.remove(id)?.handles?.cancelAll() }
+        slide++
         targets.forEach { target ->
-            if (target.assetId in active) return@forEach
-            active[target.assetId] = Entry(
-                requests = target.requests,
-                handles = target.requests.map { request ->
-                    sink.enqueue(request.url, request.width, request.height)
-                },
-            )
+            val existing = active[target.assetId]
+            when {
+                existing == null -> active[target.assetId] = enqueue(target)
+                existing.requests != target.requests -> {
+                    existing.cancel()
+                    active[target.assetId] = enqueue(target)
+                }
+                // Wieder im Fenster: die Anfrage kann inzwischen aus dem Memory-Cache
+                // verdrängt worden sein, also neu anfordern.
+                existing.slide != slide - 1 -> {
+                    existing.cancel()
+                    active[target.assetId] = enqueue(target)
+                }
+                else -> existing.slide = slide
+            }
         }
+        val wanted = targets.mapTo(HashSet(targets.size)) { it.assetId }
+        active.entries
+            .filter { it.key !in wanted && slide - it.value.slide > retainSlides }
+            .forEach { active.remove(it.key)?.cancel() }
     }
 
     fun clear() {
-        active.values.forEach { it.handles.cancelAll() }
+        active.values.forEach { it.cancel() }
         active.clear()
     }
 
-    private fun List<PreloadHandle>.cancelAll() = forEach { it.cancel() }
+    private fun enqueue(target: PreloadTarget): Entry = Entry(
+        requests = target.requests,
+        handles = target.requests.map { sink.enqueue(it.url, it.width, it.height) },
+        slide = slide,
+    )
+
+    private fun Entry.cancel() = handles.forEach { it.cancel() }
 }

@@ -96,7 +96,7 @@ fun PlayerScreen(
     // updates reach only the indicator, not the whole player tree.
     val swipeDrag = remember { mutableFloatStateOf(0f) }
 
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black)
@@ -143,41 +143,46 @@ fun PlayerScreen(
         val density = LocalDensity.current
         val configuration = LocalConfiguration.current
         val wide = configuration.screenWidthDp > configuration.screenHeightDp
+        // Einheitliche Pixelgrößen für Anzeige und Vorladen: Coil cached pro URL und
+        // akzeptiert ein Bild nur, wenn es die angeforderte Größe abdeckt. Weichen
+        // Vorladen und Anzeige ab, ist jeder Slide ein Neudekodieren (schwarzes Bild).
+        val stageSize = with(density) { IntSize(maxWidth.roundToPx(), maxHeight.roundToPx()) }
+        val cellSize = with(density) {
+            IntSize(((stageSize.width - PAIR_GAP.roundToPx()) / 2).coerceAtLeast(1), stageSize.height)
+        }
         val preloadController = remember(imageLoader) {
             PreloadController(CoilPreloadSink(context.applicationContext, imageLoader))
         }
+        val pagesByAsset = remember(state.pages) { state.pages.associateBy { it.first.id } }
         DisposableEffect(preloadController) {
             onDispose { preloadController.clear() }
         }
         LaunchedEffect(wide) { viewModel.setWindowLandscape(wide) }
-        // Nachbarn vorladen, damit beim Wechsel sofort ein fertiges Bild aus dem
-        // Memory-Cache da ist: volle Display-Auflösung, für Portrait-Fotos im
-        // Querformat zusätzlich die halbe Breite (exakte Zellgröße des Paars).
-        // Bei schnellem Wischen reichen die direkten Nachbarn nicht (zwei Swipes
-        // überspringen einen), daher wächst das Fenster kurzzeitig nach vorn.
-        // Key auf state.assets: Settings-Wechsel laden eine neue Liste und brechen
-        // die alten Anfragen ab (PreloadController.sync).
+        // Nachbarn seitenweise vorladen, in der exakten Größe, in der sie erscheinen
+        // (Paar-Zellen halb so breit). Bei schnellem Wischen wächst das Fenster in
+        // Wischrichtung, damit auch der übernächste Slide schon dekodiert ist.
         var lastAssetChangeAt by remember { mutableStateOf(0L) }
-        LaunchedEffect(current?.id, state.assets, wide) {
+        LaunchedEffect(state.index, state.pages, state.page, stageSize, wide) {
             val now = android.os.SystemClock.elapsedRealtime()
             val fastSwipe = lastAssetChangeAt != 0L && now - lastAssetChangeAt < FAST_SWIPE_MS
             lastAssetChangeAt = now
-            val width = (configuration.screenWidthDp * density.density).toInt()
-            val height = (configuration.screenHeightDp * density.density).toInt()
-            val duo = wide && current?.isPortrait == true
-            val ahead = (if (duo) 3 else 1) + if (fastSwipe) FAST_SWIPE_LOOKAHEAD else 0
-            val behind = if (fastSwipe) 2 else 1
-            val targets = PreloadWindow.indices(state.index, state.assets.size, ahead, behind)
-                .mapNotNull { state.assets.getOrNull(it) }
-                .map { asset ->
-                    val requests = buildList {
-                        add(PreloadRequest(asset.thumbnailUrl, width, height))
-                        if (wide && asset.isPortrait) {
-                            add(PreloadRequest(asset.thumbnailUrl, width / 2, height))
-                        }
-                    }
-                    PreloadTarget(asset.id, requests)
+            val lookahead = if (fastSwipe) FAST_SWIPE_LOOKAHEAD else 0
+            val ahead = 1 + if (state.direction > 0) lookahead else 0
+            val behind = 1 + if (state.direction < 0) lookahead else 0
+            val pages = buildList {
+                state.page?.takeIf { it.second != null }?.let(::add)
+                PreloadWindow.indices(state.index, state.pages.size, ahead, behind)
+                    .mapNotNullTo(this) { state.pages.getOrNull(it) }
+            }
+            val targets = pages.flatMap { page ->
+                val size = if (page.second != null) cellSize else stageSize
+                page.assets.map { asset ->
+                    PreloadTarget(
+                        assetId = asset.id,
+                        requests = listOf(PreloadRequest(asset.thumbnailUrl, size.width, size.height)),
+                    )
                 }
+            }
             preloadController.sync(targets)
         }
         if (state.loading && current == null) {
@@ -205,8 +210,9 @@ fun PlayerScreen(
             ) { asset ->
                 when (asset.kind) {
                     MediaKind.IMAGE -> ImageStage(
-                        asset = asset,
-                        next = state.next,
+                        page = pagesByAsset[asset.id] ?: PlayerPage(asset),
+                        stageSize = stageSize,
+                        cellSize = cellSize,
                         facesById = state.facesById,
                         settings = state.settings,
                         imageLoader = imageLoader,
@@ -228,9 +234,9 @@ fun PlayerScreen(
         val verticalInset = if (compact) 16.dp else 24.dp
         // Paar im Querformat: jedes Bild trägt seine eigenen Overlays an den Ecken seiner Zelle.
         // Typografie bleibt kompakt, weil eine Zelle nur halb so breit ist wie der Screen.
-        val duoPair = current
-            ?.takeIf { wide && it.kind == MediaKind.IMAGE && it.isPortrait }
-            ?.let { left -> state.next?.let { right -> left to right } }
+        val duoPair = state.page
+            ?.takeIf { wide && it.second != null }
+            ?.let { it.first to it.second!! }
         val duo = duoPair != null
         val overlayCompact = compact || duo
         fun visibleBadge(asset: MediaAsset?): MediaAsset? = asset?.takeIf {
@@ -332,7 +338,8 @@ fun PlayerScreen(
             ) {
                 if (duoPair != null) {
                     // Linke Zelle: Uhr und EXIF des linken Bildes, rechte Zelle: EXIF des
-                    // rechten. Geteilte Gewichte halten die Blöcke in ihrer eigenen Zelle.
+                    // rechten. Jede Zelle hält den Screen-Randabstand auch zur Naht hin,
+                    // sonst klebt der EXIF-Text des linken Bildes am rechten Bild.
                     Box(Modifier.weight(1f)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -342,11 +349,14 @@ fun PlayerScreen(
                                 ClockOverlay(compact = overlayCompact, modifier = Modifier.weight(1f))
                             }
                             if (state.settings.showExif) {
-                                ExifOverlay(
-                                    asset = duoPair.first,
-                                    compact = compact,
-                                    modifier = Modifier.weight(1f),
-                                )
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(end = horizontalInset),
+                                    contentAlignment = Alignment.BottomEnd,
+                                ) {
+                                    ExifOverlay(asset = duoPair.first, compact = overlayCompact)
+                                }
                             }
                         }
                     }
@@ -355,7 +365,7 @@ fun PlayerScreen(
                         if (state.settings.showExif) {
                             ExifOverlay(
                                 asset = duoPair.second,
-                                compact = compact,
+                                compact = overlayCompact,
                                 modifier = Modifier.align(Alignment.BottomEnd),
                             )
                         }
@@ -445,34 +455,64 @@ fun PlayerScreen(
 
 @Composable
 private fun ImageStage(
-    asset: MediaAsset,
-    next: MediaAsset?,
+    page: PlayerPage,
+    stageSize: IntSize,
+    cellSize: IntSize,
     facesById: Map<String, List<FaceBox>>,
     settings: app.atrium.core.model.AppSettings,
     imageLoader: coil3.ImageLoader,
 ) {
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val density = LocalDensity.current
-        val mode = with(density) {
-            PlayerLayout.mode(maxWidth.roundToPx(), maxHeight.roundToPx(), asset.width, asset.height)
-        }
+    val asset = page.first
+    val partner = page.second
+    Box(Modifier.fillMaxSize()) {
+        val mode = PlayerLayout.mode(
+            windowWidth = stageSize.width,
+            windowHeight = stageSize.height,
+            assetWidth = asset.width,
+            assetHeight = asset.height,
+            paired = partner != null,
+        )
         when (mode) {
             PlayerLayout.Mode.PORTRAIT_DUO -> {
                 // Querformat: zwei Hochkant vollflächig per Crop, getrennt durch eine
-                // schmale schwarze Naht. Neighbor + Faces pro Asset fixiert, damit
-                // mitten in der Slide-Transition nichts springt.
-                val neighbor = remember(asset.id) { next ?: asset }
+                // schmale schwarze Naht. Faces pro Asset fixiert, damit mitten in der
+                // Slide-Transition nichts springt.
                 Row(modifier = Modifier.fillMaxSize()) {
-                    PortraitImage(asset, facesById[asset.id].orEmpty(), imageLoader, Modifier.weight(1f), ContentScale.Crop)
+                    PortraitImage(
+                        asset = asset,
+                        faces = facesById[asset.id].orEmpty(),
+                        imageLoader = imageLoader,
+                        requestSize = cellSize,
+                        modifier = Modifier.weight(1f),
+                        contentScale = ContentScale.Crop,
+                    )
                     Spacer(Modifier.width(PAIR_GAP).fillMaxHeight().background(Color.Black))
-                    PortraitImage(neighbor, facesById[neighbor.id].orEmpty(), imageLoader, Modifier.weight(1f), ContentScale.Crop)
+                    if (partner != null) {
+                        PortraitImage(
+                            asset = partner,
+                            faces = facesById[partner.id].orEmpty(),
+                            imageLoader = imageLoader,
+                            requestSize = cellSize,
+                            modifier = Modifier.weight(1f),
+                            contentScale = ContentScale.Crop,
+                        )
+                    } else {
+                        Spacer(Modifier.weight(1f))
+                    }
                 }
             }
 
             PlayerLayout.Mode.FIT_BLUR -> {
-                // Hochformat-Fenster: ganzes Bild, Blur-Fill dahinter statt schwarzer Balken
+                // Hochformat-Fenster oder Hochkant ohne Partner: ganzes Bild, Blur-Fill
+                // dahinter statt schwarzer Balken
                 BlurredBackground(asset, imageLoader)
-                PortraitImage(asset, facesById[asset.id].orEmpty(), imageLoader, Modifier.align(Alignment.Center))
+                PortraitImage(
+                    asset = asset,
+                    faces = facesById[asset.id].orEmpty(),
+                    imageLoader = imageLoader,
+                    requestSize = stageSize,
+                    modifier = Modifier.align(Alignment.Center),
+                )
             }
 
             PlayerLayout.Mode.FULL_BLEED -> AssetImage(
@@ -481,6 +521,7 @@ private fun ImageStage(
                 kenBurnsEnabled = settings.kenBurnsEnabled,
                 intervalSeconds = settings.displayIntervalSeconds,
                 imageLoader = imageLoader,
+                requestSize = stageSize,
                 modifier = Modifier.fillMaxSize(),
             )
         }
@@ -492,6 +533,7 @@ private fun PortraitImage(
     asset: MediaAsset,
     faces: List<FaceBox>,
     imageLoader: coil3.ImageLoader,
+    requestSize: IntSize,
     modifier: Modifier = Modifier,
     contentScale: ContentScale = ContentScale.Fit,
 ) {
@@ -517,10 +559,10 @@ private fun PortraitImage(
             model = ImageRequest.Builder(context)
                 .data(asset.thumbnailUrl)
                 .apply {
-                    // Exakte Zellgröße anfordern — muss zum Preload (halbe Breite) passen,
-                    // sonst Cache-Miss beim Slide
-                    if (containerSize != IntSize.Zero) {
-                        size(containerSize.width, containerSize.height)
+                    // Feste Zellgröße schon beim ersten Compose anfordern — exakt die
+                    // Größe, die auch vorgeladen wurde, sonst dekodiert jeder Slide neu.
+                    if (requestSize.width > 0 && requestSize.height > 0) {
+                        size(requestSize.width, requestSize.height)
                     }
                 }
                 .build(),
