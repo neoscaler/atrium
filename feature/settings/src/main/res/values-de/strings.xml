@@ -2,6 +2,8 @@
 <resources>
     <!-- Settings -->
     <string name="settings_title">Einstellungen</string>
+    <string name="settings_version">Version %1$s</string>
+    <string name="settings_made_in">Made in Offenbach a.M. 🇪🇺</string>
     <string name="nav_back">Zurück</string>
     <string name="settings_server_section">Server</string>
     <string name="settings_not_connected">nicht verbunden</string>
