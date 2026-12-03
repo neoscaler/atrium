@@ -8,6 +8,7 @@ import app.atrium.core.model.MediaAsset
 import app.atrium.core.model.MediaKind
 import app.atrium.core.model.MediaSource
 import app.atrium.core.model.MediaSourceKind
+import app.atrium.core.model.showsEverything
 import app.atrium.domain.ImmichRepository
 import javax.inject.Inject
 import kotlin.math.roundToInt
@@ -52,8 +53,8 @@ class AssetFeed @Inject constructor(
                 labeled += MediaSourceKind.MEMORY to repository.memories(settings.memoryTypes)
                     .map { it.copy(source = MediaSource(MediaSourceKind.MEMORY)) }
             }
-            if (DisplaySource.ALL in settings.sources) {
-                // ALL runs the pool query only; its favorites still recur as their own bucket.
+            if (settings.showsEverything) {
+                // Voller Pool; Favoriten laufen zusätzlich als eigener Bucket.
                 val favorites = labeled.firstOrNull { it.first == MediaSourceKind.POOL }
                     ?.second.orEmpty()
                     .filter { it.isFavorite }
@@ -180,7 +181,7 @@ class AssetFeed @Inject constructor(
     }
 
     private fun plans(settings: AppSettings): List<QueryPlan> {
-        if (DisplaySource.ALL in settings.sources) {
+        if (settings.showsEverything) {
             return listOf(QueryPlan(MediaSourceKind.POOL, AssetQuery(size = QUERY_SIZE)))
         }
         return BUCKET_ORDER.mapNotNull { kind ->
@@ -191,7 +192,6 @@ class AssetFeed @Inject constructor(
     }
 
     private fun query(source: DisplaySource, settings: AppSettings): AssetQuery = when (source) {
-        DisplaySource.ALL -> AssetQuery(size = QUERY_SIZE)
         DisplaySource.ALBUMS -> AssetQuery(
             albumIds = settings.albumIds.toList().takeIf { it.isNotEmpty() },
             hasAlbums = if (settings.albumIds.isEmpty()) true else null,
@@ -248,7 +248,6 @@ class AssetFeed @Inject constructor(
         )
 
         private val SOURCE_OF = mapOf(
-            MediaSourceKind.POOL to DisplaySource.ALL,
             MediaSourceKind.ALBUM to DisplaySource.ALBUMS,
             MediaSourceKind.PERSON to DisplaySource.PEOPLE,
             MediaSourceKind.TAG to DisplaySource.TAGS,

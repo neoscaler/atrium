@@ -11,23 +11,35 @@
     <string name="settings_share_qr">Per QR teilen</string>
     <string name="settings_screensaver_hint">Als Bildschirmschoner (Dock/Laden): Android-Einstellungen → Display → Bildschirmschoner → atrium.</string>
     <string name="settings_demo_mode">Demo-Modus (lokale Beispieldaten, ohne Immich)</string>
-    <string name="settings_sources_section">Quellen</string>
-    <string name="source_all">Alle</string>
+    <string name="settings_sources_section">Medien</string>
+    <string name="settings_summary_favorites">Favorisierte Fotos</string>
+    <string name="settings_summary_all_albums">Alle Alben (%1$d)</string>
+    <string name="settings_summary_albums">Alle Alben</string>
+    <string name="settings_summary_all_people">Alle Personen (%1$d)</string>
+    <string name="settings_summary_people">Alle Personen</string>
+    <string name="settings_summary_all_tags">Alle Tags (%1$d)</string>
+    <string name="settings_summary_tags">Alle Tags</string>
+    <string name="settings_summary_none">Keine</string>
     <string name="source_albums">Alben</string>
     <string name="source_people">Personen</string>
     <string name="source_favorites">Favoriten</string>
     <string name="source_tags">Tags</string>
     <string name="source_memories">Erinnerungen</string>
-    <string name="settings_source_mode_selection">Auswahl</string>
-    <string name="settings_select_albums_all">Alben wählen (alle)</string>
-    <string name="settings_select_albums_n">Alben wählen (%1$d)</string>
-    <string name="settings_select_people_all">Personen wählen (alle)</string>
-    <string name="settings_select_people_n">Personen wählen (%1$d)</string>
-    <string name="settings_select_tags_all">Tags wählen (alle)</string>
-    <string name="settings_select_tags_n">Tags wählen (%1$d)</string>
     <string name="memory_on_this_day">On this day</string>
     <string name="memory_birthday">Geburtstag</string>
-    <string name="settings_catalog_loading">Alben/Personen/Tags werden geladen …</string>
+    <string name="settings_catalog_loading">Wird geladen …</string>
+    <plurals name="settings_summary_albums_selected">
+        <item quantity="one">%1$d von %2$d Album</item>
+        <item quantity="other">%1$d von %2$d Alben</item>
+    </plurals>
+    <plurals name="settings_summary_people_selected">
+        <item quantity="one">%1$d von %2$d Person</item>
+        <item quantity="other">%1$d von %2$d Personen</item>
+    </plurals>
+    <plurals name="settings_summary_tags_selected">
+        <item quantity="one">%1$d von %2$d Tag</item>
+        <item quantity="other">%1$d von %2$d Tags</item>
+    </plurals>
     <string name="settings_display_section">Anzeige</string>
     <string name="settings_interval">Intervall: %1$d s</string>
     <string name="settings_shuffle">Zufallsreihenfolge</string>
@@ -53,11 +65,22 @@
     <string name="settings_loc_denied_title">Standortberechtigung verweigert</string>
     <string name="settings_loc_denied_text">Das Wetter braucht die Standortberechtigung und bleibt aus. Du kannst sie jederzeit in den Systemeinstellungen erlauben.</string>
     <string name="settings_open_system_settings">Einstellungen öffnen</string>
-    <string name="picker_albums_title">Alben wählen</string>
-    <string name="picker_people_title">Personen wählen</string>
-    <string name="picker_tags_title">Tags wählen</string>
+    <string name="picker_albums_title">Alben</string>
+    <string name="picker_people_title">Personen</string>
+    <string name="picker_tags_title">Tags</string>
+    <string name="picker_memory_kinds_title">Erinnerungstypen</string>
+    <string name="picker_all_albums">Alle Alben</string>
+    <string name="picker_all_people">Alle Personen</string>
+    <string name="picker_all_tags">Alle Tags</string>
+    <string name="picker_search_albums">Alben durchsuchen</string>
+    <string name="picker_search_people">Personen durchsuchen</string>
+    <string name="picker_search_tags">Tags durchsuchen</string>
+    <string name="picker_unnamed_person">Unbenannt</string>
     <string name="picker_no_entries">Keine Einträge gefunden.</string>
-    <string name="picker_apply">Übernehmen</string>
+    <plurals name="picker_asset_count">
+        <item quantity="one">%1$d Foto</item>
+        <item quantity="other">%1$d Fotos</item>
+    </plurals>
     <string name="qr_code_content_desc">QR-Code</string>
 
     <!-- Setup -->

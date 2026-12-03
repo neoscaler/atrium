@@ -13,6 +13,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import app.atrium.core.model.AppSettings
 import app.atrium.core.model.DisplaySource
 import app.atrium.core.model.MemoryKind
+import app.atrium.core.model.POOL_SOURCES
 import app.atrium.core.model.ThemeMode
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
@@ -46,10 +47,14 @@ class SettingsStore @Inject constructor(
         showWeather = this[Keys.SHOW_WEATHER] ?: false,
         showExif = this[Keys.SHOW_EXIF] ?: false,
         showMemoryBadge = this[Keys.SHOW_MEMORY_BADGE] ?: true,
-        sources = (this[Keys.SOURCES] ?: setOf(DisplaySource.ALL.name))
+        sources = (this[Keys.SOURCES] ?: POOL_SOURCES.map { it.name }.toSet())
+            .flatMap { name ->
+                // Altbestand: "ALL" aus früheren Versionen in die konkreten Pool-Quellen übersetzen.
+                if (name == LEGACY_ALL) POOL_SOURCES.map { it.name } else listOf(name)
+            }
             .mapNotNull { runCatching { DisplaySource.valueOf(it) }.getOrNull() }
             .toSet()
-            .ifEmpty { setOf(DisplaySource.ALL) },
+            .ifEmpty { POOL_SOURCES },
         albumIds = this[Keys.ALBUM_IDS] ?: emptySet(),
         personIds = this[Keys.PERSON_IDS] ?: emptySet(),
         tagIds = this[Keys.TAG_IDS] ?: emptySet(),
@@ -102,5 +107,9 @@ class SettingsStore @Inject constructor(
         val VIDEO_SHARE_PERCENT = intPreferencesKey("video_share_percent")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val DEMO_MODE = booleanPreferencesKey("demo_mode")
+    }
+
+    private companion object {
+        const val LEGACY_ALL = "ALL"
     }
 }

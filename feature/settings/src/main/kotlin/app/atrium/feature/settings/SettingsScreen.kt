@@ -10,6 +10,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -18,10 +19,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -29,13 +30,14 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.RadioButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
@@ -49,12 +51,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
@@ -65,12 +69,13 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.atrium.core.designsystem.localizedText
 import app.atrium.core.model.Album
-import app.atrium.core.model.AppError
 import app.atrium.core.model.AppSettings
 import app.atrium.core.model.DisplaySource
 import app.atrium.core.model.MemoryKind
 import app.atrium.core.model.Person
 import app.atrium.core.model.Tag
+import app.atrium.core.model.withMemoryKindToggled
+import app.atrium.core.model.withSourceToggled
 import com.composables.icons.lucide.R as LucideR
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3WindowSizeClassApi::class)
@@ -81,73 +86,92 @@ fun SettingsScreen(
     showDemoToggle: Boolean = false,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val isWide = calculateWindowSizeClass(androidx.compose.ui.platform.LocalContext.current as android.app.Activity)
-        .widthSizeClass >= WindowWidthSizeClass.Expanded
+    val activity = LocalContext.current as? android.app.Activity
+    val isWide = activity
+        ?.let { calculateWindowSizeClass(it).widthSizeClass >= WindowWidthSizeClass.Expanded }
+        ?: false
+    var picker by remember { mutableStateOf<PickerTarget?>(null) }
+
+    val goBack = { if (picker != null) picker = null else onClose() }
 
     val content: @Composable (Modifier) -> Unit = { modifier ->
-        SettingsContent(
-            settings = state.settings,
-            serverUrl = state.serverUrl,
-            config = state.config,
-            albums = state.albums,
-            people = state.people,
-            tags = state.tags,
-            catalogLoading = state.catalogLoading,
-            catalogError = state.catalogError,
-            showDemoToggle = showDemoToggle,
-            onUpdate = viewModel::update,
-            onDisconnect = viewModel::disconnect,
-            onReloadCatalog = viewModel::loadCatalog,
-            modifier = modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(24.dp),
-        )
+        Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            val page = Modifier.widthIn(max = 840.dp).fillMaxSize()
+            val target = picker
+            if (target == null) {
+                SettingsContent(
+                    settings = state.settings,
+                    serverUrl = state.serverUrl,
+                    config = state.config,
+                    albums = state.albums,
+                    people = state.people,
+                    tags = state.tags,
+                    showDemoToggle = showDemoToggle,
+                    onUpdate = viewModel::update,
+                    onDisconnect = viewModel::disconnect,
+                    onOpenPicker = { picker = it },
+                    modifier = page.verticalScroll(rememberScrollState()).padding(24.dp),
+                )
+            } else {
+                PickerPage(
+                    target = target,
+                    settings = state.settings,
+                    albums = state.albums,
+                    people = state.people,
+                    tags = state.tags,
+                    catalog = target.catalogKind?.let(state::catalog) ?: SettingsViewModel.CatalogState(),
+                    onUpdate = viewModel::update,
+                    onRetry = { target.catalogKind?.let(viewModel::reloadCatalog) },
+                    modifier = page.padding(horizontal = 24.dp, vertical = 16.dp),
+                )
+            }
+        }
     }
 
-    if (isWide) {
-        // Tablet: Scaffold handles status-bar inset, rail on the left
-        Scaffold(
-            topBar = {
-                TopAppBar(title = {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         AtriumLogo(size = 28.dp)
-                        Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineSmall)
+                        Text(
+                            text = picker?.let { stringResource(it.titleRes) } ?: stringResource(R.string.settings_title),
+                            style = MaterialTheme.typography.headlineSmall,
+                        )
                     }
-                })
-            },
-        ) { padding ->
+                },
+                navigationIcon = {
+                    if (picker != null || !isWide) {
+                        IconButton(onClick = goBack) {
+                            Icon(
+                                painterResource(LucideR.drawable.lucide_ic_arrow_left),
+                                contentDescription = stringResource(R.string.nav_back),
+                            )
+                        }
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        if (isWide) {
             Row(Modifier.fillMaxSize().padding(padding)) {
                 NavigationRail {
                     AtriumLogo(modifier = Modifier.padding(vertical = 24.dp))
                     NavigationRailItem(
                         selected = true,
-                        onClick = onClose,
-                        icon = { Icon(painterResource(LucideR.drawable.lucide_ic_arrow_left), contentDescription = stringResource(R.string.nav_back)) },
+                        onClick = goBack,
+                        icon = {
+                            Icon(
+                                painterResource(LucideR.drawable.lucide_ic_arrow_left),
+                                contentDescription = stringResource(R.string.nav_back),
+                            )
+                        },
                         label = { Text(stringResource(R.string.nav_back)) },
                     )
                 }
                 content(Modifier.weight(1f))
             }
-        }
-    } else {
-        Scaffold(
-            topBar = {
-                TopAppBar(
-                    title = {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            AtriumLogo(size = 28.dp)
-                            Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineSmall)
-                        }
-                    },
-                    navigationIcon = {
-                        IconButton(onClick = onClose) {
-                            Icon(painterResource(LucideR.drawable.lucide_ic_arrow_left), contentDescription = stringResource(R.string.nav_back))
-                        }
-                    },
-                )
-            },
-        ) { padding ->
+        } else {
             content(Modifier.padding(padding))
         }
     }
@@ -161,17 +185,12 @@ private fun SettingsContent(
     albums: List<Album>,
     people: List<Person>,
     tags: List<Tag>,
-    catalogLoading: Boolean,
-    catalogError: AppError?,
     showDemoToggle: Boolean,
     onUpdate: ((AppSettings) -> AppSettings) -> Unit,
     onDisconnect: () -> Unit,
-    onReloadCatalog: () -> Unit,
+    onOpenPicker: (PickerTarget) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var showAlbumPicker by remember { mutableStateOf(false) }
-    var showPersonPicker by remember { mutableStateOf(false) }
-    var showTagPicker by remember { mutableStateOf(false) }
     var showQrShare by remember { mutableStateOf(false) }
     var showDisconnectConfirm by remember { mutableStateOf(false) }
     var showLocationRationale by remember { mutableStateOf(false) }
@@ -257,100 +276,14 @@ private fun SettingsContent(
             }
         }
 
-        SectionCard(stringResource(R.string.settings_sources_section)) {
-            val modeAll = DisplaySource.ALL in settings.sources
-            RadioRow(
-                label = stringResource(R.string.source_all),
-                selected = modeAll,
-                onClick = { onUpdate { s -> s.copy(sources = setOf(DisplaySource.ALL)) } },
-            )
-            RadioRow(
-                label = stringResource(R.string.settings_source_mode_selection),
-                selected = !modeAll,
-                onClick = {
-                    onUpdate { s ->
-                        val selection = s.sources - DisplaySource.ALL
-                        s.copy(sources = selection.ifEmpty { setOf(DisplaySource.FAVORITES) })
-                    }
-                },
-            )
-            if (!modeAll) {
-                SourceCheckboxRow(DisplaySource.ALBUMS, settings, onUpdate)
-                SourceCheckboxRow(DisplaySource.PEOPLE, settings, onUpdate)
-                SourceCheckboxRow(DisplaySource.FAVORITES, settings, onUpdate)
-                SourceCheckboxRow(DisplaySource.TAGS, settings, onUpdate)
-                if (DisplaySource.ALBUMS in settings.sources) {
-                    OutlinedButton(onClick = { showAlbumPicker = true }) {
-                        Text(
-                            if (settings.albumIds.isEmpty()) {
-                                stringResource(R.string.settings_select_albums_all)
-                            } else {
-                                stringResource(R.string.settings_select_albums_n, settings.albumIds.size)
-                            },
-                        )
-                    }
-                }
-                if (DisplaySource.PEOPLE in settings.sources) {
-                    OutlinedButton(onClick = { showPersonPicker = true }) {
-                        Text(
-                            if (settings.personIds.isEmpty()) {
-                                stringResource(R.string.settings_select_people_all)
-                            } else {
-                                stringResource(R.string.settings_select_people_n, settings.personIds.size)
-                            },
-                        )
-                    }
-                }
-                if (DisplaySource.TAGS in settings.sources) {
-                    OutlinedButton(onClick = { showTagPicker = true }) {
-                        Text(
-                            if (settings.tagIds.isEmpty()) {
-                                stringResource(R.string.settings_select_tags_all)
-                            } else {
-                                stringResource(R.string.settings_select_tags_n, settings.tagIds.size)
-                            },
-                        )
-                    }
-                }
-            }
-            val memoriesOn = DisplaySource.MEMORIES in settings.sources
-            CheckboxRow(stringResource(R.string.source_memories), memoriesOn) { checked ->
-                onUpdate { s ->
-                    if (checked) {
-                        s.copy(
-                            sources = s.sources + DisplaySource.MEMORIES,
-                            memoryTypes = s.memoryTypes.ifEmpty { setOf(MemoryKind.ON_THIS_DAY) },
-                        )
-                    } else {
-                        s.copy(sources = s.sources - DisplaySource.MEMORIES)
-                    }
-                }
-            }
-            MemoryKind.entries.forEach { kind ->
-                CheckboxRow(
-                    label = stringResource(memoryKindLabelRes(kind)),
-                    checked = kind in settings.memoryTypes,
-                    enabled = memoriesOn,
-                    modifier = Modifier.padding(start = 40.dp),
-                ) { checked ->
-                    onUpdate { s ->
-                        val types = if (checked) s.memoryTypes + kind else s.memoryTypes - kind
-                        if (types.isEmpty()) {
-                            s.copy(memoryTypes = types, sources = s.sources - DisplaySource.MEMORIES)
-                        } else {
-                            s.copy(memoryTypes = types)
-                        }
-                    }
-                }
-            }
-            if (catalogLoading) Text(stringResource(R.string.settings_catalog_loading), style = MaterialTheme.typography.bodyMedium)
-            catalogError?.let {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(it.localizedText(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-                    TextButton(onClick = onReloadCatalog) { Text(stringResource(R.string.settings_retry)) }
-                }
-            }
-        }
+        MediaSourcesSection(
+            settings = settings,
+            albums = albums,
+            people = people,
+            tags = tags,
+            onUpdate = onUpdate,
+            onOpenPicker = onOpenPicker,
+        )
 
         SectionCard(stringResource(R.string.settings_display_section)) {
             Text(
@@ -500,34 +433,6 @@ private fun SettingsContent(
             },
         )
     }
-
-    if (showAlbumPicker) {
-        PickerDialog(
-            title = stringResource(R.string.picker_albums_title),
-            items = albums.map { it.id to it.name },
-            selected = settings.albumIds,
-            onConfirm = { onUpdate { s -> s.copy(albumIds = it) } },
-            onDismiss = { showAlbumPicker = false },
-        )
-    }
-    if (showPersonPicker) {
-        PickerDialog(
-            title = stringResource(R.string.picker_people_title),
-            items = people.map { it.id to (it.name ?: it.id.take(8)) },
-            selected = settings.personIds,
-            onConfirm = { onUpdate { s -> s.copy(personIds = it) } },
-            onDismiss = { showPersonPicker = false },
-        )
-    }
-    if (showTagPicker) {
-        PickerDialog(
-            title = stringResource(R.string.picker_tags_title),
-            items = tags.map { it.id to it.name },
-            selected = settings.tagIds,
-            onConfirm = { onUpdate { s -> s.copy(tagIds = it) } },
-            onDismiss = { showTagPicker = false },
-        )
-    }
 }
 
 @Composable
@@ -564,22 +469,115 @@ private fun ToggleRow(
     }
 }
 
+private enum class PickerTarget(val titleRes: Int, val catalogKind: CatalogKind?) {
+    ALBUMS(R.string.picker_albums_title, CatalogKind.ALBUMS),
+    PEOPLE(R.string.picker_people_title, CatalogKind.PEOPLE),
+    TAGS(R.string.picker_tags_title, CatalogKind.TAGS),
+    MEMORY_KINDS(R.string.picker_memory_kinds_title, null),
+}
+
 @Composable
-private fun RadioRow(
+private fun MediaSourcesSection(
+    settings: AppSettings,
+    albums: List<Album>,
+    people: List<Person>,
+    tags: List<Tag>,
+    onUpdate: ((AppSettings) -> AppSettings) -> Unit,
+    onOpenPicker: (PickerTarget) -> Unit,
+) {
+    SectionCard(stringResource(R.string.settings_sources_section)) {
+        SourceRow(
+            label = stringResource(R.string.source_albums),
+            summary = catalogSummary(
+                selected = settings.albumIds.size,
+                total = albums.size,
+                allRes = R.string.settings_summary_all_albums,
+                allPlainRes = R.string.settings_summary_albums,
+                selectedRes = R.plurals.settings_summary_albums_selected,
+            ),
+            checked = DisplaySource.ALBUMS in settings.sources,
+            onCheckedChange = { checked -> onUpdate { it.withSourceToggled(DisplaySource.ALBUMS, checked) } },
+            onOpen = { onOpenPicker(PickerTarget.ALBUMS) },
+        )
+        SourceRow(
+            label = stringResource(R.string.source_people),
+            summary = catalogSummary(
+                selected = settings.personIds.size,
+                total = people.size,
+                allRes = R.string.settings_summary_all_people,
+                allPlainRes = R.string.settings_summary_people,
+                selectedRes = R.plurals.settings_summary_people_selected,
+            ),
+            checked = DisplaySource.PEOPLE in settings.sources,
+            onCheckedChange = { checked -> onUpdate { it.withSourceToggled(DisplaySource.PEOPLE, checked) } },
+            onOpen = { onOpenPicker(PickerTarget.PEOPLE) },
+        )
+        SourceRow(
+            label = stringResource(R.string.source_favorites),
+            summary = stringResource(R.string.settings_summary_favorites),
+            checked = DisplaySource.FAVORITES in settings.sources,
+            onCheckedChange = { checked -> onUpdate { it.withSourceToggled(DisplaySource.FAVORITES, checked) } },
+        )
+        SourceRow(
+            label = stringResource(R.string.source_tags),
+            summary = catalogSummary(
+                selected = settings.tagIds.size,
+                total = tags.size,
+                allRes = R.string.settings_summary_all_tags,
+                allPlainRes = R.string.settings_summary_tags,
+                selectedRes = R.plurals.settings_summary_tags_selected,
+            ),
+            checked = DisplaySource.TAGS in settings.sources,
+            onCheckedChange = { checked -> onUpdate { it.withSourceToggled(DisplaySource.TAGS, checked) } },
+            onOpen = { onOpenPicker(PickerTarget.TAGS) },
+        )
+        HorizontalDivider()
+        SourceRow(
+            label = stringResource(R.string.source_memories),
+            summary = memoriesSummary(settings),
+            checked = DisplaySource.MEMORIES in settings.sources,
+            onCheckedChange = { checked -> onUpdate { it.withSourceToggled(DisplaySource.MEMORIES, checked) } },
+            onOpen = { onOpenPicker(PickerTarget.MEMORY_KINDS) },
+        )
+    }
+}
+
+@Composable
+private fun SourceRow(
     label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
+    summary: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    onOpen: (() -> Unit)? = null,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+            .heightIn(min = 56.dp)
+            .toggleable(value = checked, role = Role.Checkbox, onValueChange = onCheckedChange),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RadioButton(selected = selected, onClick = null)
-        Text(label, style = MaterialTheme.typography.bodyLarge)
+        Checkbox(checked = checked, onCheckedChange = null)
+        Column(Modifier.weight(1f).padding(start = 4.dp)) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyLarge,
+                color = if (checked) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = summary,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (onOpen != null) {
+            IconButton(onClick = onOpen, enabled = checked) {
+                Icon(
+                    painterResource(LucideR.drawable.lucide_ic_chevron_right),
+                    contentDescription = label,
+                )
+            }
+        }
     }
 }
 
@@ -609,73 +607,208 @@ private fun CheckboxRow(
 }
 
 @Composable
-private fun SourceCheckboxRow(
-    source: DisplaySource,
+private fun catalogSummary(
+    selected: Int,
+    total: Int,
+    allRes: Int,
+    allPlainRes: Int,
+    selectedRes: Int,
+): String = when {
+    selected > 0 -> pluralStringResource(selectedRes, selected, selected, total)
+    total > 0 -> stringResource(allRes, total)
+    else -> stringResource(allPlainRes)
+}
+
+@Composable
+private fun memoriesSummary(settings: AppSettings): String {
+    if (settings.memoryTypes.isEmpty()) return stringResource(R.string.settings_summary_none)
+    val labels = settings.memoryTypes.sortedBy { it.ordinal }
+        .map { stringResource(memoryKindLabelRes(it)) }
+    return labels.joinToString(" · ")
+}
+
+@Composable
+private fun PickerPage(
+    target: PickerTarget,
     settings: AppSettings,
+    albums: List<Album>,
+    people: List<Person>,
+    tags: List<Tag>,
+    catalog: SettingsViewModel.CatalogState,
     onUpdate: ((AppSettings) -> AppSettings) -> Unit,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    CheckboxRow(label = stringResource(sourceLabelRes(source)), checked = source in settings.sources) { checked ->
-        onUpdate { s ->
-            val next = if (checked) s.sources + source else s.sources - source
-            s.copy(sources = next.ifEmpty { setOf(DisplaySource.ALL) })
+    val unnamedPerson = stringResource(R.string.picker_unnamed_person)
+    when (target) {
+        PickerTarget.MEMORY_KINDS -> MemoryKindPicker(settings, onUpdate, modifier)
+
+        PickerTarget.ALBUMS -> CatalogPicker(
+            allLabel = stringResource(R.string.picker_all_albums),
+            searchLabel = stringResource(R.string.picker_search_albums),
+            entries = albums.map { PickerEntry(it.id, it.name, it.assetCount.toInt()) },
+            selected = settings.albumIds,
+            catalog = catalog,
+            onSelectAll = { onUpdate { s -> s.copy(albumIds = emptySet()) } },
+            onToggle = { id, checked ->
+                onUpdate { s -> s.copy(albumIds = if (checked) s.albumIds + id else s.albumIds - id) }
+            },
+            onRetry = onRetry,
+            modifier = modifier,
+        )
+
+        PickerTarget.PEOPLE -> CatalogPicker(
+            allLabel = stringResource(R.string.picker_all_people),
+            searchLabel = stringResource(R.string.picker_search_people),
+            entries = people.map {
+                PickerEntry(it.id, it.name ?: unnamedPerson, null)
+            },
+            selected = settings.personIds,
+            catalog = catalog,
+            onSelectAll = { onUpdate { s -> s.copy(personIds = emptySet()) } },
+            onToggle = { id, checked ->
+                onUpdate { s -> s.copy(personIds = if (checked) s.personIds + id else s.personIds - id) }
+            },
+            onRetry = onRetry,
+            modifier = modifier,
+        )
+
+        PickerTarget.TAGS -> CatalogPicker(
+            allLabel = stringResource(R.string.picker_all_tags),
+            searchLabel = stringResource(R.string.picker_search_tags),
+            entries = tags.map { PickerEntry(it.id, it.name, null) },
+            selected = settings.tagIds,
+            catalog = catalog,
+            onSelectAll = { onUpdate { s -> s.copy(tagIds = emptySet()) } },
+            onToggle = { id, checked ->
+                onUpdate { s -> s.copy(tagIds = if (checked) s.tagIds + id else s.tagIds - id) }
+            },
+            onRetry = onRetry,
+            modifier = modifier,
+        )
+    }
+}
+
+private data class PickerEntry(val id: String, val label: String, val assetCount: Int?)
+
+@Composable
+private fun CatalogPicker(
+    allLabel: String,
+    searchLabel: String,
+    entries: List<PickerEntry>,
+    selected: Set<String>,
+    catalog: SettingsViewModel.CatalogState,
+    onSelectAll: () -> Unit,
+    onToggle: (String, Boolean) -> Unit,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var query by rememberSaveable { mutableStateOf("") }
+    val visible = if (query.isBlank()) {
+        entries
+    } else {
+        entries.filter { it.label.contains(query, ignoreCase = true) }
+    }
+
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text(searchLabel) },
+            leadingIcon = {
+                Icon(painterResource(LucideR.drawable.lucide_ic_search), contentDescription = null)
+            },
+            singleLine = true,
+        )
+        CheckboxRow(label = allLabel, checked = selected.isEmpty()) { checked ->
+            if (checked) onSelectAll()
+        }
+        HorizontalDivider()
+        when {
+            catalog.loading -> Text(
+                text = stringResource(R.string.settings_catalog_loading),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+
+            catalog.error != null -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = catalog.error.localizedText(),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                TextButton(onClick = onRetry) { Text(stringResource(R.string.settings_retry)) }
+            }
+
+            visible.isEmpty() -> Text(
+                text = stringResource(R.string.picker_no_entries),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+
+            else -> LazyColumn(
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                items(visible, key = { it.id }) { entry ->
+                    CatalogEntryRow(
+                        entry = entry,
+                        checked = entry.id in selected,
+                        onCheckedChange = { checked -> onToggle(entry.id, checked) },
+                    )
+                }
+            }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PickerDialog(
-    title: String,
-    items: List<Pair<String, String>>,
-    selected: Set<String>,
-    onConfirm: (Set<String>) -> Unit,
-    onDismiss: () -> Unit,
+private fun CatalogEntryRow(
+    entry: PickerEntry,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
 ) {
-    var selection by remember { mutableStateOf(selected) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 360.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                if (items.isEmpty()) {
-                    item { Text(stringResource(R.string.picker_no_entries)) }
-                }
-                items(items, key = { it.first }) { (id, label) ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(
-                            checked = id in selection,
-                            onCheckedChange = { checked ->
-                                selection = if (checked) selection + id else selection - id
-                            },
-                        )
-                        Text(label)
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onConfirm(selection); onDismiss() }) {
-                Text(stringResource(R.string.picker_apply))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_cancel)) }
-        },
-    )
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .toggleable(value = checked, role = Role.Checkbox, onValueChange = onCheckedChange),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(checked = checked, onCheckedChange = null)
+        Text(
+            text = entry.label,
+            modifier = Modifier.weight(1f).padding(start = 4.dp),
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        entry.assetCount?.let { count ->
+            Text(
+                text = pluralStringResource(R.plurals.picker_asset_count, count, count),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
 }
 
-private fun sourceLabelRes(source: DisplaySource): Int = when (source) {
-    DisplaySource.ALL -> R.string.source_all
-    DisplaySource.ALBUMS -> R.string.source_albums
-    DisplaySource.PEOPLE -> R.string.source_people
-    DisplaySource.FAVORITES -> R.string.source_favorites
-    DisplaySource.TAGS -> R.string.source_tags
-    DisplaySource.MEMORIES -> R.string.source_memories
+@Composable
+private fun MemoryKindPicker(
+    settings: AppSettings,
+    onUpdate: ((AppSettings) -> AppSettings) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier.verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        MemoryKind.entries.forEach { kind ->
+            CheckboxRow(
+                label = stringResource(memoryKindLabelRes(kind)),
+                checked = kind in settings.memoryTypes,
+            ) { checked ->
+                onUpdate { it.withMemoryKindToggled(kind, checked) }
+            }
+        }
+    }
 }
 
 private fun memoryKindLabelRes(kind: MemoryKind): Int = when (kind) {

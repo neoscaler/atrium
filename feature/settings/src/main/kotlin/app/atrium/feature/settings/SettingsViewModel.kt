@@ -14,13 +14,17 @@ import app.atrium.domain.ImmichRepository
 import app.atrium.domain.SecureConfigRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+enum class CatalogKind {
+    ALBUMS,
+    PEOPLE,
+    TAGS,
+}
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
@@ -30,6 +34,11 @@ class SettingsViewModel @Inject constructor(
     private val dispatchers: AppDispatchers,
 ) : ViewModel() {
 
+    data class CatalogState(
+        val loading: Boolean = false,
+        val error: AppError? = null,
+    )
+
     data class UiState(
         val settings: AppSettings = AppSettings(),
         val serverUrl: String? = null,
@@ -37,9 +46,10 @@ class SettingsViewModel @Inject constructor(
         val albums: List<Album> = emptyList(),
         val people: List<Person> = emptyList(),
         val tags: List<Tag> = emptyList(),
-        val catalogLoading: Boolean = false,
-        val catalogError: AppError? = null,
-    )
+        val catalogs: Map<CatalogKind, CatalogState> = emptyMap(),
+    ) {
+        fun catalog(kind: CatalogKind): CatalogState = catalogs[kind] ?: CatalogState()
+    }
 
     private val _state = MutableStateFlow(UiState())
     val state: StateFlow<UiState> = _state.asStateFlow()
@@ -53,29 +63,31 @@ class SettingsViewModel @Inject constructor(
                 _state.update { it.copy(serverUrl = config?.baseUrl, config = config) }
             }
         }
-        loadCatalog()
+        CatalogKind.entries.forEach(::reloadCatalog)
     }
 
-    fun loadCatalog() {
+    fun reloadCatalog(kind: CatalogKind) {
+        if (_state.value.catalog(kind).loading) return
+        _state.update { it.copy(catalogs = it.catalogs + (kind to CatalogState(loading = true))) }
+        when (kind) {
+            CatalogKind.ALBUMS -> load(kind, immichRepository::albums) { state, value -> state.copy(albums = value) }
+            CatalogKind.PEOPLE -> load(kind, immichRepository::people) { state, value -> state.copy(people = value) }
+            CatalogKind.TAGS -> load(kind, immichRepository::tags) { state, value -> state.copy(tags = value) }
+        }
+    }
+
+    private fun <T> load(kind: CatalogKind, fetch: suspend () -> T, apply: (UiState, T) -> UiState) {
         viewModelScope.launch(dispatchers.io) {
-            _state.update { it.copy(catalogLoading = true, catalogError = null) }
-            val (albums, people, tags) = coroutineScope {
-                val albums = async { runCatching { immichRepository.albums() } }
-                val people = async { runCatching { immichRepository.people() } }
-                val tags = async { runCatching { immichRepository.tags() } }
-                Triple(albums.await(), people.await(), tags.await())
-            }
-            val error = (albums.exceptionOrNull() ?: people.exceptionOrNull() ?: tags.exceptionOrNull())
-                ?.let { AppError.from(it) }
-            _state.update {
-                it.copy(
-                    catalogLoading = false,
-                    albums = albums.getOrDefault(emptyList()),
-                    people = people.getOrDefault(emptyList()),
-                    tags = tags.getOrDefault(emptyList()),
-                    catalogError = error,
-                )
-            }
+            runCatching { fetch() }.fold(
+                onSuccess = { value ->
+                    _state.update { apply(it, value).copy(catalogs = it.catalogs + (kind to CatalogState())) }
+                },
+                onFailure = { error ->
+                    _state.update {
+                        it.copy(catalogs = it.catalogs + (kind to CatalogState(error = AppError.from(error))))
+                    }
+                },
+            )
         }
     }
 

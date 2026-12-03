@@ -11,23 +11,35 @@
     <string name="settings_share_qr">Share via QR</string>
     <string name="settings_screensaver_hint">As screensaver (dock/charging): Android Settings → Display → Screensaver → atrium.</string>
     <string name="settings_demo_mode">Demo mode (local sample data, without Immich)</string>
-    <string name="settings_sources_section">Sources</string>
-    <string name="source_all">All</string>
+    <string name="settings_sources_section">Media</string>
+    <string name="settings_summary_favorites">Favorite photos</string>
+    <string name="settings_summary_all_albums">All albums (%1$d)</string>
+    <string name="settings_summary_albums">All albums</string>
+    <string name="settings_summary_all_people">All people (%1$d)</string>
+    <string name="settings_summary_people">All people</string>
+    <string name="settings_summary_all_tags">All tags (%1$d)</string>
+    <string name="settings_summary_tags">All tags</string>
+    <string name="settings_summary_none">None</string>
     <string name="source_albums">Albums</string>
     <string name="source_people">People</string>
     <string name="source_favorites">Favorites</string>
     <string name="source_tags">Tags</string>
     <string name="source_memories">Memories</string>
-    <string name="settings_source_mode_selection">Selection</string>
-    <string name="settings_select_albums_all">Select albums (all)</string>
-    <string name="settings_select_albums_n">Select albums (%1$d)</string>
-    <string name="settings_select_people_all">Select people (all)</string>
-    <string name="settings_select_people_n">Select people (%1$d)</string>
-    <string name="settings_select_tags_all">Select tags (all)</string>
-    <string name="settings_select_tags_n">Select tags (%1$d)</string>
     <string name="memory_on_this_day">On this day</string>
     <string name="memory_birthday">Birthday</string>
-    <string name="settings_catalog_loading">Loading albums/people/tags …</string>
+    <string name="settings_catalog_loading">Loading …</string>
+    <plurals name="settings_summary_albums_selected">
+        <item quantity="one">%1$d of %2$d album</item>
+        <item quantity="other">%1$d of %2$d albums</item>
+    </plurals>
+    <plurals name="settings_summary_people_selected">
+        <item quantity="one">%1$d of %2$d person</item>
+        <item quantity="other">%1$d of %2$d people</item>
+    </plurals>
+    <plurals name="settings_summary_tags_selected">
+        <item quantity="one">%1$d of %2$d tag</item>
+        <item quantity="other">%1$d of %2$d tags</item>
+    </plurals>
     <string name="settings_display_section">Display</string>
     <string name="settings_interval">Interval: %1$d s</string>
     <string name="settings_shuffle">Shuffle</string>
@@ -53,11 +65,22 @@
     <string name="settings_loc_denied_title">Location permission denied</string>
     <string name="settings_loc_denied_text">Weather needs the location permission and stays off. You can grant it anytime in the system settings.</string>
     <string name="settings_open_system_settings">Open settings</string>
-    <string name="picker_albums_title">Select albums</string>
-    <string name="picker_people_title">Select people</string>
-    <string name="picker_tags_title">Select tags</string>
+    <string name="picker_albums_title">Albums</string>
+    <string name="picker_people_title">People</string>
+    <string name="picker_tags_title">Tags</string>
+    <string name="picker_memory_kinds_title">Memory types</string>
+    <string name="picker_all_albums">All albums</string>
+    <string name="picker_all_people">All people</string>
+    <string name="picker_all_tags">All tags</string>
+    <string name="picker_search_albums">Search albums</string>
+    <string name="picker_search_people">Search people</string>
+    <string name="picker_search_tags">Search tags</string>
+    <string name="picker_unnamed_person">Unnamed</string>
     <string name="picker_no_entries">No entries found.</string>
-    <string name="picker_apply">Apply</string>
+    <plurals name="picker_asset_count">
+        <item quantity="one">%1$d photo</item>
+        <item quantity="other">%1$d photos</item>
+    </plurals>
     <string name="qr_code_content_desc">QR code</string>
 
     <!-- Setup -->

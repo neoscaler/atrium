@@ -12,6 +12,7 @@ import app.atrium.core.model.MediaKind
 import app.atrium.core.model.MediaSourceKind
 import app.atrium.core.model.MemoryKind
 import app.atrium.core.model.Person
+import app.atrium.core.model.POOL_SOURCES
 import app.atrium.core.model.Tag
 import app.atrium.domain.ImmichRepository
 import kotlin.random.Random
@@ -83,17 +84,10 @@ class AssetFeedTest {
     private fun feed(repo: ImmichRepository) = AssetFeed(repo, AppDispatchers())
 
     @Test
-    fun `ALL ist exklusiv und ignoriert die anderen Quellen`() = runBlocking {
+    fun `Alle Pool-Quellen laden den kompletten Pool und ignorieren Filter`() = runBlocking {
         val repo = FakeRepo(search = { listOf(asset("a1")) })
         val settings = AppSettings(
-            sources = setOf(
-                DisplaySource.ALL,
-                DisplaySource.ALBUMS,
-                DisplaySource.PEOPLE,
-                DisplaySource.TAGS,
-                DisplaySource.FAVORITES,
-                DisplaySource.MEMORIES,
-            ),
+            sources = POOL_SOURCES + DisplaySource.MEMORIES,
             albumIds = setOf("al1"),
             personIds = setOf("p1"),
             tagIds = setOf("t1"),
@@ -138,19 +132,19 @@ class AssetFeedTest {
     @Test
     fun `Videoabfragen folgen showVideos und Anteil`() = runBlocking {
         val off = FakeRepo()
-        feed(off).load(AppSettings(sources = setOf(DisplaySource.ALL), showVideos = false), Random(1))
+        feed(off).load(AppSettings(sources = POOL_SOURCES, showVideos = false), Random(1))
         assertEquals(listOf(MediaKind.IMAGE), off.queries.map { it.mediaKind })
 
         val on = FakeRepo()
         feed(on).load(
-            AppSettings(sources = setOf(DisplaySource.ALL), showVideos = true, videoSharePercent = 10),
+            AppSettings(sources = POOL_SOURCES, showVideos = true, videoSharePercent = 10),
             Random(1),
         )
         assertEquals(listOf(MediaKind.IMAGE, MediaKind.VIDEO), on.queries.map { it.mediaKind })
 
         val only = FakeRepo()
         feed(only).load(
-            AppSettings(sources = setOf(DisplaySource.ALL), showVideos = true, videoSharePercent = 100),
+            AppSettings(sources = POOL_SOURCES, showVideos = true, videoSharePercent = 100),
             Random(1),
         )
         assertEquals(listOf(MediaKind.VIDEO), only.queries.map { it.mediaKind })
@@ -219,7 +213,7 @@ class AssetFeedTest {
         val repo = FakeRepo(search = { pool }, memories = memories)
         val settings = AppSettings(
             shuffle = true,
-            sources = setOf(DisplaySource.ALL, DisplaySource.FAVORITES, DisplaySource.MEMORIES),
+            sources = POOL_SOURCES + DisplaySource.MEMORIES,
         )
 
         for (seed in 1..8) {
@@ -256,7 +250,7 @@ class AssetFeedTest {
         )
         val settings = AppSettings(
             shuffle = false,
-            sources = setOf(DisplaySource.ALL, DisplaySource.MEMORIES),
+            sources = POOL_SOURCES + DisplaySource.MEMORIES,
         )
         val result = feed(repo).load(settings, Random(1)).getOrThrow()
 
@@ -274,7 +268,7 @@ class AssetFeedTest {
         })
         val settings = AppSettings(
             shuffle = false,
-            sources = setOf(DisplaySource.ALL),
+            sources = POOL_SOURCES,
             showVideos = true,
             videoSharePercent = 50,
         )
