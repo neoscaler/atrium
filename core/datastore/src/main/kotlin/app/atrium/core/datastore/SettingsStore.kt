@@ -49,10 +49,10 @@ class SettingsStore @Inject constructor(
         personIds = this[Keys.PERSON_IDS] ?: emptySet(),
         tagIds = this[Keys.TAG_IDS] ?: emptySet(),
         favoritesOnly = this[Keys.FAVORITES_ONLY] ?: false,
-        memoryTypes = (this[Keys.MEMORY_TYPES] ?: emptySet())
+        memoryTypes = (this[Keys.MEMORY_TYPES] ?: setOf(MemoryKind.ON_THIS_DAY.name))
             .mapNotNull { runCatching { MemoryKind.valueOf(it) }.getOrNull() }
             .toSet(),
-        videoSharePercent = (this[Keys.VIDEO_SHARE_PERCENT] ?: 10).coerceIn(0, 100),
+        videoSharePercent = (this[Keys.VIDEO_SHARE_PERCENT] ?: 5).coerceIn(0, 100),
         memorySharePercent = (this[Keys.MEMORY_SHARE_PERCENT] ?: 10).coerceIn(0, 100),
         themeMode = this[Keys.THEME_MODE]
             ?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }

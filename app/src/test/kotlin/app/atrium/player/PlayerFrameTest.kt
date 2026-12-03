@@ -209,7 +209,7 @@ class PlayerFrameTest {
             override suspend fun searchAssets(query: AssetQuery) = AssetPage(assets, null)
             override suspend fun facesFor(assetId: String) = faces
         }
-        val settingsFlow = MutableStateFlow(AppSettings(displayIntervalSeconds = 3600))
+        val settingsFlow = MutableStateFlow(AppSettings(displayIntervalSeconds = 3600, showVideos = false, memoryTypes = emptySet()))
         val settingsRepo = object : AppSettingsRepository {
             override val settings: Flow<AppSettings> = settingsFlow
             override suspend fun update(transform: (AppSettings) -> AppSettings) {

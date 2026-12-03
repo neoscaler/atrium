@@ -13,8 +13,8 @@ class AppSettingsTest {
 
         assertFalse(settings.filter.isActive)
         assertTrue(settings.showVideos)
-        assertEquals(10, settings.videoSharePercent)
-        assertTrue(settings.memoryTypes.isEmpty())
+        assertEquals(5, settings.videoSharePercent)
+        assertEquals(setOf(MemoryKind.ON_THIS_DAY), settings.memoryTypes)
     }
 
     @Test

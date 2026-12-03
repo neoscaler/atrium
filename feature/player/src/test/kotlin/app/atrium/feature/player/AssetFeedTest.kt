@@ -206,7 +206,7 @@ class AssetFeedTest {
             memories = memories,
         )
 
-        val without = feed(repo).load(AppSettings(), Random(1)).getOrThrow()
+        val without = feed(repo).load(AppSettings(memoryTypes = emptySet()), Random(1)).getOrThrow()
         assertEquals(100, without.size)
         assertTrue(without.none { it.source?.kind == MediaSourceKind.MEMORY })
 
