@@ -11,41 +11,88 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-// Night scheme for the 10-foot display: near black, neutral accents instead of default M3 purple.
+// Palette taken from the launcher icon (atrium lightwell):
+// slate ground #1E2630, cream frame #EFE9DC, amber light core #E2A93B.
+private val SlateInk = Color(0xFF1E2630)
+private val SlateDeep = Color(0xFF141A22)
+private val Cream = Color(0xFFEFE9DC)
+private val Amber = Color(0xFFE2A93B)
+private val AmberInk = Color(0xFF8C5A00)
+
+// Night scheme for the 10-foot display: slate ground, cream ink, amber light core.
 private val NightDarkScheme = darkColorScheme(
-    primary = Color(0xFFE8E8EA),
-    onPrimary = Color(0xFF141416),
-    primaryContainer = Color(0xFF2A2A2E),
-    onPrimaryContainer = Color(0xFFE8E8EA),
-    secondaryContainer = Color(0xFF2A2A2E),
-    onSecondaryContainer = Color(0xFFE8E8EA),
-    background = Color(0xFF0B0B0D),
-    surface = Color(0xFF0B0B0D),
-    surfaceVariant = Color(0xFF1C1C1F),
-    onSurface = Color(0xFFF2F2F4),
-    onSurfaceVariant = Color(0xFFB9B9C0),
-    outline = Color(0xFF3A3A40),
+    primary = Amber,
+    onPrimary = Color(0xFF2A1E00),
+    primaryContainer = Color(0xFF4A3712),
+    onPrimaryContainer = Color(0xFFF6E2B8),
+    inversePrimary = AmberInk,
+    secondary = Color(0xFFD6C7A8),
+    onSecondary = Color(0xFF2A2415),
+    secondaryContainer = Color(0xFF3A3426),
+    onSecondaryContainer = Cream,
+    tertiary = Color(0xFFC3C8CF),
+    onTertiary = SlateInk,
+    tertiaryContainer = Color(0xFF2F3944),
+    onTertiaryContainer = Color(0xFFDFE3E8),
+    background = SlateDeep,
+    onBackground = Cream,
+    surface = SlateInk,
+    onSurface = Cream,
+    surfaceVariant = Color(0xFF2A3340),
+    onSurfaceVariant = Color(0xFFB9B4A6),
+    surfaceTint = Amber,
+    surfaceContainerLowest = Color(0xFF10151B),
+    surfaceContainerLow = Color(0xFF1A212A),
+    surfaceContainer = SlateInk,
+    surfaceContainerHigh = Color(0xFF28323D),
+    surfaceContainerHighest = Color(0xFF333E4B),
+    inverseSurface = Cream,
+    inverseOnSurface = SlateInk,
+    outline = Color(0xFF4E5A68),
+    outlineVariant = Color(0xFF333E4B),
     error = Color(0xFFF2B8B5),
     onError = Color(0xFF601410),
+    errorContainer = Color(0xFF8C1D18),
+    onErrorContainer = Color(0xFFF9DEDC),
+    scrim = Color(0xFF000000),
 )
 
-// Day scheme: the night scheme's grey family inverted — no stock M3 purple,
-// the near-black ink stays primary. Composed for readability, not a mechanical invert.
+// Day scheme: cream ground, slate ink, amber as a darker ink accent so text stays readable.
 private val DayLightScheme = lightColorScheme(
-    primary = Color(0xFF141416),
-    onPrimary = Color(0xFFF2F2F4),
-    primaryContainer = Color(0xFFE4E4E8),
-    onPrimaryContainer = Color(0xFF141416),
-    secondaryContainer = Color(0xFFE4E4E8),
-    onSecondaryContainer = Color(0xFF141416),
-    background = Color(0xFFFBFBFC),
-    surface = Color(0xFFFBFBFC),
-    surfaceVariant = Color(0xFFECECEE),
-    onSurface = Color(0xFF141416),
-    onSurfaceVariant = Color(0xFF5F5F68),
-    outline = Color(0xFFC6C6CC),
+    primary = AmberInk,
+    onPrimary = Color(0xFFFFF7E8),
+    primaryContainer = Color(0xFFF6E2B8),
+    onPrimaryContainer = Color(0xFF2A1E00),
+    inversePrimary = Amber,
+    secondary = Color(0xFF5C5342),
+    onSecondary = Color(0xFFFFF7E8),
+    secondaryContainer = Color(0xFFEAE2CF),
+    onSecondaryContainer = SlateInk,
+    tertiary = Color(0xFF4A5563),
+    onTertiary = Color(0xFFFBF8F0),
+    tertiaryContainer = Color(0xFFDDE2E8),
+    onTertiaryContainer = SlateDeep,
+    background = Color(0xFFFBF8F0),
+    onBackground = SlateInk,
+    surface = Color(0xFFFBF8F0),
+    onSurface = SlateInk,
+    surfaceVariant = Color(0xFFEDE7DB),
+    onSurfaceVariant = Color(0xFF5C5749),
+    surfaceTint = AmberInk,
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFF6F1E7),
+    surfaceContainer = Color(0xFFF1EBDD),
+    surfaceContainerHigh = Color(0xFFEAE3D3),
+    surfaceContainerHighest = Color(0xFFE3DBCA),
+    inverseSurface = Color(0xFF2A3340),
+    inverseOnSurface = Color(0xFFF6F1E4),
+    outline = Color(0xFF8A8374),
+    outlineVariant = Color(0xFFD8D0BF),
     error = Color(0xFFA8352C),
     onError = Color(0xFFFFFFFF),
+    errorContainer = Color(0xFFFFDAD6),
+    onErrorContainer = Color(0xFF410002),
+    scrim = Color(0xFF000000),
 )
 
 private val AtriumTypography = Typography(
