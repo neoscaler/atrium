@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,10 +25,8 @@ import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
-import app.atrium.core.common.AppLogger
-import com.google.mlkit.vision.barcode.BarcodeScanning
-import com.google.mlkit.vision.barcode.common.Barcode
-import com.google.mlkit.vision.common.InputImage
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 
 @Composable
 fun QrScanner(
@@ -37,7 +36,7 @@ fun QrScanner(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val cameraProviderFuture = remember { ProcessCameraProvider.getInstance(context) }
-    var delivered by remember { mutableStateOf(false) }
+    val analysisExecutor: ExecutorService = remember { Executors.newSingleThreadExecutor() }
     var hasCameraPermission by remember {
         mutableStateOf(
             ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
@@ -52,13 +51,17 @@ fun QrScanner(
         if (!hasCameraPermission) permissionLauncher.launch(Manifest.permission.CAMERA)
     }
 
+    DisposableEffect(Unit) {
+        onDispose { analysisExecutor.shutdown() }
+    }
+
     Box(Modifier.fillMaxSize()) {
         if (hasCameraPermission) {
             AndroidView(
                 modifier = Modifier.fillMaxSize(),
                 factory = { ctx ->
                     val previewView = PreviewView(ctx)
-                    val executor = ContextCompat.getMainExecutor(ctx)
+                    val mainExecutor = ContextCompat.getMainExecutor(ctx)
                     cameraProviderFuture.addListener({
                         val cameraProvider = cameraProviderFuture.get()
                         val preview = Preview.Builder().build().also {
@@ -67,29 +70,9 @@ fun QrScanner(
                         val analysis = ImageAnalysis.Builder()
                             .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                             .build()
-                        analysis.setAnalyzer(executor) { imageProxy ->
-                            val mediaImage = imageProxy.image
-                            if (mediaImage != null && !delivered) {
-                                val image = InputImage.fromMediaImage(
-                                    mediaImage,
-                                    imageProxy.imageInfo.rotationDegrees,
-                                )
-                                BarcodeScanning.getClient().process(image)
-                                    .addOnSuccessListener { barcodes ->
-                                        val qr = barcodes.firstOrNull { it.format == Barcode.FORMAT_QR_CODE }
-                                        if (qr?.rawValue != null && !delivered) {
-                                            delivered = true
-                                            onResult(qr.rawValue!!)
-                                        }
-                                    }
-                                    .addOnFailureListener { e ->
-                                        AppLogger.e("QrScanner", "barcode detection failed", e)
-                                    }
-                                    .addOnCompleteListener { imageProxy.close() }
-                            } else {
-                                imageProxy.close()
-                            }
-                        }
+                        analysis.setAnalyzer(analysisExecutor, QrAnalyzer { value ->
+                            previewView.post { onResult(value) }
+                        })
                         cameraProvider.unbindAll()
                         cameraProvider.bindToLifecycle(
                             lifecycleOwner,
@@ -97,7 +80,7 @@ fun QrScanner(
                             preview,
                             analysis,
                         )
-                    }, executor)
+                    }, mainExecutor)
                     previewView
                 },
             )
