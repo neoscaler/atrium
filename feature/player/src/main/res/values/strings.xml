@@ -2,14 +2,23 @@
 <resources>
     <string name="player_loading">Loading media …</string>
     <string name="player_retry">Retry</string>
+    <string name="player_retrying">Retrying automatically …</string>
+    <string name="player_no_media_title">No media found</string>
     <string name="player_no_media">No media found in the selected sources.</string>
     <string name="player_open_settings">Settings</string>
-    <string name="error_image_load">Image could not be loaded.</string>
-    <string name="error_video_load">Video could not be played.</string>
+    <string name="player_asset_image_failed">Photo skipped</string>
+    <string name="player_asset_video_failed">Video skipped</string>
+    <string name="player_error_no_network_title">No connection</string>
+    <string name="player_error_timeout_title">Server too slow</string>
+    <string name="player_error_unauthorized_title">API key rejected</string>
+    <string name="player_error_not_configured_title">Not set up yet</string>
+    <string name="player_error_http_title">Server error</string>
+    <string name="player_error_unknown_title">Something went wrong</string>
     <string name="player_cd_back">Back</string>
     <string name="player_cd_pause_play">Pause/Play</string>
     <string name="player_cd_next">Next</string>
     <string name="player_cd_settings">Settings</string>
+    <string name="player_swipe_hint">Swipe left or right to change photo</string>
     <string name="source_badge_favorite">Favorite</string>
     <string name="source_badge_album">Album</string>
     <string name="source_badge_person">Person</string>

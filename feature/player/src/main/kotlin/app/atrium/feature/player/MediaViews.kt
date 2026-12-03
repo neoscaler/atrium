@@ -6,7 +6,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -42,6 +41,7 @@ import app.atrium.core.ui.SmartCrop
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import com.composables.icons.lucide.R as LucideR
 
 private const val KEN_BURNS_SCALE_FROM = 1.08f
 private const val KEN_BURNS_SCALE_TO = 1.25f
@@ -156,10 +156,12 @@ fun AssetImage(
                 },
         )
         if (loadError) {
-            Text(
-                text = stringResource(R.string.error_image_load),
-                color = Color.White,
-                modifier = Modifier.align(Alignment.Center).padding(24.dp),
+            AssetSkipChip(
+                icon = LucideR.drawable.lucide_ic_image_off,
+                text = stringResource(R.string.player_asset_image_failed),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 96.dp),
             )
         }
     }
@@ -190,10 +192,12 @@ fun AssetVideo(
             update = { it.player = exoPlayer },
         )
         if (loadError) {
-            Text(
-                text = stringResource(R.string.error_video_load),
-                color = Color.White,
-                modifier = Modifier.align(Alignment.Center).padding(24.dp),
+            AssetSkipChip(
+                icon = LucideR.drawable.lucide_ic_video_off,
+                text = stringResource(R.string.player_asset_video_failed),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 96.dp),
             )
         }
     }

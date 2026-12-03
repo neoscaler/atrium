@@ -2,14 +2,23 @@
 <resources>
     <string name="player_loading">Medien werden geladen …</string>
     <string name="player_retry">Erneut versuchen</string>
+    <string name="player_retrying">Neuer Versuch läuft automatisch …</string>
+    <string name="player_no_media_title">Keine Medien gefunden</string>
     <string name="player_no_media">Keine Medien in den gewählten Quellen gefunden.</string>
     <string name="player_open_settings">Einstellungen</string>
-    <string name="error_image_load">Bild konnte nicht geladen werden.</string>
-    <string name="error_video_load">Video konnte nicht abgespielt werden.</string>
+    <string name="player_asset_image_failed">Foto übersprungen</string>
+    <string name="player_asset_video_failed">Video übersprungen</string>
+    <string name="player_error_no_network_title">Keine Verbindung</string>
+    <string name="player_error_timeout_title">Server antwortet nicht</string>
+    <string name="player_error_unauthorized_title">API-Key ungültig</string>
+    <string name="player_error_not_configured_title">Nicht eingerichtet</string>
+    <string name="player_error_http_title">Serverfehler</string>
+    <string name="player_error_unknown_title">Unerwarteter Fehler</string>
     <string name="player_cd_back">Zurück</string>
     <string name="player_cd_pause_play">Pause/Wiedergabe</string>
     <string name="player_cd_next">Weiter</string>
     <string name="player_cd_settings">Einstellungen</string>
+    <string name="player_swipe_hint">Nach links oder rechts wischen, um das Foto zu wechseln</string>
     <string name="source_badge_favorite">Favorit</string>
     <string name="source_badge_album">Album</string>
     <string name="source_badge_person">Person</string>

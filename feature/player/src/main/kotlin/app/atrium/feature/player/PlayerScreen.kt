@@ -3,13 +3,13 @@ package app.atrium.feature.player
 import android.content.Context
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,14 +23,11 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -52,9 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.exoplayer.ExoPlayer
-import app.atrium.core.designsystem.localizedText
 import app.atrium.core.input.DisplayInput
-import app.atrium.core.model.AppError
 import app.atrium.core.model.FaceBox
 import app.atrium.core.model.MediaAsset
 import app.atrium.core.model.MediaKind
@@ -91,6 +86,10 @@ fun PlayerScreen(
         }
     }
 
+    // Drag in page units for the swipe hint. Kept as a state object so touch
+    // updates reach only the indicator, not the whole player tree.
+    val swipeDrag = remember { mutableFloatStateOf(0f) }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -106,6 +105,7 @@ fun PlayerScreen(
                     onDragStart = {
                         dragDistance = 0f
                         triggered = false
+                        swipeDrag.floatValue = 0f
                     },
                     onDragEnd = {
                         if (!triggered && abs(dragDistance) > SWIPE_THRESHOLD_PX) {
@@ -113,10 +113,17 @@ fun PlayerScreen(
                         }
                         dragDistance = 0f
                         triggered = false
+                        swipeDrag.floatValue = 0f
+                    },
+                    onDragCancel = {
+                        dragDistance = 0f
+                        triggered = false
+                        swipeDrag.floatValue = 0f
                     },
                     onDrag = { change, dragAmount ->
                         change.consume()
                         dragDistance += dragAmount.x
+                        swipeDrag.floatValue = (dragDistance / SWIPE_THRESHOLD_PX).coerceIn(-1f, 1f)
                         if (!triggered && abs(dragDistance) > SWIPE_THRESHOLD_PX) {
                             triggered = true
                             viewModel.onInput(if (dragDistance < 0) DisplayInput.Next else DisplayInput.Previous)
@@ -168,58 +175,15 @@ fun PlayerScreen(
             preloadController.sync(targets)
         }
         if (state.loading && current == null) {
-            Text(
-                text = stringResource(R.string.player_loading),
-                style = MaterialTheme.typography.bodyLarge,
-                color = Color.White,
-                modifier = Modifier.align(Alignment.Center),
-            )
+            LoadingIndicator(modifier = Modifier.align(Alignment.Center))
         }
         if (state.noMedia && current == null && !state.loading) {
-            Column(
-                modifier = Modifier.align(Alignment.Center),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.player_no_media),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = Color.White,
-                )
-                TextButton(
-                    onClick = onOpenSettings,
-                    colors = ButtonDefaults.textButtonColors(contentColor = Color.White),
-                ) {
-                    Text(stringResource(R.string.player_open_settings))
-                }
-            }
-        }
-        state.error?.let { error ->
-            // Player-Text immer weiß auf schwarzem Grund (siehe Overlays.kt):
-            // Theme-Farben sind im Light-Schema auf dem Foto-Grund unlesbar.
-            Column(
-                modifier = Modifier.align(Alignment.Center),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Text(
-                    text = error.localizedText(),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = Color.White,
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(
-                        onClick = { viewModel.reload() },
-                        colors = ButtonDefaults.textButtonColors(contentColor = Color.White),
-                    ) { Text(stringResource(R.string.player_retry)) }
-                    if (error is AppError.Unauthorized || error is AppError.NotConfigured) {
-                        TextButton(
-                            onClick = onOpenSettings,
-                            colors = ButtonDefaults.textButtonColors(contentColor = Color.White),
-                        ) { Text(stringResource(R.string.player_open_settings)) }
-                    }
-                }
-            }
+            NoMediaPanel(
+                onOpenSettings = onOpenSettings,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(horizontal = 24.dp),
+            )
         }
 
         if (current != null) {
@@ -386,17 +350,35 @@ fun PlayerScreen(
                         .windowInsetsPadding(WindowInsets.safeDrawing)
                         .padding(bottom = verticalInset + 4.dp)
                         .background(Color.Black.copy(alpha = 0.3f), CircleShape)
-                        .padding(6.dp),
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(
-                        // gallery-horizontal: mehrere "Screens" nebeneinander = Swipe in beide Richtungen
-                        painter = painterResource(LucideR.drawable.lucide_ic_gallery_horizontal),
-                        contentDescription = null,
-                        tint = Color.White.copy(alpha = 0.6f),
-                        modifier = Modifier.size(if (compact) 20.dp else 28.dp),
+                    SwipeHintIndicator(
+                        dragProgress = swipeDrag,
+                        contentDescription = stringResource(R.string.player_swipe_hint),
                     )
                 }
+            }
+        }
+
+        // Fehlerkarte über allem: liegt auch über noch sichtbarem Medium aus dem letzten
+        // erfolgreichen Load, damit der Zustand nicht mit dem Bild konkurriert.
+        AnimatedContent(
+            targetState = state.error,
+            transitionSpec = {
+                (errorPanelEnterTransition togetherWith errorPanelExitTransition)
+            },
+            contentAlignment = Alignment.Center,
+            label = "error",
+            modifier = Modifier.align(Alignment.Center),
+        ) { error ->
+            if (error != null) {
+                AppErrorPanel(
+                    error = error,
+                    onRetry = { viewModel.reload() },
+                    onOpenSettings = onOpenSettings,
+                    modifier = Modifier.padding(horizontal = 24.dp),
+                )
             }
         }
     }
@@ -497,10 +479,12 @@ private fun PortraitImage(
             modifier = Modifier.fillMaxSize(),
         )
         if (loadError) {
-            Text(
-                text = stringResource(R.string.error_image_load),
-                color = Color.White,
-                modifier = Modifier.align(Alignment.Center).padding(24.dp),
+            AssetSkipChip(
+                icon = LucideR.drawable.lucide_ic_image_off,
+                text = stringResource(R.string.player_asset_image_failed),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 96.dp),
             )
         }
     }

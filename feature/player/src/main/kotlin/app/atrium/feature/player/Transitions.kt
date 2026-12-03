@@ -8,8 +8,11 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.ui.unit.IntOffset
 import app.atrium.core.model.MediaAsset
 import kotlin.math.roundToInt
@@ -72,6 +75,20 @@ fun assetTransitionSpec(
                 ) togetherWith ExitTransition.KeepUntilTransitionsFinished
         }
     }
+
+/** Error panel: short, with a small spring scale — the card is an interruption and gets weight. */
+private const val ERROR_ENTER_MS = 260
+private const val ERROR_EXIT_MS = 180
+
+val errorPanelEnterTransition: EnterTransition =
+    fadeIn(tween(ERROR_ENTER_MS, easing = FastOutSlowInEasing)) +
+        scaleIn(
+            animationSpec = spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow),
+            initialScale = 0.94f,
+        )
+
+val errorPanelExitTransition: ExitTransition =
+    fadeOut(tween(ERROR_EXIT_MS, easing = FastOutSlowInEasing))
 
 /** Controls hint enter: quick enough to answer a tap. Fade only — it is a hint, not content. */
 val controlsEnterTransition: EnterTransition =
