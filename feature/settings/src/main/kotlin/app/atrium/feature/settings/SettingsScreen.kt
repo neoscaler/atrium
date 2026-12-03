@@ -36,8 +36,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -94,40 +92,6 @@ fun SettingsScreen(
 
     val goBack = { if (picker != null) picker = null else onClose() }
 
-    val content: @Composable (Modifier) -> Unit = { modifier ->
-        Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-            val page = Modifier.widthIn(max = 840.dp).fillMaxSize()
-            val target = picker
-            if (target == null) {
-                SettingsContent(
-                    settings = state.settings,
-                    serverUrl = state.serverUrl,
-                    config = state.config,
-                    albums = state.albums,
-                    people = state.people,
-                    tags = state.tags,
-                    showDemoToggle = showDemoToggle,
-                    onUpdate = viewModel::update,
-                    onDisconnect = viewModel::disconnect,
-                    onOpenPicker = { picker = it },
-                    modifier = page.verticalScroll(rememberScrollState()).padding(24.dp),
-                )
-            } else {
-                PickerPage(
-                    target = target,
-                    settings = state.settings,
-                    albums = state.albums,
-                    people = state.people,
-                    tags = state.tags,
-                    catalog = target.catalogKind?.let(state::catalog) ?: SettingsViewModel.CatalogState(),
-                    onUpdate = viewModel::update,
-                    onRetry = { target.catalogKind?.let(viewModel::reloadCatalog) },
-                    modifier = page.padding(horizontal = 24.dp, vertical = 16.dp),
-                )
-            }
-        }
-    }
-
     Scaffold(
         topBar = {
             TopAppBar(
@@ -136,43 +100,56 @@ fun SettingsScreen(
                         AtriumLogo(size = 28.dp)
                         Text(
                             text = picker?.let { stringResource(it.titleRes) } ?: stringResource(R.string.settings_title),
-                            style = MaterialTheme.typography.headlineSmall,
                         )
                     }
                 },
                 navigationIcon = {
-                    if (picker != null || !isWide) {
-                        IconButton(onClick = goBack) {
-                            Icon(
-                                painterResource(LucideR.drawable.lucide_ic_arrow_left),
-                                contentDescription = stringResource(R.string.nav_back),
-                            )
-                        }
+                    IconButton(onClick = goBack) {
+                        Icon(
+                            painterResource(LucideR.drawable.lucide_ic_arrow_left),
+                            contentDescription = stringResource(R.string.nav_back),
+                        )
                     }
                 },
             )
         },
     ) { padding ->
-        if (isWide) {
-            Row(Modifier.fillMaxSize().padding(padding)) {
-                NavigationRail {
-                    AtriumLogo(modifier = Modifier.padding(vertical = 24.dp))
-                    NavigationRailItem(
-                        selected = true,
-                        onClick = goBack,
-                        icon = {
-                            Icon(
-                                painterResource(LucideR.drawable.lucide_ic_arrow_left),
-                                contentDescription = stringResource(R.string.nav_back),
-                            )
-                        },
-                        label = { Text(stringResource(R.string.nav_back)) },
-                    )
-                }
-                content(Modifier.weight(1f))
+        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
+            when (val target = picker) {
+                null -> SettingsContent(
+                    settings = state.settings,
+                    serverUrl = state.serverUrl,
+                    config = state.config,
+                    albums = state.albums,
+                    people = state.people,
+                    tags = state.tags,
+                    showDemoToggle = showDemoToggle,
+                    twoColumns = isWide,
+                    onUpdate = viewModel::update,
+                    onDisconnect = viewModel::disconnect,
+                    onOpenPicker = { picker = it },
+                    modifier = Modifier
+                        .widthIn(max = if (isWide) 1200.dp else 840.dp)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(24.dp),
+                )
+
+                else -> PickerPage(
+                    target = target,
+                    settings = state.settings,
+                    albums = state.albums,
+                    people = state.people,
+                    tags = state.tags,
+                    catalog = target.catalogKind?.let(state::catalog) ?: SettingsViewModel.CatalogState(),
+                    onUpdate = viewModel::update,
+                    onRetry = { target.catalogKind?.let(viewModel::reloadCatalog) },
+                    modifier = Modifier
+                        .widthIn(max = 840.dp)
+                        .fillMaxSize()
+                        .padding(horizontal = 24.dp, vertical = 16.dp),
+                )
             }
-        } else {
-            content(Modifier.padding(padding))
         }
     }
 }
@@ -186,6 +163,7 @@ private fun SettingsContent(
     people: List<Person>,
     tags: List<Tag>,
     showDemoToggle: Boolean,
+    twoColumns: Boolean,
     onUpdate: ((AppSettings) -> AppSettings) -> Unit,
     onDisconnect: () -> Unit,
     onOpenPicker: (PickerTarget) -> Unit,
@@ -251,74 +229,96 @@ private fun SettingsContent(
     }
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        SectionCard(stringResource(R.string.settings_server_section)) {
-            Text(
-                serverUrl ?: stringResource(R.string.settings_not_connected),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilledTonalButton(onClick = { showDisconnectConfirm = true }) {
-                    Text(stringResource(R.string.settings_disconnect))
-                }
-                OutlinedButton(onClick = { showQrShare = true }) {
-                    Text(stringResource(R.string.settings_share_qr))
-                }
-            }
-            Text(
-                text = stringResource(R.string.settings_screensaver_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            if (showDemoToggle) {
-                ToggleRow(stringResource(R.string.settings_demo_mode), settings.demoMode) {
-                    onUpdate { s -> s.copy(demoMode = it) }
-                }
-            }
-        }
-
-        MediaSourcesSection(
-            settings = settings,
-            albums = albums,
-            people = people,
-            tags = tags,
-            onUpdate = onUpdate,
-            onOpenPicker = onOpenPicker,
-        )
-
-        SectionCard(stringResource(R.string.settings_display_section)) {
-            Text(
-                stringResource(R.string.settings_interval, settings.displayIntervalSeconds),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            Slider(
-                value = settings.displayIntervalSeconds.toFloat(),
-                onValueChange = { onUpdate { s -> s.copy(displayIntervalSeconds = it.toInt().coerceIn(5, 120)) } },
-                valueRange = 5f..120f,
-                steps = 22,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            ToggleRow(stringResource(R.string.settings_shuffle), settings.shuffle) { onUpdate { s -> s.copy(shuffle = it) } }
-            ToggleRow(stringResource(R.string.settings_crossfade), settings.crossfadeEnabled) { onUpdate { s -> s.copy(crossfadeEnabled = it) } }
-            ToggleRow(stringResource(R.string.settings_ken_burns), settings.kenBurnsEnabled) { onUpdate { s -> s.copy(kenBurnsEnabled = it) } }
-        }
-
-        SectionCard(stringResource(R.string.settings_videos_section)) {
-            ToggleRow(stringResource(R.string.settings_videos_toggle), settings.showVideos) { onUpdate { s -> s.copy(showVideos = it) } }
-            if (settings.showVideos) {
+        val serverSection: @Composable () -> Unit = {
+            SectionCard(stringResource(R.string.settings_server_section)) {
                 Text(
-                    stringResource(R.string.settings_video_share, settings.videoSharePercent),
+                    serverUrl ?: stringResource(R.string.settings_not_connected),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilledTonalButton(onClick = { showDisconnectConfirm = true }) {
+                        Text(stringResource(R.string.settings_disconnect))
+                    }
+                    OutlinedButton(onClick = { showQrShare = true }) {
+                        Text(stringResource(R.string.settings_share_qr))
+                    }
+                }
+                Text(
+                    text = stringResource(R.string.settings_screensaver_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (showDemoToggle) {
+                    ToggleRow(stringResource(R.string.settings_demo_mode), settings.demoMode) {
+                        onUpdate { s -> s.copy(demoMode = it) }
+                    }
+                }
+            }
+        }
+        val mediaSection: @Composable () -> Unit = {
+            MediaSourcesSection(
+                settings = settings,
+                albums = albums,
+                people = people,
+                tags = tags,
+                onUpdate = onUpdate,
+                onOpenPicker = onOpenPicker,
+            )
+        }
+        val displaySection: @Composable () -> Unit = {
+            SectionCard(stringResource(R.string.settings_display_section)) {
+                Text(
+                    stringResource(R.string.settings_interval, settings.displayIntervalSeconds),
                     style = MaterialTheme.typography.bodyLarge,
                 )
                 Slider(
-                    value = settings.videoSharePercent.toFloat(),
-                    onValueChange = { onUpdate { s -> s.copy(videoSharePercent = it.toInt().coerceIn(0, 100)) } },
-                    valueRange = 0f..100f,
-                    steps = 9,
+                    value = settings.displayIntervalSeconds.toFloat(),
+                    onValueChange = { onUpdate { s -> s.copy(displayIntervalSeconds = it.toInt().coerceIn(5, 120)) } },
+                    valueRange = 5f..120f,
+                    steps = 22,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                if (settings.videoSharePercent == 100) {
+                ToggleRow(stringResource(R.string.settings_shuffle), settings.shuffle) { onUpdate { s -> s.copy(shuffle = it) } }
+                ToggleRow(stringResource(R.string.settings_crossfade), settings.crossfadeEnabled) { onUpdate { s -> s.copy(crossfadeEnabled = it) } }
+                ToggleRow(stringResource(R.string.settings_ken_burns), settings.kenBurnsEnabled) { onUpdate { s -> s.copy(kenBurnsEnabled = it) } }
+            }
+        }
+        val videosSection: @Composable () -> Unit = {
+            SectionCard(stringResource(R.string.settings_videos_section)) {
+                ToggleRow(stringResource(R.string.settings_videos_toggle), settings.showVideos) { onUpdate { s -> s.copy(showVideos = it) } }
+                if (settings.showVideos) {
                     Text(
-                        text = stringResource(R.string.settings_video_only_hint),
+                        stringResource(R.string.settings_video_share, settings.videoSharePercent),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    Slider(
+                        value = settings.videoSharePercent.toFloat(),
+                        onValueChange = { onUpdate { s -> s.copy(videoSharePercent = it.toInt().coerceIn(0, 100)) } },
+                        valueRange = 0f..100f,
+                        steps = 9,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    if (settings.videoSharePercent == 100) {
+                        Text(
+                            text = stringResource(R.string.settings_video_only_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+        val overlaysSection: @Composable () -> Unit = {
+            SectionCard(stringResource(R.string.settings_overlays_section)) {
+                ToggleRow(stringResource(R.string.settings_clock), settings.showClock) { onUpdate { s -> s.copy(showClock = it) } }
+                ToggleRow(stringResource(R.string.settings_exif), settings.showExif) { onUpdate { s -> s.copy(showExif = it) } }
+                ToggleRow(stringResource(R.string.settings_memory_badge), settings.showMemoryBadge) { onUpdate { s -> s.copy(showMemoryBadge = it) } }
+                ToggleRow(stringResource(R.string.settings_weather), settings.showWeather) { checked ->
+                    if (checked) enableWeather() else onUpdate { s -> s.copy(showWeather = false) }
+                }
+                if (settings.showWeather) {
+                    Text(
+                        text = stringResource(R.string.settings_weather_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -326,29 +326,52 @@ private fun SettingsContent(
             }
         }
 
-        SectionCard(stringResource(R.string.settings_overlays_section)) {
-            ToggleRow(stringResource(R.string.settings_clock), settings.showClock) { onUpdate { s -> s.copy(showClock = it) } }
-            ToggleRow(stringResource(R.string.settings_exif), settings.showExif) { onUpdate { s -> s.copy(showExif = it) } }
-            ToggleRow(stringResource(R.string.settings_memory_badge), settings.showMemoryBadge) { onUpdate { s -> s.copy(showMemoryBadge = it) } }
-            ToggleRow(stringResource(R.string.settings_weather), settings.showWeather) { checked ->
-                if (checked) enableWeather() else onUpdate { s -> s.copy(showWeather = false) }
+        if (twoColumns) {
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    serverSection()
+                    mediaSection()
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    displaySection()
+                    videosSection()
+                    overlaysSection()
+                }
             }
-            if (settings.showWeather) {
-                Text(
-                    text = stringResource(R.string.settings_weather_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+        } else {
+            serverSection()
+            mediaSection()
+            displaySection()
+            videosSection()
+            overlaysSection()
         }
 
-        Text(
-            text = "atrium ${versionName ?: "debug"}",
+        Column(
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-            textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                AtriumLogo(size = 20.dp)
+                Text(
+                    text = "atrium",
+                    style = MaterialTheme.typography.titleSmall,
+                )
+            }
+            Text(
+                text = stringResource(R.string.settings_version, versionName ?: "debug"),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = stringResource(R.string.settings_made_in),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 
     if (showQrShare) {

@@ -67,7 +67,9 @@ feature/dream   DreamsService (phase 5)
 - Weather always uses the **device location** (`ACCESS_FINE_LOCATION`/`ACCESS_COARSE_LOCATION` in
   `data:location` manifest). Runtime permission is requested when the Weather toggle is switched on
   (rationale on repeat denial, app-settings link on "don't ask again") — never at app start.
-- UI: Material 3 Expressive, phone = top bar, tablet (expanded) = navigation rail.
+- UI: Material 3 Expressive. One `TopAppBar` (back + logo + title) on every width, no navigation rail —
+  settings has no sibling destinations, back is an action, not a destination.
+  Tablet (expanded): section cards in two columns (max 1200 dp); phone: single column (max 840 dp).
 - 24/7: Coil memory cache 10 % heap, disk 512 MB, one ExoPlayer instance, state holds only IDs/URLs.
 
 ## Development (NixOS)

@@ -117,6 +117,18 @@ class SettingsScreenshotTest {
     }
 
     @Test
+    @Config(qualifiers = "w1920dp-h1440dp-xlarge-mdpi")
+    fun `tablet layout`() {
+        snap("settings/tablet_01_two_columns.png") {
+            render(
+                makeViewModel(
+                    AppSettings(sources = DisplaySource.entries.toSet(), memoryTypes = setOf(MemoryKind.ON_THIS_DAY)),
+                ),
+            )()
+        }
+    }
+
+    @Test
     fun `media section states`() {
         snap("settings/settings_01_media_all.png") {
             render(makeViewModel(AppSettings()))()
