@@ -89,6 +89,10 @@ scripts/dev.sh                # build + tests + adb install + launch app
 - Release: `.github/workflows/release.yml` on tag `v*` or release published — `assembleRelease`
   (version from tag via `-PversionName/-PversionCode`), APK as artifact + attached to the
   release (`atrium-<version>.apk`).
+- Release description: mandatory on every release. One headline sentence plus bullet points
+  for the user-visible changes, in English, same style as previous releases. The
+  auto-generated notes from the workflow are only the fallback — curate and update them
+  before announcing the release.
 - Signing: both build types sign with a local keystore outside the repo
   (`~/.android/atrium-signing.keystore`, credentials in gitignored `keystore.properties` at repo root)
   so the signature stays stable across machines — required for in-place updates. Without

@@ -75,5 +75,8 @@ jobs:
         with:
           tag_name: ${{ github.ref_name }}
           name: Atrium ${{ steps.version.outputs.name }}
+          # Fallback, damit kein Release ohne Beschreibung entsteht; vor der Ankündigung
+          # im Stil der bisherigen Releases kuratieren (siehe AGENTS.md).
+          generate_release_notes: true
           files: atrium-${{ steps.version.outputs.name }}.apk
           overwrite_files: true
