@@ -1,7 +1,7 @@
-# atrium — Immich on your Android tablet
+# atrium: Immich on your Android tablet
 
 Turns an Android tablet into a full-screen photo frame for your Immich library.
-Photos and videos come straight from your Immich server via API key — no
+Photos and videos come straight from your Immich server via API key: no
 WebView, no middleware, no extra container. Runs as a normal app and as a native
 Android screensaver (`DreamsService`) while docked or charging.
 
@@ -24,23 +24,23 @@ both with clock, weather and location/EXIF overlays. Sample photos from
 
 ## Features
 
-- 📺 **Photo frame & screensaver** — fullscreen player, plus a native Android `DreamService` that starts automatically when docked or charging
-- 🔌 **Direct from Immich** — your own server, your own library, no WebView, no middleware, no extra container
-- 🖼️ **Photos & videos** — videos play muted to the end, then the slideshow continues
-- 🎞️ **Slide transition & Ken Burns** — crossfade between slides, slow zoom on stills
-- 🔀 **Shuffle & interval** — random order and 5–120 s per slide
-- 📚 **Pick your sources** — whole library, albums, people, tags or favorites; every filter narrows the same pool
-- 🧠 **Memories** — “On this day” and birthdays, mixed in by a configurable share
-- 🎥 **Video share** — mix videos into the rotation, or show videos only at 100 %
+- 📺 **Photo frame & screensaver**: fullscreen player, plus a native Android `DreamService` that starts automatically when docked or charging
+- 🔌 **Direct from Immich**: your own server, your own library, no WebView, no middleware, no extra container
+- 🖼️ **Photos & videos**: videos play muted to the end, then the slideshow continues
+- 🎞️ **Slide transition & Ken Burns**: crossfade between slides, slow zoom on stills
+- 🔀 **Shuffle & interval**: random order and 5 to 120 s per slide
+- 📚 **Pick your sources**: whole library, albums, people, tags or favorites; every filter narrows the same pool
+- 🧠 **Memories**: “On this day” and birthdays, mixed in by a configurable share
+- 🎥 **Video share**: mix videos into the rotation, or show videos only at 100 %
 - 🕒 **Clock & date overlay**
-- 📍 **Location & EXIF** — city/country and capture date, also on memory slides
-- 🏷️ **Memory badge** — “N years ago” on memory slides
-- 🌦️ **Weather** — current conditions for the tablet’s location (Open-Meteo, no API key)
-- 🙂 **Face-aware crop** — keeps the largest face in frame; landscape screens pair two portraits side by side, portrait screens fit the whole photo on a blurred fill
-- 🔒 **API key encrypted** — stored in Android Keystore, never logged
-- 📶 **Quick setup** — LAN auto-discovery, manual fields with autofill, QR scan or deep link
-- 🧪 **Demo mode** — bundled sample photos, no Immich or network required
-- ♻️ **24/7 ready** — capped caches, a single video player, ID-only state
+- 📍 **Location & EXIF**: city/country and capture date, also on memory slides
+- 🏷️ **Memory badge**: “N years ago” on memory slides
+- 🌦️ **Weather**: current conditions for the tablet’s location (Open-Meteo, no API key)
+- 🙂 **Face-aware crop**: keeps the largest face in frame; landscape screens pair two portraits side by side, portrait screens fit the whole photo on a blurred fill
+- 🔒 **API key encrypted**: stored in Android Keystore, never logged
+- 📶 **Quick setup**: LAN auto-discovery, manual fields with autofill, QR scan or deep link
+- 🧪 **Demo mode**: bundled sample photos, no Immich or network required
+- ♻️ **24/7 ready**: capped caches, a single video player, ID-only state
 
 ## Install
 
@@ -64,8 +64,8 @@ Requirements:
    (`atrium://setup?server=…&key=…` or a JSON QR). The key is validated and then
    stored encrypted.
 3. Pick sources, interval and overlays in Settings.
-4. Optional: set it as the system screensaver — *Android Settings → Display →
-   Screensaver → atrium*. It then starts automatically while docked or charging.
+4. Optional: set it as the system screensaver (*Android Settings → Display →
+   Screensaver → atrium*). It then starts automatically while docked or charging.
 5. Optional: enable Weather in Settings and allow location access (only asked
    when you switch it on).
 
@@ -77,9 +77,9 @@ memories and faces.
 atrium shows everything Immich exposes to your account. To include a partner’s
 photos and videos, enable **“Show in timeline”** for that partner in Immich
 (*Settings → Sharing → partner → Show in timeline*). All of that partner’s
-pictures and videos then appear in atrium automatically — no extra setting in
-the app. This works because Immich adds timeline-enabled partners to the normal
-media search.
+pictures and videos then appear in atrium automatically, with no extra setting
+in the app. This works because Immich adds timeline-enabled partners to the
+normal media search.
 
 ## Good to know
 
@@ -89,7 +89,7 @@ media search.
 - Faces are only used to improve cropping, never uploaded anywhere.
 - Weather uses the tablet’s current location; only those coordinates are sent to
   Open-Meteo. Nothing else leaves the device.
-- No writing, uploading or deleting — atrium is display-only.
+- No writing, uploading or deleting: atrium is display-only.
 
 ## Development
 
@@ -124,8 +124,8 @@ scripts/dev.sh                   # build + tests + adb install + launch app
 Speed (measured on this repo, with daemon):
 
 - Daemon + Configuration Cache + Build Cache: **~2 s** for `assembleDebug + testDebugUnitTest` with no changes (cold daemon ~36 s)
-- `scripts/compile.sh` — only `:app:compileDebugKotlin`, **~4 s**
-- `scripts/watch.sh` — `--continuous`: rebuilds automatically on every file change
+- `scripts/compile.sh`: only `:app:compileDebugKotlin`, **~4 s**
+- `scripts/watch.sh`: `--continuous` rebuilds automatically on every file change
 - `configureondemand`, `nonTransitiveRClass`, incremental KSP, Compose Strong Skipping, test `maxParallelForks`
 - Rule of thumb: never use `--no-daemon` in the dev loop
 
