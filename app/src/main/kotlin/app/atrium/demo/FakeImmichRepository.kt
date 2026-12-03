@@ -106,7 +106,10 @@ class FakeImmichRepository @Inject constructor() : ImmichRepository {
     )
 
     override suspend fun searchAssets(query: AssetQuery): AssetPage {
-        val items = assets.filter { query.isFavorite == null || it.isFavorite == query.isFavorite }
+        val items = assets.filter { asset ->
+            (query.mediaKind == null || asset.kind == query.mediaKind) &&
+                (query.isFavorite == null || asset.isFavorite == query.isFavorite)
+        }
         return AssetPage(items = items, nextCursor = null)
     }
 

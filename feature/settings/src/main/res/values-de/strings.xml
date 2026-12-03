@@ -11,15 +11,16 @@
     <string name="settings_share_qr">Per QR teilen</string>
     <string name="settings_screensaver_hint">Als Bildschirmschoner (Dock/Laden): Android-Einstellungen → Display → Bildschirmschoner → atrium.</string>
     <string name="settings_demo_mode">Demo-Modus (lokale Beispieldaten, ohne Immich)</string>
-    <string name="settings_sources_section">Medien</string>
-    <string name="settings_summary_favorites">Favorisierte Fotos</string>
-    <string name="settings_summary_all_albums">Alle Alben (%1$d)</string>
-    <string name="settings_summary_albums">Alle Alben</string>
-    <string name="settings_summary_all_people">Alle Personen (%1$d)</string>
-    <string name="settings_summary_people">Alle Personen</string>
-    <string name="settings_summary_all_tags">Alle Tags (%1$d)</string>
-    <string name="settings_summary_tags">Alle Tags</string>
-    <string name="settings_summary_none">Keine</string>
+    <string name="settings_sources_section">Quellen</string>
+    <string name="settings_sources_all">Alle Medien</string>
+    <string name="settings_sources_filtered">Gefiltert</string>
+    <string name="settings_sources_all_hint">Zufällige Fotos und Videos aus der gesamten Bibliothek.</string>
+    <string name="settings_sources_reset">Filter zurücksetzen</string>
+    <string name="settings_memory_share">Erinnerungen-Anteil: %1$d %%</string>
+    <plurals name="settings_sources_active">
+        <item quantity="one">%1$d Filter aktiv</item>
+        <item quantity="other">%1$d Filter aktiv</item>
+    </plurals>
     <string name="source_albums">Alben</string>
     <string name="source_people">Personen</string>
     <string name="source_favorites">Favoriten</string>
@@ -28,18 +29,6 @@
     <string name="memory_on_this_day">On this day</string>
     <string name="memory_birthday">Geburtstag</string>
     <string name="settings_catalog_loading">Wird geladen …</string>
-    <plurals name="settings_summary_albums_selected">
-        <item quantity="one">%1$d von %2$d Album</item>
-        <item quantity="other">%1$d von %2$d Alben</item>
-    </plurals>
-    <plurals name="settings_summary_people_selected">
-        <item quantity="one">%1$d von %2$d Person</item>
-        <item quantity="other">%1$d von %2$d Personen</item>
-    </plurals>
-    <plurals name="settings_summary_tags_selected">
-        <item quantity="one">%1$d von %2$d Tag</item>
-        <item quantity="other">%1$d von %2$d Tags</item>
-    </plurals>
     <string name="settings_display_section">Anzeige</string>
     <string name="settings_interval">Intervall: %1$d s</string>
     <string name="settings_shuffle">Zufallsreihenfolge</string>

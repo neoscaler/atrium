@@ -60,7 +60,10 @@ feature/dream   DreamsService (phase 5)
 - API key scopes: `asset.read`, `asset.view`, `asset.download`, `album.read`, `person.read`, `memory.read` (+ optional `tag.read`, `asset.statistics`).
 - Face boxes: `/faces` → `AssetFaceResponseDto`, normalized to 0..1 (smart crop).
 - Memories: `searchMemories(type = ON_THIS_DAY)`, badge "N years ago".
-- Features individually toggleable in Settings: Ken Burns, crossfade, shuffle, clock, EXIF, memory badge, weather; sources: all/albums/persons/favorites/memories.
+- Features individually toggleable in Settings: Ken Burns, crossfade, shuffle, clock, EXIF, memory badge, weather.
+- Media scope: no filter = the whole library; every filter (albums, people, tags, favorites) narrows the
+  same query (AND). Memories and videos are mixed into the pool by share, both off/on defaults documented in
+  `AppSettings`.
 - Weather always uses the **device location** (`ACCESS_FINE_LOCATION`/`ACCESS_COARSE_LOCATION` in
   `data:location` manifest). Runtime permission is requested when the Weather toggle is switched on
   (rationale on repeat denial, app-settings link on "don't ask again") — never at app start.

@@ -12,6 +12,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,6 +30,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -70,12 +72,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.atrium.core.designsystem.localizedText
 import app.atrium.core.model.Album
 import app.atrium.core.model.AppSettings
-import app.atrium.core.model.DisplaySource
 import app.atrium.core.model.MemoryKind
 import app.atrium.core.model.Person
 import app.atrium.core.model.Tag
 import app.atrium.core.model.withMemoryKindToggled
-import app.atrium.core.model.withSourceToggled
 import com.composables.icons.lucide.R as LucideR
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3WindowSizeClassApi::class)
@@ -485,101 +485,117 @@ private fun MediaSourcesSection(
     onUpdate: ((AppSettings) -> AppSettings) -> Unit,
     onOpenPicker: (PickerTarget) -> Unit,
 ) {
+    val filter = settings.filter
     SectionCard(stringResource(R.string.settings_sources_section)) {
-        SourceRow(
-            label = stringResource(R.string.source_albums),
-            summary = catalogSummary(
-                selected = settings.albumIds.size,
-                total = albums.size,
-                allRes = R.string.settings_summary_all_albums,
-                allPlainRes = R.string.settings_summary_albums,
-                selectedRes = R.plurals.settings_summary_albums_selected,
+        Text(
+            text = stringResource(
+                if (filter.isActive) R.string.settings_sources_filtered else R.string.settings_sources_all,
             ),
-            checked = DisplaySource.ALBUMS in settings.sources,
-            onCheckedChange = { checked -> onUpdate { it.withSourceToggled(DisplaySource.ALBUMS, checked) } },
-            onOpen = { onOpenPicker(PickerTarget.ALBUMS) },
+            style = MaterialTheme.typography.titleMedium,
         )
-        SourceRow(
-            label = stringResource(R.string.source_people),
-            summary = catalogSummary(
-                selected = settings.personIds.size,
-                total = people.size,
-                allRes = R.string.settings_summary_all_people,
-                allPlainRes = R.string.settings_summary_people,
-                selectedRes = R.plurals.settings_summary_people_selected,
-            ),
-            checked = DisplaySource.PEOPLE in settings.sources,
-            onCheckedChange = { checked -> onUpdate { it.withSourceToggled(DisplaySource.PEOPLE, checked) } },
-            onOpen = { onOpenPicker(PickerTarget.PEOPLE) },
+        Text(
+            text = if (filter.isActive) {
+                val count = activeFilterCount(settings)
+                pluralStringResource(R.plurals.settings_sources_active, count, count)
+            } else {
+                stringResource(R.string.settings_sources_all_hint)
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        SourceRow(
-            label = stringResource(R.string.source_favorites),
-            summary = stringResource(R.string.settings_summary_favorites),
-            checked = DisplaySource.FAVORITES in settings.sources,
-            onCheckedChange = { checked -> onUpdate { it.withSourceToggled(DisplaySource.FAVORITES, checked) } },
-        )
-        SourceRow(
-            label = stringResource(R.string.source_tags),
-            summary = catalogSummary(
-                selected = settings.tagIds.size,
-                total = tags.size,
-                allRes = R.string.settings_summary_all_tags,
-                allPlainRes = R.string.settings_summary_tags,
-                selectedRes = R.plurals.settings_summary_tags_selected,
-            ),
-            checked = DisplaySource.TAGS in settings.sources,
-            onCheckedChange = { checked -> onUpdate { it.withSourceToggled(DisplaySource.TAGS, checked) } },
-            onOpen = { onOpenPicker(PickerTarget.TAGS) },
-        )
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            FilterChip(
+                selected = settings.albumIds.isNotEmpty(),
+                onClick = { onOpenPicker(PickerTarget.ALBUMS) },
+                label = { Text(chipLabel(stringResource(R.string.source_albums), settings.albumIds.size)) },
+            )
+            FilterChip(
+                selected = settings.personIds.isNotEmpty(),
+                onClick = { onOpenPicker(PickerTarget.PEOPLE) },
+                label = { Text(chipLabel(stringResource(R.string.source_people), settings.personIds.size)) },
+            )
+            FilterChip(
+                selected = settings.tagIds.isNotEmpty(),
+                onClick = { onOpenPicker(PickerTarget.TAGS) },
+                label = { Text(chipLabel(stringResource(R.string.source_tags), settings.tagIds.size)) },
+            )
+            FilterChip(
+                selected = settings.favoritesOnly,
+                onClick = { onUpdate { s -> s.copy(favoritesOnly = !s.favoritesOnly) } },
+                label = { Text(stringResource(R.string.source_favorites)) },
+            )
+        }
+        if (filter.isActive) {
+            TextButton(
+                onClick = {
+                    onUpdate { s ->
+                        s.copy(albumIds = emptySet(), personIds = emptySet(), tagIds = emptySet(), favoritesOnly = false)
+                    }
+                },
+            ) {
+                Text(stringResource(R.string.settings_sources_reset))
+            }
+        }
+
         HorizontalDivider()
-        SourceRow(
-            label = stringResource(R.string.source_memories),
-            summary = memoriesSummary(settings),
-            checked = DisplaySource.MEMORIES in settings.sources,
-            onCheckedChange = { checked -> onUpdate { it.withSourceToggled(DisplaySource.MEMORIES, checked) } },
-            onOpen = { onOpenPicker(PickerTarget.MEMORY_KINDS) },
-        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.source_memories),
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.weight(1f),
+            )
+            Switch(
+                checked = settings.memoryTypes.isNotEmpty(),
+                onCheckedChange = { checked ->
+                    onUpdate { s ->
+                        s.copy(
+                            memoryTypes = if (checked) setOf(MemoryKind.ON_THIS_DAY) else emptySet(),
+                        )
+                    }
+                },
+            )
+        }
+        if (settings.memoryTypes.isNotEmpty()) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                MemoryKind.entries.forEach { kind ->
+                    FilterChip(
+                        selected = kind in settings.memoryTypes,
+                        onClick = { onUpdate { s -> s.withMemoryKindToggled(kind, kind !in s.memoryTypes) } },
+                        label = { Text(stringResource(memoryKindLabelRes(kind))) },
+                    )
+                }
+            }
+            Text(
+                text = stringResource(R.string.settings_memory_share, settings.memorySharePercent),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            Slider(
+                value = settings.memorySharePercent.toFloat(),
+                onValueChange = { onUpdate { s -> s.copy(memorySharePercent = it.toInt().coerceIn(0, 100)) } },
+                valueRange = 0f..100f,
+                steps = 9,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 }
 
-@Composable
-private fun SourceRow(
-    label: String,
-    summary: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    onOpen: (() -> Unit)? = null,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .toggleable(value = checked, role = Role.Checkbox, onValueChange = onCheckedChange),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Checkbox(checked = checked, onCheckedChange = null)
-        Column(Modifier.weight(1f).padding(start = 4.dp)) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.bodyLarge,
-                color = if (checked) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                text = summary,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        if (onOpen != null) {
-            IconButton(onClick = onOpen, enabled = checked) {
-                Icon(
-                    painterResource(LucideR.drawable.lucide_ic_chevron_right),
-                    contentDescription = label,
-                )
-            }
-        }
-    }
-}
+private fun chipLabel(base: String, selected: Int): String = if (selected > 0) "$base · $selected" else base
+
+private fun activeFilterCount(settings: AppSettings): Int =
+    listOf(
+        settings.albumIds.isNotEmpty(),
+        settings.personIds.isNotEmpty(),
+        settings.tagIds.isNotEmpty(),
+        settings.favoritesOnly,
+    ).count { it }
 
 @Composable
 private fun CheckboxRow(
@@ -604,27 +620,6 @@ private fun CheckboxRow(
             color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
-}
-
-@Composable
-private fun catalogSummary(
-    selected: Int,
-    total: Int,
-    allRes: Int,
-    allPlainRes: Int,
-    selectedRes: Int,
-): String = when {
-    selected > 0 -> pluralStringResource(selectedRes, selected, selected, total)
-    total > 0 -> stringResource(allRes, total)
-    else -> stringResource(allPlainRes)
-}
-
-@Composable
-private fun memoriesSummary(settings: AppSettings): String {
-    if (settings.memoryTypes.isEmpty()) return stringResource(R.string.settings_summary_none)
-    val labels = settings.memoryTypes.sortedBy { it.ordinal }
-        .map { stringResource(memoryKindLabelRes(it)) }
-    return labels.joinToString(" · ")
 }
 
 @Composable

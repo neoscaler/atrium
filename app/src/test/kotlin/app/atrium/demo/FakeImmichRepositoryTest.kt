@@ -1,7 +1,6 @@
 package app.atrium.demo
 
 import app.atrium.core.model.AssetQuery
-import app.atrium.core.model.DisplaySource
 import app.atrium.core.model.MemoryKind
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -56,7 +55,6 @@ class FakeImmichRepositoryTest {
     fun `Katalog hat Alben und Personen`() = runBlocking {
         assertTrue(repo.albums().isNotEmpty())
         assertTrue(repo.people().isNotEmpty())
-        assertEquals(DisplaySource.entries.size, DisplaySource.entries.size) // Enum stabil
         assertFalse(repo.albums().isEmpty())
     }
 }

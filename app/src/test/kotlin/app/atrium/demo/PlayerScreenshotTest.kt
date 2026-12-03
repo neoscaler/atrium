@@ -87,6 +87,7 @@ class PlayerScreenshotTest {
             AppSettings(
                 displayIntervalSeconds = 3600,
                 shuffle = false,
+                showVideos = false,
                 showClock = true,
                 showWeather = true,
                 showExif = true,

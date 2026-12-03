@@ -8,93 +8,48 @@ import org.junit.Test
 class AppSettingsTest {
 
     @Test
-    fun default_showsEverything() {
-        assertTrue(AppSettings().showsEverything)
+    fun default_startsWithNoFilterAndVideosOn() {
+        val settings = AppSettings()
+
+        assertFalse(settings.filter.isActive)
+        assertTrue(settings.showVideos)
+        assertEquals(10, settings.videoSharePercent)
+        assertTrue(settings.memoryTypes.isEmpty())
     }
 
     @Test
-    fun selectingCategory_keepsOtherPoolSources() {
-        val before = AppSettings(sources = setOf(DisplaySource.ALBUMS))
+    fun filter_collectsEveryNarrowingField() {
+        val settings = AppSettings(
+            albumIds = setOf("al1"),
+            personIds = setOf("p1"),
+            tagIds = setOf("t1"),
+            favoritesOnly = true,
+        )
 
-        val result = before.withSourceToggled(DisplaySource.PEOPLE, true)
-
-        assertEquals(setOf(DisplaySource.ALBUMS, DisplaySource.PEOPLE), result.sources)
-        assertFalse(result.showsEverything)
+        assertTrue(settings.filter.isActive)
+        assertEquals(setOf("al1"), settings.filter.albumIds)
+        assertEquals(setOf("p1"), settings.filter.personIds)
+        assertEquals(setOf("t1"), settings.filter.tagIds)
+        assertTrue(settings.filter.favoritesOnly)
     }
 
     @Test
-    fun disablingPoolSource_keepsMemories() {
-        val before = AppSettings(sources = POOL_SOURCES + DisplaySource.MEMORIES)
-
-        val result = before.withSourceToggled(DisplaySource.ALBUMS, false)
-
-        assertEquals((POOL_SOURCES - DisplaySource.ALBUMS) + DisplaySource.MEMORIES, result.sources)
-        assertFalse(result.showsEverything)
+    fun filter_withOnlyFavoritesIsActive() {
+        assertTrue(AppSettings(favoritesOnly = true).filter.isActive)
     }
 
     @Test
-    fun enablingAllPoolSources_showsEverything() {
-        val before = AppSettings(sources = setOf(DisplaySource.ALBUMS))
+    fun enablingMemoryType_addsItToTheMix() {
+        val result = AppSettings().withMemoryKindToggled(MemoryKind.ON_THIS_DAY, true)
 
-        val result = before.withSourceToggled(DisplaySource.PEOPLE, true)
-            .withSourceToggled(DisplaySource.FAVORITES, true)
-            .withSourceToggled(DisplaySource.TAGS, true)
-
-        assertEquals(POOL_SOURCES, result.sources)
-        assertTrue(result.showsEverything)
-    }
-
-    @Test
-    fun disablingLastPoolSource_fallsBackToFavorites() {
-        val before = AppSettings(sources = setOf(DisplaySource.ALBUMS))
-
-        val result = before.withSourceToggled(DisplaySource.ALBUMS, false)
-
-        assertEquals(setOf(DisplaySource.FAVORITES), result.sources)
-    }
-
-    @Test
-    fun enablingMemories_seedsDefaultType() {
-        val before = AppSettings(memoryTypes = emptySet())
-
-        val result = before.withSourceToggled(DisplaySource.MEMORIES, true)
-
-        assertTrue(DisplaySource.MEMORIES in result.sources)
         assertEquals(setOf(MemoryKind.ON_THIS_DAY), result.memoryTypes)
     }
 
     @Test
-    fun disablingMemories_keepsSelectedTypes() {
-        val before = AppSettings(
-            sources = setOf(DisplaySource.MEMORIES),
-            memoryTypes = setOf(MemoryKind.ON_THIS_DAY, MemoryKind.BIRTHDAY),
-        )
+    fun disablingLastMemoryType_turnsMemoriesOff() {
+        val result = AppSettings(memoryTypes = setOf(MemoryKind.BIRTHDAY))
+            .withMemoryKindToggled(MemoryKind.BIRTHDAY, false)
 
-        val result = before.withSourceToggled(DisplaySource.MEMORIES, false)
-
-        assertEquals(setOf(DisplaySource.FAVORITES), result.sources)
-        assertEquals(before.memoryTypes, result.memoryTypes)
-    }
-
-    @Test
-    fun clearingLastMemoryType_disablesMemories() {
-        val before = AppSettings(
-            sources = POOL_SOURCES + DisplaySource.MEMORIES,
-            memoryTypes = setOf(MemoryKind.BIRTHDAY),
-        )
-
-        val result = before.withMemoryKindToggled(MemoryKind.BIRTHDAY, false)
-
-        assertEquals(POOL_SOURCES, result.sources)
         assertTrue(result.memoryTypes.isEmpty())
-    }
-
-    @Test
-    fun enablingMemoryType_keepsMemoriesOff() {
-        val result = AppSettings()
-            .withMemoryKindToggled(MemoryKind.BIRTHDAY, true)
-
-        assertEquals(setOf(MemoryKind.ON_THIS_DAY, MemoryKind.BIRTHDAY), result.memoryTypes)
-        assertFalse(DisplaySource.MEMORIES in result.sources)
     }
 }

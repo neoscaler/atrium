@@ -16,7 +16,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.atrium.core.common.AppDispatchers
 import app.atrium.core.designsystem.AtriumTheme
 import app.atrium.core.model.AppSettings
-import app.atrium.core.model.DisplaySource
 import app.atrium.core.model.MemoryKind
 import app.atrium.core.model.ServerConfig
 import app.atrium.demo.FakeImmichRepository
@@ -120,20 +119,16 @@ class SettingsScreenshotTest {
     @Test
     fun `media section states`() {
         snap("settings/settings_01_media_all.png") {
-            render(
-                makeViewModel(
-                    AppSettings(sources = DisplaySource.entries.toSet(), memoryTypes = setOf(MemoryKind.ON_THIS_DAY)),
-                ),
-            )()
+            render(makeViewModel(AppSettings()))()
         }
 
-        snap("settings/settings_02_media_selection.png") {
+        snap("settings/settings_02_media_filtered.png") {
             render(
                 makeViewModel(
                     AppSettings(
-                        sources = setOf(DisplaySource.FAVORITES, DisplaySource.MEMORIES),
                         albumIds = setOf("demo-album-alpen"),
                         personIds = setOf("demo-person-1"),
+                        favoritesOnly = true,
                         memoryTypes = setOf(MemoryKind.ON_THIS_DAY, MemoryKind.BIRTHDAY),
                     ),
                 ),
