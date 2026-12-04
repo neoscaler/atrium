@@ -145,11 +145,11 @@ scripts/dev.sh                # build + tests + adb install + launch app
   `app/build.gradle.kts` and `fastlane/.../changelogs/<versionCode>.txt` as `chore(release): x.y.z`,
   tags that commit, publishes the release (`atrium-<version>.apk`) and updates the F-Droid repo.
   A pushed `v<x.y.z>` tag still works and skips the version commit.
-- Versioning: SemVer `vMAJOR.MINOR.PATCH`, monotonic — `feat` → minor, `fix`/`perf`/`refactor`/
-  `build`/`ci`/`docs`/`test`/`chore` → patch, breaking (`type!:` or `BREAKING CHANGE:`) → major
-  (also before `1.0`). Never move or re-tag a published version. `versionCode` =
-  `major*10000 + minor*100 + patch`, so minor and patch must stay ≤ two digits (`0..99`) and a
-  new code must exceed every earlier one — Android and F-Droid refuse equal or lower codes.
+- Versioning: SemVer `vMAJOR.MINOR.PATCH`, monotonic; the bump mapping and the commit
+  format are in *Commits and versioning*. Never move or re-tag a published version.
+  `versionCode` = `major*10000 + minor*100 + patch`, so minor and patch must stay ≤ two
+  digits (`0..99`) and a new code must exceed every earlier one — Android and F-Droid
+  refuse equal or lower codes.
 - Release description: mandatory on every release. One headline sentence plus bullet points
   for the user-visible changes, in English, same style as previous releases. The workflow
   generates a summary grouped by commit type; polish it after the run, before announcing
@@ -181,6 +181,26 @@ scripts/dev.sh                # build + tests + adb install + launch app
   Player framing proof (no black bars, portrait screen never split):
   `./gradlew :app:testDebugUnitTest --tests "*PlayerFrameTest*"`
   — PNGs in `app/build/reports/player-frames/`, pixel assertions on the frame edges.
+
+### Commits and versioning
+
+The release workflow derives the next version and the release notes from the history,
+so the commit format is a contract, not a preference:
+
+- `<type>(<scope>): <summary>` — lowercase type and scope, imperative mood, no trailing
+  period, subject ≤ 72 characters. Body separated by a blank line, wraps at 72.
+- Types: `feat` (user-visible behaviour), `fix`, `perf`, `refactor`, `build`, `ci`,
+  `docs`, `test`, `chore`. Anything else (or a free-form subject) lands in *Other* in
+  the notes and counts as a patch.
+- Version impact: `feat` → minor, `fix`/`perf`/`refactor`/`build`/`ci`/`docs`/`test`/
+  `chore` → patch, breaking (`type!:` or `BREAKING CHANGE:` at the start of a body line)
+  → major — also before `1.0`.
+- Scope names the domain, not the layer: `player`, `dream`, `settings`, `weather`,
+  `design`, `dist`, `release`, `deps`, `readme`, `codegen`, …
+- Release notes group by type: *Features* (`feat`), *Fixes* (`fix`), *Performance*
+  (`perf`), *Maintenance* (all other known types), *Other* (no prefix). Merges and
+  `chore(release):` are filtered.
+- `chore(release): x.y.z` belongs to the workflow; never write it by hand.
 
 ### Feedback loop budget
 
