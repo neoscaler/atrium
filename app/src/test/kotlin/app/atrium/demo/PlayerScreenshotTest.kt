@@ -6,6 +6,8 @@ import androidx.compose.runtime.Composable
 import androidx.media3.exoplayer.ExoPlayer
 import app.atrium.core.common.AppDispatchers
 import app.atrium.core.designsystem.AtriumTheme
+import app.atrium.core.designsystem.LocalWindowWidthSizeClass
+import app.atrium.core.designsystem.widthSizeClassOf
 import app.atrium.core.input.DisplayInput
 import app.atrium.core.model.AppError
 import app.atrium.core.model.AppSettings
@@ -27,6 +29,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.test.junit4.createComposeRule
 import app.atrium.testing.snapStable
 import androidx.test.core.app.ApplicationProvider
@@ -122,7 +125,10 @@ class PlayerScreenshotTest {
     }
 
     private fun render(player: PlayerViewModel, imageLoader: ImageLoader, exoPlayer: ExoPlayer): @Composable () -> Unit = {
-        CompositionLocalProvider(LocalClock provides { LocalDateTime.of(2024, 11, 21, 9, 41) }) {
+        CompositionLocalProvider(
+            LocalClock provides { LocalDateTime.of(2024, 11, 21, 9, 41) },
+            LocalWindowWidthSizeClass provides widthSizeClassOf(LocalConfiguration.current),
+        ) {
             AtriumTheme(darkTheme = true) {
                 PlayerScreen(
                     onOpenSettings = {},

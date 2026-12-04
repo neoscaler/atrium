@@ -35,9 +35,11 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import app.atrium.core.model.MediaAsset
 import app.atrium.core.model.MediaSourceKind
+import app.atrium.core.model.WeatherNow
 import com.composables.icons.lucide.R as LucideR
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -49,18 +51,59 @@ import kotlinx.coroutines.delay
 // Overlay-Text immer weiß + Schatten: Fotos sind beliebig hell/dunkel, Theme-Farben reichen nicht.
 // Die Scrims in PlayerScreen tragen den Großteil der Lesbarkeit; der Schatten deckt helle Bildstellen ab.
 
+/** Drei Stufen, damit große Tablets (Expanded) eine Stufe über Duo-Zellen und Medium liegen. */
+enum class OverlaySize { Compact, Regular, Large }
+
+private const val LARGE_CLOCK_SCALE = 1.25f
+
 private fun TextStyle.onPhoto() = copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.8f), blurRadius = 12f))
 
-/**
- * Wall clock for the overlay. Screenshots pin it to a fixed instant so goldens
- * do not change every minute.
- */
-val LocalClock = staticCompositionLocalOf<() -> LocalDateTime> { { LocalDateTime.now() } }
+private fun TextStyle.scaled(factor: Float): TextStyle = copy(
+    fontSize = fontSize * factor,
+    lineHeight = if (lineHeight != TextUnit.Unspecified) lineHeight * factor else lineHeight,
+)
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
+private fun OverlaySize.clockStyle(): TextStyle = when (this) {
+    OverlaySize.Compact -> MaterialTheme.typography.displaySmallEmphasized
+    OverlaySize.Regular -> MaterialTheme.typography.displayLargeEmphasized
+    OverlaySize.Large -> MaterialTheme.typography.displayLargeEmphasized.scaled(LARGE_CLOCK_SCALE)
+}.onPhoto()
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun OverlaySize.weatherStyle(): TextStyle = when (this) {
+    OverlaySize.Compact -> MaterialTheme.typography.titleMedium
+    OverlaySize.Regular -> MaterialTheme.typography.headlineSmall
+    OverlaySize.Large -> MaterialTheme.typography.headlineMediumEmphasized
+}.onPhoto()
+
+@Composable
+private fun OverlaySize.metaStyle(): TextStyle = when (this) {
+    OverlaySize.Compact, OverlaySize.Regular -> MaterialTheme.typography.bodyMedium
+    OverlaySize.Large -> MaterialTheme.typography.bodyLarge
+}.copy(fontWeight = FontWeight.Normal).onPhoto()
+
+private val OverlaySize.metaIconSize: Dp
+    get() = when (this) {
+        OverlaySize.Compact -> 16.dp
+        OverlaySize.Regular -> 18.dp
+        OverlaySize.Large -> 22.dp
+    }
+
+/**
+ * Wall clock for the overlay. Screenshots pin it to a fixed instant so goldens
+ * do not change every minute. Bewusst neben dem Wetter: die obere rechte Ecke
+ * bleibt frei für System-Overlays (z. B. das Cast-Symbol im Pixel-Tablet-Hub-Modus).
+ */
+val LocalClock = staticCompositionLocalOf<() -> LocalDateTime> { { LocalDateTime.now() } }
+
+@Composable
 fun ClockOverlay(
-    compact: Boolean,
+    size: OverlaySize,
+    weather: WeatherNow?,
+    showClock: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val clock: () -> LocalDateTime = LocalClock.current
@@ -74,28 +117,52 @@ fun ClockOverlay(
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.Start,
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        verticalArrangement = Arrangement.spacedBy(
+            if (size == OverlaySize.Large) 4.dp else 2.dp,
+        ),
     ) {
-        Text(
-            text = now.format(DateTimeFormatter.ofPattern("HH:mm")),
-            style = (if (compact) MaterialTheme.typography.displaySmallEmphasized else MaterialTheme.typography.displayLargeEmphasized).onPhoto(),
-            color = Color.White,
-        )
-        Text(
-            // Kompakt gekürzt, damit das Datum in der halben Spaltenbreite auf eine Zeile passt
-            text = now.format(
-                DateTimeFormatter.ofPattern(
-                    if (compact) "EEE, d. MMM yyyy" else "EEEE, d. MMMM yyyy",
-                    Locale.getDefault(),
-                ),
+        // Grundlinie statt Unterkante: kleinere Wetter-Schrift muss auf der Uhr-Baseline sitzen,
+        // sonst rutscht sie durch die unterschiedlichen Zeilenhöhen optisch nach unten.
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(
+                when (size) {
+                    OverlaySize.Compact -> 10.dp
+                    OverlaySize.Regular -> 16.dp
+                    OverlaySize.Large -> 20.dp
+                },
             ),
-            style = MaterialTheme.typography.bodyMedium
-                .copy(fontWeight = FontWeight.Normal)
-                .onPhoto(),
-            color = Color.White.copy(alpha = 0.8f),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        ) {
+            if (showClock) {
+                Text(
+                    text = now.format(DateTimeFormatter.ofPattern("HH:mm")),
+                    style = size.clockStyle(),
+                    color = Color.White,
+                    modifier = Modifier.alignByBaseline(),
+                )
+            }
+            if (weather != null) {
+                WeatherOverlay(
+                    weather = weather,
+                    size = size,
+                    modifier = Modifier.alignByBaseline(),
+                )
+            }
+        }
+        if (showClock) {
+            Text(
+                // Kompakt gekürzt, damit das Datum in der halben Spaltenbreite auf eine Zeile passt
+                text = now.format(
+                    DateTimeFormatter.ofPattern(
+                        if (size == OverlaySize.Compact) "EEE, d. MMM yyyy" else "EEEE, d. MMMM yyyy",
+                        Locale.getDefault(),
+                    ),
+                ),
+                style = size.metaStyle(),
+                color = Color.White.copy(alpha = 0.8f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
@@ -107,7 +174,7 @@ fun ClockOverlay(
 @Composable
 fun SourceBadgeOverlay(
     asset: MediaAsset,
-    compact: Boolean,
+    size: OverlaySize,
     showMemory: Boolean,
     showRecent: Boolean,
     modifier: Modifier = Modifier,
@@ -129,13 +196,13 @@ fun SourceBadgeOverlay(
         modifier = modifier,
     ) { badge ->
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            badge.chips.forEach { chip -> BadgeSurface(chip, compact) }
+            badge.chips.forEach { chip -> BadgeSurface(chip, size) }
         }
     }
 }
 
 @Composable
-private fun BadgeSurface(chip: BadgeChip, compact: Boolean) {
+private fun BadgeSurface(chip: BadgeChip, size: OverlaySize) {
     // Dezent: transluzentes Schwarz statt gefüllter Theme-Container
     Surface(
         shape = MaterialTheme.shapes.extraLarge,
@@ -143,7 +210,10 @@ private fun BadgeSurface(chip: BadgeChip, compact: Boolean) {
         contentColor = Color.White,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+            modifier = Modifier.padding(
+                horizontal = if (size == OverlaySize.Large) 18.dp else 14.dp,
+                vertical = if (size == OverlaySize.Large) 12.dp else 9.dp,
+            ),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -151,12 +221,21 @@ private fun BadgeSurface(chip: BadgeChip, compact: Boolean) {
                 painter = painterResource(chip.icon),
                 contentDescription = null,
                 tint = Color.White,
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.size(if (size == OverlaySize.Large) 20.dp else 16.dp),
             )
             Text(
                 text = chip.text,
-                style = MaterialTheme.typography.labelLarge.onPhoto(),
-                modifier = Modifier.widthIn(max = if (compact) 200.dp else 300.dp),
+                style = when (size) {
+                    OverlaySize.Compact, OverlaySize.Regular -> MaterialTheme.typography.labelLarge
+                    OverlaySize.Large -> MaterialTheme.typography.bodyLarge
+                }.onPhoto(),
+                modifier = Modifier.widthIn(
+                    max = when (size) {
+                        OverlaySize.Compact -> 200.dp
+                        OverlaySize.Regular -> 300.dp
+                        OverlaySize.Large -> 380.dp
+                    },
+                ),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -218,11 +297,11 @@ private fun MediaSourceKind.badgeIcon(): Int = when (this) {
 @Composable
 fun ExifOverlay(
     asset: MediaAsset,
-    compact: Boolean,
+    size: OverlaySize,
     modifier: Modifier = Modifier,
 ) {
     // Kompakt nur die Stadt: "Stadt, Land" würde in der halben Spaltenbreite mittendrin ellipsisieren
-    val location = if (compact) {
+    val location = if (size == OverlaySize.Compact) {
         asset.city ?: asset.country.orEmpty()
     } else {
         listOfNotNull(asset.city, asset.country).joinToString(", ")
@@ -236,11 +315,8 @@ fun ExifOverlay(
     // Ort und Datum teilen sich Stil und Deckkraft: keine Zeile wirkt durch
     // Größe oder volles Weiß kräftiger als die andere. Gleiches Maß wie die
     // Uhr-Datumszeile, damit beide Blöcke unten auf derselben Linie enden.
-    val metaStyle = MaterialTheme.typography.bodyMedium
-        .copy(fontWeight = FontWeight.Normal)
-        .onPhoto()
+    val metaStyle = size.metaStyle()
     val metaColor = Color.White.copy(alpha = 0.8f)
-    val metaIconSize = if (compact) 16.dp else 18.dp
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -252,7 +328,7 @@ fun ExifOverlay(
                 text = location,
                 style = metaStyle,
                 color = metaColor,
-                iconSize = metaIconSize,
+                iconSize = size.metaIconSize,
             )
         }
         if (date != null) {
@@ -261,7 +337,7 @@ fun ExifOverlay(
                 text = date,
                 style = metaStyle,
                 color = metaColor,
-                iconSize = metaIconSize,
+                iconSize = size.metaIconSize,
             )
         }
     }
@@ -297,25 +373,38 @@ private fun MetadataLine(
 
 @Composable
 fun WeatherOverlay(
-    weather: app.atrium.core.model.WeatherNow,
-    compact: Boolean,
+    weather: WeatherNow,
+    size: OverlaySize,
     modifier: Modifier = Modifier,
 ) {
     val kind = app.atrium.core.model.wmoToKind(weather.weatherCode)
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(
+            when (size) {
+                OverlaySize.Compact -> 6.dp
+                OverlaySize.Regular -> 8.dp
+                OverlaySize.Large -> 10.dp
+            },
+        ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
             painter = painterResource(kind.iconRes()),
             contentDescription = null,
             tint = Color.White,
-            modifier = Modifier.size(if (compact) 22.dp else 28.dp),
+            modifier = Modifier.size(
+                when (size) {
+                    OverlaySize.Compact -> 18.dp
+                    OverlaySize.Regular -> 24.dp
+                    OverlaySize.Large -> 28.dp
+                },
+            ),
         )
         Text(
-            text = "${weather.temperatureC.toInt()}°C",
-            style = (if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall).onPhoto(),
+            // Nur Gradzahl + Gradzeichen: die Einheit C ist bei °C redundant
+            text = "${weather.temperatureC.toInt()}°",
+            style = size.weatherStyle(),
             color = Color.White,
         )
     }

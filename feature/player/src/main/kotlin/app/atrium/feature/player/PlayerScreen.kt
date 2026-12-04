@@ -270,16 +270,33 @@ fun PlayerScreen(
         // Scrims hinter den Overlay-Leisten: weicher 3-Stop-Verlauf statt harter Kante, damit
         // weiße Schrift (plus Schatten, siehe Overlays.kt) auch auf hellen Fotos lesbar bleibt
         val weather = state.weather
-        val compact = LocalWindowWidthSizeClass.current == WindowWidthSizeClass.Compact
-        val horizontalInset = if (compact) 16.dp else 28.dp
-        val verticalInset = if (compact) 16.dp else 24.dp
+        val widthSizeClass = LocalWindowWidthSizeClass.current
+        val compact = widthSizeClass == WindowWidthSizeClass.Compact
         // Paar im Querformat: jedes Bild trägt seine eigenen Overlays an den Ecken seiner Zelle.
         // Typografie bleibt kompakt, weil eine Zelle nur halb so breit ist wie der Screen.
         val duoPair = state.page
             ?.takeIf { wide && it.second != null }
             ?.let { it.first to it.second!! }
         val duo = duoPair != null
-        val overlayCompact = compact || duo
+        // Große Overlays nur auf echter Tablet-Fläche: ein Phone im Querformat ist zwar
+        // Expanded, aber mit ~400 dp Höhe zu flach für die größte Stufe.
+        val largeCanvas = widthSizeClass != WindowWidthSizeClass.Compact &&
+            configuration.screenHeightDp >= 600
+        val overlaySize = when {
+            duo || compact -> OverlaySize.Compact
+            largeCanvas -> OverlaySize.Large
+            else -> OverlaySize.Regular
+        }
+        val horizontalInset = when (overlaySize) {
+            OverlaySize.Compact -> 16.dp
+            OverlaySize.Regular -> 28.dp
+            OverlaySize.Large -> 40.dp
+        }
+        val verticalInset = when (overlaySize) {
+            OverlaySize.Compact -> 16.dp
+            OverlaySize.Regular -> 24.dp
+            OverlaySize.Large -> 32.dp
+        }
         fun visibleBadge(asset: MediaAsset?): MediaAsset? = asset?.takeIf {
             !state.showControls &&
                 it.hasVisibleSourceBadge(state.settings.showMemoryBadge, state.settings.showRecentBadge)
@@ -289,8 +306,9 @@ fun PlayerScreen(
         } else {
             listOf(visibleBadge(current))
         }
-        val showTopBar = badges.any { it != null } || (state.settings.showWeather && weather != null)
+        val showTopBar = badges.any { it != null }
         val showBottomBar = state.settings.showClock ||
+            (state.settings.showWeather && weather != null) ||
             (state.settings.showExif && current != null) ||
             state.showControls
         if (showTopBar) {
@@ -352,7 +370,7 @@ fun PlayerScreen(
                         if (asset != null) {
                             SourceBadgeOverlay(
                                 asset = asset,
-                                compact = overlayCompact,
+                                size = overlaySize,
                                 showMemory = state.settings.showMemoryBadge,
                                 showRecent = state.settings.showRecentBadge,
                             )
@@ -361,25 +379,15 @@ fun PlayerScreen(
                 }
             }
         }
-        if (state.settings.showWeather && weather != null) {
-            Row(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .windowInsetsPadding(WindowInsets.safeDrawing)
-                    .padding(horizontal = horizontalInset, vertical = verticalInset),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                WeatherOverlay(weather = weather, compact = compact)
-            }
-        }
 
-        // Untere Leiste: Uhr links, EXIF rechts. Beide Spalten unten verankert (Alignment.Bottom),
-        // damit die Datumszeilen auf einer Grundlinie liegen; je Spalte halbe Breite, Text ellipsisiert.
+        // Untere Leiste: Uhr mit Wetter links, EXIF rechts, beide unten verankert (Alignment.Bottom),
+        // damit die Datumszeilen auf einer Grundlinie liegen. Das Wetter sitzt bewusst bei der Uhr
+        // statt oben rechts: dort liegt im Pixel-Tablet-Hub-Modus das Cast-Symbol des Systems.
         // Nur vertikale Safe-Insets: horizontale Insets (Cutout, Seitenleiste) würden die ganze
         // Leiste verschieben, während die Bilder full-bleed bleiben — dann klebt das linke EXIF
         // an der Naht und die Uhr rückt vom linken Rand weg.
         if (showBottomBar) {
+            val clockWeather = weather.takeIf { state.settings.showWeather }
             Row(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -389,7 +397,7 @@ fun PlayerScreen(
                 verticalAlignment = Alignment.Bottom,
             ) {
                 if (duoPair != null) {
-                    // Linke Zelle: Uhr und EXIF des linken Bildes, rechte Zelle: EXIF des
+                    // Linke Zelle: Uhr, Wetter und EXIF des linken Bildes, rechte Zelle: EXIF des
                     // rechten. Jede Zelle hält den Screen-Randabstand auch zur Naht hin,
                     // sonst klebt der EXIF-Text des linken Bildes am rechten Bild.
                     Box(Modifier.weight(1f)) {
@@ -397,18 +405,20 @@ fun PlayerScreen(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.Bottom,
                         ) {
-                            if (state.settings.showClock) {
-                                ClockOverlay(compact = overlayCompact, modifier = Modifier.weight(1f))
+                            if (state.settings.showClock || clockWeather != null) {
+                                ClockOverlay(
+                                    size = overlaySize,
+                                    weather = clockWeather,
+                                    showClock = state.settings.showClock,
+                                )
                             }
                             if (state.settings.showExif) {
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .padding(end = horizontalInset),
-                                    contentAlignment = Alignment.BottomEnd,
-                                ) {
-                                    ExifOverlay(asset = duoPair.first, compact = overlayCompact)
-                                }
+                                Spacer(Modifier.weight(1f))
+                                ExifOverlay(
+                                    asset = duoPair.first,
+                                    size = overlaySize,
+                                    modifier = Modifier.padding(end = horizontalInset),
+                                )
                             }
                         }
                     }
@@ -417,17 +427,22 @@ fun PlayerScreen(
                         if (state.settings.showExif) {
                             ExifOverlay(
                                 asset = duoPair.second,
-                                compact = overlayCompact,
+                                size = overlaySize,
                                 modifier = Modifier.align(Alignment.BottomEnd),
                             )
                         }
                     }
                 } else {
-                    if (state.settings.showClock) {
-                        ClockOverlay(compact = compact, modifier = Modifier.weight(1f))
+                    if (state.settings.showClock || clockWeather != null) {
+                        ClockOverlay(
+                            size = overlaySize,
+                            weather = clockWeather,
+                            showClock = state.settings.showClock,
+                        )
                     }
                     if (state.settings.showExif && current != null) {
-                        ExifOverlay(asset = current, compact = compact, modifier = Modifier.weight(1f))
+                        Spacer(Modifier.weight(1f))
+                        ExifOverlay(asset = current, size = overlaySize)
                     }
                 }
             }
