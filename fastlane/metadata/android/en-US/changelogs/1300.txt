@@ -1,0 +1,9 @@
+Weather now shows the unit you think in: Fahrenheit follows the device region,
+and Settings offers °C or °F for guests or anyone who prefers the other one.
+The weather moved next to the clock with a small icon, so the cast chip in the
+top-right corner stays free.
+
+Overlays scale up on tablet-sized canvases, the slide duration is selectable
+from 5 seconds to 10 minutes, a broken video is skipped instead of freezing
+the slideshow, and the screensaver no longer dismisses itself on the first
+swipe.
