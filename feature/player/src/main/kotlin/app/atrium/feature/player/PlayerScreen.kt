@@ -434,6 +434,8 @@ fun PlayerScreen(
 
         // Settings-Zahnrad oben links, nur solange die Controls sichtbar sind.
         // Es bekommt einen eigenen Kreis-Scrim, damit es auch ohne obere Leiste lesbar ist.
+        // Nur vertikale Safe-Insets, damit das Zahnrad an derselben 28-dp-Kante sitzt wie
+        // Chips und Uhr — horizontale Cutout-Insets würden es nach rechts schieben.
         AnimatedVisibility(
             visible = state.showControls,
             enter = controlsEnterTransition,
@@ -445,7 +447,7 @@ fun PlayerScreen(
                     onClick = onOpenSettings,
                     modifier = Modifier
                         .align(Alignment.TopStart)
-                        .windowInsetsPadding(WindowInsets.safeDrawing)
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical))
                         .padding(horizontal = horizontalInset, vertical = verticalInset)
                         .alpha(0.65f),
                 ) {
