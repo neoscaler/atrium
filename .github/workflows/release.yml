@@ -157,6 +157,7 @@ jobs:
       - name: Index bauen und veröffentlichen
         if: env.FDIROID_KEYSTORE_BASE64 != ''
         run: |
+          mkdir -p repo
           cp apk/*.apk repo/
           fdroid update --pretty
           # fdroid ignores APKs without matching metadata: fail instead of publishing nothing
