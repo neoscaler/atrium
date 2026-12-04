@@ -22,7 +22,7 @@ import kotlin.math.roundToInt
  * translation only — compositor properties, no layout, no per-frame recomposition.
  */
 
-/** Photo-to-photo dissolve: long enough to read as calm, short against the display interval (default 15 s). */
+/** Photo-to-photo dissolve: long enough to read as calm, short against the display interval (default 20 s). */
 private const val ASSET_TRANSITION_MS = 1_000
 
 /**

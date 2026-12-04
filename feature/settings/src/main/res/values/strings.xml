@@ -32,7 +32,8 @@
     <string name="memory_birthday">Birthday</string>
     <string name="settings_catalog_loading">Loading …</string>
     <string name="settings_display_section">Display</string>
-    <string name="settings_interval">Interval: %1$d s</string>
+    <string name="settings_interval_seconds">Interval: %1$d s</string>
+    <string name="settings_interval_minutes">Interval: %1$d min</string>
     <string name="settings_shuffle">Shuffle</string>
     <string name="settings_pool_mix_title">Photo mix</string>
     <string name="settings_pool_mix_recent">Recent</string>

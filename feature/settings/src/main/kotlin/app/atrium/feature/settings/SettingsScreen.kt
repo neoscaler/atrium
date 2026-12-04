@@ -297,15 +297,26 @@ private fun SettingsContent(
         }
         val displaySection: @Composable () -> Unit = {
             SectionCard(stringResource(R.string.settings_display_section)) {
+                val intervalChoices = AppSettings.displayIntervalChoices
+                val intervalIndex = intervalChoices.indexOf(
+                    AppSettings.nearestDisplayInterval(settings.displayIntervalSeconds),
+                )
                 Text(
-                    stringResource(R.string.settings_interval, settings.displayIntervalSeconds),
+                    text = if (settings.displayIntervalSeconds >= 60) {
+                        stringResource(R.string.settings_interval_minutes, settings.displayIntervalSeconds / 60)
+                    } else {
+                        stringResource(R.string.settings_interval_seconds, settings.displayIntervalSeconds)
+                    },
                     style = MaterialTheme.typography.bodyLarge,
                 )
                 Slider(
-                    value = settings.displayIntervalSeconds.toFloat(),
-                    onValueChange = { onUpdate { s -> s.copy(displayIntervalSeconds = it.toInt().coerceIn(5, 120)) } },
-                    valueRange = 5f..120f,
-                    steps = 22,
+                    value = intervalIndex.toFloat(),
+                    onValueChange = { index ->
+                        val seconds = intervalChoices[index.toInt().coerceIn(intervalChoices.indices)]
+                        onUpdate { s -> s.copy(displayIntervalSeconds = seconds) }
+                    },
+                    valueRange = 0f..intervalChoices.lastIndex.toFloat(),
+                    steps = intervalChoices.size - 2,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Text(

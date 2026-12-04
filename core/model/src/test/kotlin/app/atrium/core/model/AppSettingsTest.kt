@@ -52,4 +52,19 @@ class AppSettingsTest {
 
         assertTrue(result.memoryTypes.isEmpty())
     }
+
+    @Test
+    fun displayIntervalChoices_spanFiveSecondsToTenMinutes() {
+        assertEquals(5, AppSettings.displayIntervalChoices.first())
+        assertEquals(600, AppSettings.displayIntervalChoices.last())
+        assertTrue(AppSettings().displayIntervalSeconds in AppSettings.displayIntervalChoices)
+    }
+
+    @Test
+    fun nearestDisplayInterval_snapsFreeValuesOntoTheLadder() {
+        assertEquals(10, AppSettings.nearestDisplayInterval(8))
+        assertEquals(30, AppSettings.nearestDisplayInterval(45))
+        assertEquals(600, AppSettings.nearestDisplayInterval(3_600))
+        assertEquals(5, AppSettings.nearestDisplayInterval(1))
+    }
 }

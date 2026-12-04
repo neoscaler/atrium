@@ -1,5 +1,7 @@
 package app.atrium.core.model
 
+import kotlin.math.abs
+
 enum class ThemeMode {
     SYSTEM,
     DARK,
@@ -37,7 +39,7 @@ data class MediaFilter(
 }
 
 data class AppSettings(
-    val displayIntervalSeconds: Int = 15,
+    val displayIntervalSeconds: Int = DEFAULT_DISPLAY_INTERVAL_SECONDS,
     val shuffle: Boolean = true,
     val kenBurnsEnabled: Boolean = true,
     val crossfadeEnabled: Boolean = true,
@@ -68,6 +70,17 @@ data class AppSettings(
 ) {
     val filter: MediaFilter
         get() = MediaFilter(albumIds, personIds, tagIds, favoritesOnly)
+
+    companion object {
+        const val DEFAULT_DISPLAY_INTERVAL_SECONDS = 20
+
+        /** Erlaubte Stufen für die Anzeigedauer: 5 s bis 10 min. */
+        val displayIntervalChoices = listOf(5, 10, 20, 30, 60, 120, 300, 600)
+
+        /** Nächstgelegene Stufe, damit ältere freie Werte auf der Leiter landen. */
+        fun nearestDisplayInterval(seconds: Int): Int =
+            displayIntervalChoices.minByOrNull { abs(it - seconds) } ?: DEFAULT_DISPLAY_INTERVAL_SECONDS
+    }
 }
 
 fun AppSettings.withMemoryKindToggled(kind: MemoryKind, enabled: Boolean): AppSettings {

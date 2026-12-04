@@ -44,7 +44,9 @@ class SettingsStore @Inject constructor(
     }
 
     private fun Preferences.toAppSettings(): AppSettings = AppSettings(
-        displayIntervalSeconds = this[Keys.INTERVAL_SECONDS] ?: 15,
+        displayIntervalSeconds = AppSettings.nearestDisplayInterval(
+            this[Keys.INTERVAL_SECONDS] ?: AppSettings.DEFAULT_DISPLAY_INTERVAL_SECONDS,
+        ),
         shuffle = this[Keys.SHUFFLE] ?: true,
         kenBurnsEnabled = this[Keys.KEN_BURNS] ?: true,
         crossfadeEnabled = this[Keys.CROSSFADE] ?: true,
