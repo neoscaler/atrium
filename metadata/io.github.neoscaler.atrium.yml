@@ -1,0 +1,15 @@
+Categories:
+  - Internet
+License: MIT
+AuthorName: atrium contributors
+WebSite: https://github.com/neoscaler/atrium
+SourceCode: https://github.com/neoscaler/atrium
+IssueTracker: https://github.com/neoscaler/atrium/issues
+Summary: Immich photo frame and screensaver for Android tablets
+Description: |-
+  atrium turns a docked Android tablet into a fullscreen photo frame and a
+  native screensaver for your own Immich library.
+
+  Photos and videos come straight from your Immich server via API key: no
+  WebView, no middleware, no extra container. The APKs in this repository are
+  the signed release builds from the project's GitHub releases.
