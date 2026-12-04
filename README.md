@@ -11,12 +11,19 @@ Android screensaver (`DreamsService`) while docked or charging.
 
 Direct link (opens the Obtainium app straight away if installed): `obtainium://add/https://github.com/neoscaler/atrium`
 
+> [!WARNING]
+> atrium is in an early stage of development and is changing quickly. Screens,
+> settings and the setup flow may move or break between releases, and there is no
+> stable API or configuration format yet. Expect fixes and new features at a fast
+> pace, and check the [Releases](https://github.com/neoscaler/atrium/releases)
+> notes before updating.
+
 ## Screenshots
 
-<p>
-  <img src="assets/screenshots/tablet-pair.jpg" width="400" alt="Tablet landscape: two portrait photos side by side with clock, weather and EXIF overlays">
-  <img src="assets/screenshots/tablet-landscape.jpg" width="400" alt="Tablet landscape: full-bleed landscape photo with clock, weather and EXIF overlays">
-</p>
+| Portrait pair | Full-bleed landscape |
+| --- | --- |
+| <img src="assets/screenshots/tablet-pair.jpg" width="400" alt="Tablet landscape: two portrait photos side by side with clock, weather and EXIF overlays"> | <img src="assets/screenshots/tablet-landscape.jpg" width="400" alt="Tablet landscape: full-bleed landscape photo with clock, weather and EXIF overlays"> |
+| Two portrait photos side by side, keeping faces in frame | One landscape photo filling the whole screen |
 
 Tablet layout (1280 × 800): portrait pair on the left, full-bleed photo on the right,
 both with clock, weather and location/EXIF overlays. Sample photos from
