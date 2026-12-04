@@ -145,6 +145,11 @@ scripts/dev.sh                # build + tests + adb install + launch app
   `app/build.gradle.kts` and `fastlane/.../changelogs/<versionCode>.txt` as `chore(release): x.y.z`,
   tags that commit, publishes the release (`atrium-<version>.apk`) and updates the F-Droid repo.
   A pushed `v<x.y.z>` tag still works and skips the version commit.
+- Versioning: SemVer `vMAJOR.MINOR.PATCH`, monotonic — `feat` → minor, `fix`/`perf`/`refactor`/
+  `build`/`ci`/`docs`/`test`/`chore` → patch, breaking (`type!:` or `BREAKING CHANGE:`) → major
+  (also before `1.0`). Never move or re-tag a published version. `versionCode` =
+  `major*10000 + minor*100 + patch`, so minor and patch must stay ≤ two digits (`0..99`) and a
+  new code must exceed every earlier one — Android and F-Droid refuse equal or lower codes.
 - Release description: mandatory on every release. One headline sentence plus bullet points
   for the user-visible changes, in English, same style as previous releases. The workflow
   generates a summary grouped by commit type; polish it after the run, before announcing
