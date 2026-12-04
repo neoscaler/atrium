@@ -333,12 +333,18 @@ fun PlayerScreen(
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .fillMaxWidth()
-                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical))
                     .padding(horizontal = horizontalInset, vertical = verticalInset),
                 horizontalArrangement = Arrangement.spacedBy(PAIR_GAP),
             ) {
-                badges.forEach { asset ->
-                    Box(Modifier.weight(1f)) {
+                badges.forEachIndexed { index, asset ->
+                    // Zweite Kachel: Badge mit demselben Innenabstand zur Naht wie die
+                    // linke Kachel zum Screen-Rand.
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .padding(start = if (index == 0) 0.dp else horizontalInset),
+                    ) {
                         if (asset != null) {
                             SourceBadgeOverlay(
                                 asset = asset,

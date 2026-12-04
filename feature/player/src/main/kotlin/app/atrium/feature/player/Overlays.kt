@@ -87,7 +87,9 @@ fun ClockOverlay(
                     Locale.getDefault(),
                 ),
             ),
-            style = (if (compact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleMedium).onPhoto(),
+            style = MaterialTheme.typography.bodyMedium
+                .copy(fontWeight = FontWeight.Normal)
+                .onPhoto(),
             color = Color.White.copy(alpha = 0.8f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -230,8 +232,9 @@ fun ExifOverlay(
     }
     if (location.isBlank() && date == null) return
     // Ort und Datum teilen sich Stil und Deckkraft: keine Zeile wirkt durch
-    // Größe oder volles Weiß kräftiger als die andere.
-    val metaStyle = (if (compact) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium)
+    // Größe oder volles Weiß kräftiger als die andere. Gleiches Maß wie die
+    // Uhr-Datumszeile, damit beide Blöcke unten auf derselben Linie enden.
+    val metaStyle = MaterialTheme.typography.bodyMedium
         .copy(fontWeight = FontWeight.Normal)
         .onPhoto()
     val metaColor = Color.White.copy(alpha = 0.8f)
