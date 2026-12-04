@@ -39,7 +39,9 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import app.atrium.core.model.MediaAsset
 import app.atrium.core.model.MediaSourceKind
+import app.atrium.core.model.TemperatureUnit
 import app.atrium.core.model.WeatherNow
+import app.atrium.core.model.formatTemperature
 import com.composables.icons.lucide.R as LucideR
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -104,6 +106,7 @@ fun ClockOverlay(
     size: OverlaySize,
     weather: WeatherNow?,
     showClock: Boolean,
+    temperatureUnit: TemperatureUnit = TemperatureUnit.CELSIUS,
     modifier: Modifier = Modifier,
 ) {
     val clock: () -> LocalDateTime = LocalClock.current
@@ -144,6 +147,7 @@ fun ClockOverlay(
                 WeatherOverlay(
                     weather = weather,
                     size = size,
+                    temperatureUnit = temperatureUnit,
                     modifier = Modifier.alignByBaseline(),
                 )
             }
@@ -375,6 +379,7 @@ private fun MetadataLine(
 fun WeatherOverlay(
     weather: WeatherNow,
     size: OverlaySize,
+    temperatureUnit: TemperatureUnit = TemperatureUnit.CELSIUS,
     modifier: Modifier = Modifier,
 ) {
     val kind = app.atrium.core.model.wmoToKind(weather.weatherCode)
@@ -402,8 +407,8 @@ fun WeatherOverlay(
             ),
         )
         Text(
-            // Nur Gradzahl + Gradzeichen: die Einheit C ist bei °C redundant
-            text = "${weather.temperatureC.toInt()}°",
+            // Nur Gradzahl + Gradzeichen, Einheit kommt aus der Geräteregion (Auto) oder Settings
+            text = formatTemperature(weather.temperatureC, temperatureUnit),
             style = size.weatherStyle(),
             color = Color.White,
         )

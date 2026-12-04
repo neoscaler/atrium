@@ -53,6 +53,11 @@
     <string name="settings_recent_badge">Aktuelles-Badge (letzte 4 Wochen)</string>
     <string name="settings_weather">Wetter</string>
     <string name="settings_weather_hint">Nutzt den aktuellen Standort des Geräts (Standortberechtigung erforderlich).</string>
+    <string name="settings_temperature_title">Temperatureinheit</string>
+    <string name="settings_temperature_auto">Auto</string>
+    <string name="settings_temperature_celsius">°C</string>
+    <string name="settings_temperature_fahrenheit">°F</string>
+    <string name="settings_temperature_auto_hint">Automatisch: %1$s, abhängig von der Geräteregion.</string>
     <string name="settings_qr_dialog_title">Konfiguration per QR</string>
     <string name="settings_qr_warning">Enthält Server-URL UND API-Schlüssel im Klartext. Nur auf eigenen Geräten scannen.</string>
     <string name="settings_close">Schließen</string>

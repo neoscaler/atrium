@@ -46,6 +46,7 @@ data class AppSettings(
     val showVideos: Boolean = true,
     val showClock: Boolean = true,
     val showWeather: Boolean = false,
+    val temperatureUnit: TemperatureUnit = TemperatureUnit.AUTO,
     val showExif: Boolean = false,
     val showMemoryBadge: Boolean = true,
     /** Aktuelles-Badge für Aufnahmen der letzten vier Wochen. */

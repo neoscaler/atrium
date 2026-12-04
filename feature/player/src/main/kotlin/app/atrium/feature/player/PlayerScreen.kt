@@ -61,6 +61,7 @@ import app.atrium.core.input.DisplayInput
 import app.atrium.core.model.FaceBox
 import app.atrium.core.model.MediaAsset
 import app.atrium.core.model.MediaKind
+import app.atrium.core.model.resolve
 import app.atrium.core.ui.PlayerLayout
 import app.atrium.core.ui.SmartCrop
 import coil3.compose.AsyncImage
@@ -297,6 +298,8 @@ fun PlayerScreen(
             OverlaySize.Regular -> 24.dp
             OverlaySize.Large -> 32.dp
         }
+        val temperatureUnit = state.settings.temperatureUnit
+            .resolve(LocalConfiguration.current.locales[0].country)
         fun visibleBadge(asset: MediaAsset?): MediaAsset? = asset?.takeIf {
             !state.showControls &&
                 it.hasVisibleSourceBadge(state.settings.showMemoryBadge, state.settings.showRecentBadge)
@@ -410,6 +413,7 @@ fun PlayerScreen(
                                     size = overlaySize,
                                     weather = clockWeather,
                                     showClock = state.settings.showClock,
+                                    temperatureUnit = temperatureUnit,
                                 )
                             }
                             if (state.settings.showExif) {
@@ -438,6 +442,7 @@ fun PlayerScreen(
                             size = overlaySize,
                             weather = clockWeather,
                             showClock = state.settings.showClock,
+                            temperatureUnit = temperatureUnit,
                         )
                     }
                     if (state.settings.showExif && current != null) {

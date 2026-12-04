@@ -67,6 +67,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -85,8 +86,10 @@ import app.atrium.core.model.AppSettings
 import app.atrium.core.model.MemoryKind
 import app.atrium.core.model.Person
 import app.atrium.core.model.PoolMix
+import app.atrium.core.model.TemperatureUnit
 import app.atrium.core.model.ThemeMode
 import app.atrium.core.model.Tag
+import app.atrium.core.model.resolve
 import app.atrium.core.model.withMemoryKindToggled
 import com.composables.icons.lucide.R as LucideR
 
@@ -205,6 +208,7 @@ private fun SettingsContent(
     var showLocationDenied by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
+    val deviceCountry = LocalConfiguration.current.locales[0].country
     val activity = context as? ComponentActivity
     val versionName = remember {
         runCatching {
@@ -385,6 +389,36 @@ private fun SettingsContent(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    Text(
+                        stringResource(R.string.settings_temperature_title),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                        TemperatureUnit.entries.forEachIndexed { index, unit ->
+                            SegmentedButton(
+                                selected = settings.temperatureUnit == unit,
+                                onClick = { onUpdate { s -> s.copy(temperatureUnit = unit) } },
+                                shape = SegmentedButtonDefaults.itemShape(
+                                    index = index,
+                                    count = TemperatureUnit.entries.size,
+                                ),
+                                colors = selectedSegmentedButtonColors(),
+                            ) {
+                                Text(stringResource(unit.labelRes()))
+                            }
+                        }
+                    }
+                    if (settings.temperatureUnit == TemperatureUnit.AUTO) {
+                        val resolved = settings.temperatureUnit.resolve(deviceCountry)
+                        Text(
+                            text = stringResource(
+                                R.string.settings_temperature_auto_hint,
+                                stringResource(resolved.labelRes()),
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         }
@@ -660,6 +694,12 @@ private fun PoolMix.labelRes(): Int = when (this) {
     PoolMix.RECENT -> R.string.settings_pool_mix_recent
     PoolMix.BALANCED -> R.string.settings_pool_mix_balanced
     PoolMix.RANDOM -> R.string.settings_pool_mix_random
+}
+
+private fun TemperatureUnit.labelRes(): Int = when (this) {
+    TemperatureUnit.AUTO -> R.string.settings_temperature_auto
+    TemperatureUnit.CELSIUS -> R.string.settings_temperature_celsius
+    TemperatureUnit.FAHRENHEIT -> R.string.settings_temperature_fahrenheit
 }
 
 private enum class PickerTarget(val titleRes: Int, val catalogKind: CatalogKind?) {

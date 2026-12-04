@@ -13,6 +13,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import app.atrium.core.model.AppSettings
 import app.atrium.core.model.MemoryKind
 import app.atrium.core.model.PoolMix
+import app.atrium.core.model.TemperatureUnit
 import app.atrium.core.model.ThemeMode
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
@@ -53,6 +54,9 @@ class SettingsStore @Inject constructor(
         showVideos = this[Keys.SHOW_VIDEOS] ?: true,
         showClock = this[Keys.SHOW_CLOCK] ?: true,
         showWeather = this[Keys.SHOW_WEATHER] ?: false,
+        temperatureUnit = this[Keys.TEMPERATURE_UNIT]
+            ?.let { runCatching { TemperatureUnit.valueOf(it) }.getOrNull() }
+            ?: TemperatureUnit.AUTO,
         showExif = this[Keys.SHOW_EXIF] ?: false,
         showMemoryBadge = this[Keys.SHOW_MEMORY_BADGE] ?: true,
         showRecentBadge = this[Keys.SHOW_RECENT_BADGE] ?: true,
@@ -83,6 +87,7 @@ class SettingsStore @Inject constructor(
         prefs[Keys.SHOW_VIDEOS] = showVideos
         prefs[Keys.SHOW_CLOCK] = showClock
         prefs[Keys.SHOW_WEATHER] = showWeather
+        prefs[Keys.TEMPERATURE_UNIT] = temperatureUnit.name
         prefs[Keys.SHOW_EXIF] = showExif
         prefs[Keys.SHOW_MEMORY_BADGE] = showMemoryBadge
         prefs[Keys.SHOW_RECENT_BADGE] = showRecentBadge
@@ -107,6 +112,7 @@ class SettingsStore @Inject constructor(
         val SHOW_VIDEOS = booleanPreferencesKey("show_videos")
         val SHOW_CLOCK = booleanPreferencesKey("show_clock")
         val SHOW_WEATHER = booleanPreferencesKey("show_weather")
+        val TEMPERATURE_UNIT = stringPreferencesKey("temperature_unit")
         val SHOW_EXIF = booleanPreferencesKey("show_exif")
         val SHOW_MEMORY_BADGE = booleanPreferencesKey("show_memory_badge")
         val SHOW_RECENT_BADGE = booleanPreferencesKey("show_recent_badge")

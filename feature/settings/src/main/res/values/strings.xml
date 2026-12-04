@@ -53,6 +53,11 @@
     <string name="settings_recent_badge">Recent badge (last 4 weeks)</string>
     <string name="settings_weather">Weather</string>
     <string name="settings_weather_hint">Uses the device\'s current location (location permission required).</string>
+    <string name="settings_temperature_title">Temperature unit</string>
+    <string name="settings_temperature_auto">Auto</string>
+    <string name="settings_temperature_celsius">°C</string>
+    <string name="settings_temperature_fahrenheit">°F</string>
+    <string name="settings_temperature_auto_hint">Automatic: %1$s, based on the device region.</string>
     <string name="settings_appearance_section">Appearance</string>
     <string name="settings_theme_title">Theme</string>
     <string name="settings_theme_system">System</string>
