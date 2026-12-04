@@ -9,6 +9,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,12 +26,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -58,6 +61,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -291,6 +296,7 @@ private fun SettingsContent(
                             selected = settings.poolMix == mix,
                             onClick = { onUpdate { s -> s.copy(poolMix = mix) } },
                             shape = SegmentedButtonDefaults.itemShape(index = index, count = PoolMix.entries.size),
+                            colors = selectedSegmentedButtonColors(),
                         ) {
                             Text(stringResource(mix.labelRes()))
                         }
@@ -318,7 +324,7 @@ private fun SettingsContent(
                         value = settings.videoSharePercent.toFloat(),
                         onValueChange = { onUpdate { s -> s.copy(videoSharePercent = it.toInt().coerceIn(0, 100)) } },
                         valueRange = 0f..100f,
-                        steps = 9,
+                        steps = 19,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     if (settings.videoSharePercent == 100) {
@@ -516,6 +522,46 @@ private fun ToggleRow(
     }
 }
 
+@Composable
+private fun SelectionChip(
+    selected: Boolean,
+    onClick: () -> Unit,
+    label: @Composable () -> Unit,
+) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = label,
+        colors = selectedChipColors(),
+        leadingIcon = if (selected) {
+            {
+                Icon(
+                    painter = painterResource(LucideR.drawable.lucide_ic_check),
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+        } else {
+            null
+        },
+    )
+}
+
+@Composable
+private fun selectedChipColors() = FilterChipDefaults.filterChipColors(
+    selectedContainerColor = MaterialTheme.colorScheme.primary,
+    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+    selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary,
+)
+
+@Composable
+private fun selectedSegmentedButtonColors() = SegmentedButtonDefaults.colors(
+    activeContainerColor = MaterialTheme.colorScheme.primary,
+    activeContentColor = MaterialTheme.colorScheme.onPrimary,
+    inactiveContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+    inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+)
+
 private fun PoolMix.labelRes(): Int = when (this) {
     PoolMix.RECENT -> R.string.settings_pool_mix_recent
     PoolMix.BALANCED -> R.string.settings_pool_mix_balanced
@@ -560,22 +606,22 @@ private fun MediaSourcesSection(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            FilterChip(
+            SelectionChip(
                 selected = settings.albumIds.isNotEmpty(),
                 onClick = { onOpenPicker(PickerTarget.ALBUMS) },
                 label = { Text(chipLabel(stringResource(R.string.source_albums), settings.albumIds.size)) },
             )
-            FilterChip(
+            SelectionChip(
                 selected = settings.personIds.isNotEmpty(),
                 onClick = { onOpenPicker(PickerTarget.PEOPLE) },
                 label = { Text(chipLabel(stringResource(R.string.source_people), settings.personIds.size)) },
             )
-            FilterChip(
+            SelectionChip(
                 selected = settings.tagIds.isNotEmpty(),
                 onClick = { onOpenPicker(PickerTarget.TAGS) },
                 label = { Text(chipLabel(stringResource(R.string.source_tags), settings.tagIds.size)) },
             )
-            FilterChip(
+            SelectionChip(
                 selected = settings.favoritesOnly,
                 onClick = { onUpdate { s -> s.copy(favoritesOnly = !s.favoritesOnly) } },
                 label = { Text(stringResource(R.string.source_favorites)) },
@@ -618,7 +664,7 @@ private fun MediaSourcesSection(
         if (settings.memoryTypes.isNotEmpty()) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 MemoryKind.entries.forEach { kind ->
-                    FilterChip(
+                    SelectionChip(
                         selected = kind in settings.memoryTypes,
                         onClick = { onUpdate { s -> s.withMemoryKindToggled(kind, kind !in s.memoryTypes) } },
                         label = { Text(stringResource(memoryKindLabelRes(kind))) },
@@ -661,8 +707,13 @@ private fun CheckboxRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(
+                if (checked) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+            )
             .heightIn(min = 48.dp)
-            .toggleable(value = checked, enabled = enabled, role = Role.Checkbox, onValueChange = onCheckedChange),
+            .toggleable(value = checked, enabled = enabled, role = Role.Checkbox, onValueChange = onCheckedChange)
+            .padding(horizontal = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -818,8 +869,13 @@ private fun CatalogEntryRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(
+                if (checked) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+            )
             .heightIn(min = 48.dp)
-            .toggleable(value = checked, role = Role.Checkbox, onValueChange = onCheckedChange),
+            .toggleable(value = checked, role = Role.Checkbox, onValueChange = onCheckedChange)
+            .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Checkbox(checked = checked, onCheckedChange = null)

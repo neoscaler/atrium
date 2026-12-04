@@ -51,12 +51,12 @@
     <string name="settings_memory_badge">Erinnerungs-Badge</string>
     <string name="settings_recent_badge">Aktuelles-Badge (letzte 4 Wochen)</string>
     <string name="settings_weather">Wetter</string>
-    <string name="settings_weather_hint">Nutzt den aktuellen Standort des Tablets (Standortberechtigung erforderlich).</string>
+    <string name="settings_weather_hint">Nutzt den aktuellen Standort des Geräts (Standortberechtigung erforderlich).</string>
     <string name="settings_qr_dialog_title">Konfiguration per QR</string>
     <string name="settings_qr_warning">Enthält Server-URL UND API-Schlüssel im Klartext. Nur auf eigenen Geräten scannen.</string>
     <string name="settings_close">Schließen</string>
     <string name="settings_loc_rationale_title">Standort für das Wetter</string>
-    <string name="settings_loc_rationale_text">Das Wetter wird für den aktuellen Standort des Tablets angezeigt. Standortzugriff erlauben?</string>
+    <string name="settings_loc_rationale_text">Das Wetter wird für den aktuellen Standort des Geräts angezeigt. Standortzugriff erlauben?</string>
     <string name="settings_allow">Erlauben</string>
     <string name="settings_cancel">Abbrechen</string>
     <string name="settings_loc_denied_title">Standortberechtigung verweigert</string>
