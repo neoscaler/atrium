@@ -156,17 +156,26 @@ class SettingsScreenshotTest {
                 ),
             )()
         }
+    }
 
-        snap("settings/settings_04_video_only.png") {
+    @Test
+    fun `fine tuning page`() {
+        snap("settings/settings_04_settings_state.png") {
             render(
                 makeViewModel(
                     AppSettings(
+                        takenFromYear = 2008,
                         videoSharePercent = 100,
                         memoryTypes = setOf(MemoryKind.ON_THIS_DAY),
                     ),
                 ),
             )()
         }
+        composeRule.onNodeWithText("Fine tuning", substring = true).performClick()
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.waitForIdle()
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.snapStable("settings/settings_04_fine_tuning.png")
     }
 
     @Test

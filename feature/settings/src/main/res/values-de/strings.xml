@@ -18,6 +18,9 @@
     <string name="settings_demo_mode">Demo-Modus (lokale Beispieldaten, ohne Immich)</string>
     <string name="settings_screensaver_section">Bildschirmschoner</string>
     <string name="settings_what_plays">Was läuft</string>
+    <string name="settings_fine_tuning">Feinabstimmung</string>
+    <string name="settings_fine_tuning_hint">Jahr, Mischung, Videos und Erinnerungen</string>
+    <string name="settings_fine_tuning_scope">Umfang</string>
     <string name="settings_source_library">Ganze Bibliothek</string>
     <string name="settings_source_album">Album · %1$s</string>
     <string name="settings_source_person">Person · %1$s</string>

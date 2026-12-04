@@ -18,6 +18,9 @@
     <string name="settings_demo_mode">Demo mode (local sample data, without Immich)</string>
     <string name="settings_screensaver_section">Screensaver</string>
     <string name="settings_what_plays">What plays</string>
+    <string name="settings_fine_tuning">Fine tuning</string>
+    <string name="settings_fine_tuning_hint">Year, mixing, videos and memories</string>
+    <string name="settings_fine_tuning_scope">Scope</string>
     <string name="settings_source_library">Whole library</string>
     <string name="settings_source_album">Album · %1$s</string>
     <string name="settings_source_person">Person · %1$s</string>

@@ -111,10 +111,10 @@ fun SettingsScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val isWide = LocalWindowWidthSizeClass.current >= WindowWidthSizeClass.Expanded
-    var showSourcePicker by remember { mutableStateOf(false) }
+    var step by remember { mutableStateOf<SettingsStep?>(null) }
     var backProgress by remember { mutableFloatStateOf(0f) }
 
-    val goBack = { if (showSourcePicker) showSourcePicker = false else onClose() }
+    val goBack = { if (step != null) step = null else onClose() }
 
     PredictiveBackHandler { progress ->
         try {
@@ -138,11 +138,7 @@ fun SettingsScreen(
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         AtriumLogo(size = 28.dp)
                         Text(
-                            text = if (showSourcePicker) {
-                                stringResource(R.string.picker_source_title)
-                            } else {
-                                stringResource(R.string.settings_title)
-                            },
+                            text = step?.let { stringResource(it.titleRes) } ?: stringResource(R.string.settings_title),
                         )
                     }
                 },
@@ -158,8 +154,8 @@ fun SettingsScreen(
         },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
-            if (showSourcePicker) {
-                SourcePickerPage(
+            when (step) {
+                SettingsStep.SOURCE -> SourcePickerPage(
                     settings = state.settings,
                     albums = state.albums,
                     people = state.people,
@@ -176,8 +172,17 @@ fun SettingsScreen(
                         .fillMaxSize()
                         .padding(horizontal = 24.dp, vertical = 16.dp),
                 )
-            } else {
-                SettingsContent(
+
+                SettingsStep.FINE_TUNING -> FineTuningPage(
+                    settings = state.settings,
+                    onUpdate = viewModel::update,
+                    modifier = Modifier
+                        .widthIn(max = 840.dp)
+                        .fillMaxSize()
+                        .padding(horizontal = 24.dp, vertical = 16.dp),
+                )
+
+                null -> SettingsContent(
                     settings = state.settings,
                     serverUrl = state.serverUrl,
                     config = state.config,
@@ -188,7 +193,7 @@ fun SettingsScreen(
                     twoColumns = isWide,
                     onUpdate = viewModel::update,
                     onDisconnect = viewModel::disconnect,
-                    onOpenSourcePicker = { showSourcePicker = true },
+                    onOpenStep = { step = it },
                     modifier = Modifier
                         .widthIn(max = if (isWide) 1200.dp else 840.dp)
                         .fillMaxWidth()
@@ -215,7 +220,7 @@ private fun SettingsContent(
     twoColumns: Boolean,
     onUpdate: ((AppSettings) -> AppSettings) -> Unit,
     onDisconnect: () -> Unit,
-    onOpenSourcePicker: () -> Unit,
+    onOpenStep: (SettingsStep) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var showQrShare by remember { mutableStateOf(false) }
@@ -328,7 +333,8 @@ private fun SettingsContent(
                 settings = settings,
                 sourceLabel = sourceLabel(settings, albums, people, tags),
                 onUpdate = onUpdate,
-                onOpenSourcePicker = onOpenSourcePicker,
+                onOpenSourcePicker = { onOpenStep(SettingsStep.SOURCE) },
+                onOpenFineTuning = { onOpenStep(SettingsStep.FINE_TUNING) },
             )
         }
         val displaySection: @Composable () -> Unit = {
@@ -717,14 +723,19 @@ private fun TemperatureUnit.labelRes(): Int = when (this) {
     TemperatureUnit.FAHRENHEIT -> R.string.settings_temperature_fahrenheit
 }
 
+private enum class SettingsStep(val titleRes: Int) {
+    SOURCE(R.string.picker_source_title),
+    FINE_TUNING(R.string.settings_fine_tuning),
+}
+
 @Composable
 private fun WhatPlaysSection(
     settings: AppSettings,
     sourceLabel: String,
     onUpdate: ((AppSettings) -> AppSettings) -> Unit,
     onOpenSourcePicker: () -> Unit,
+    onOpenFineTuning: () -> Unit,
 ) {
-    val videoOnly = settings.showVideos && settings.videoSharePercent >= VIDEO_ONLY_PERCENT
     SectionCard(stringResource(R.string.settings_what_plays)) {
         Row(
             modifier = Modifier
@@ -756,94 +767,62 @@ private fun WhatPlaysSection(
 
         HorizontalDivider()
 
+        FineTuningRow(onClick = onOpenFineTuning)
+    }
+}
+
+@Composable
+private fun FineTuningRow(onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .heightIn(min = 48.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = stringResource(R.string.settings_fine_tuning),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            Text(
+                text = stringResource(R.string.settings_fine_tuning_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Icon(
+            painter = painterResource(LucideR.drawable.lucide_ic_chevron_right),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun FineTuningPage(
+    settings: AppSettings,
+    onUpdate: ((AppSettings) -> AppSettings) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier.verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        SectionLabel(stringResource(R.string.settings_fine_tuning_scope))
         YearCutoffRow(
             year = settings.takenFromYear,
             onYearChange = { year -> onUpdate { s -> s.copy(takenFromYear = year) } },
         )
-
-        ToggleRow(
-            label = stringResource(R.string.settings_prefer_recent),
-            checked = settings.poolMix != PoolMix.RANDOM,
-        ) { preferRecent ->
-            onUpdate { s -> s.copy(poolMix = if (preferRecent) PoolMix.BALANCED else PoolMix.RANDOM) }
-        }
-        Text(
-            text = stringResource(
-                if (settings.poolMix == PoolMix.RANDOM) {
-                    R.string.settings_prefer_recent_off
-                } else {
-                    R.string.settings_prefer_recent_on
-                },
-            ),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        PreferRecentRow(settings, onUpdate)
 
         HorizontalDivider()
 
-        Text(
-            text = stringResource(R.string.settings_also_included),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-
-        ToggleRow(stringResource(R.string.settings_videos_toggle), settings.showVideos) { onUpdate { s -> s.copy(showVideos = it) } }
-        if (settings.showVideos) {
-            Text(
-                text = stringResource(R.string.settings_video_share, settings.videoSharePercent),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            Slider(
-                value = settings.videoSharePercent.toFloat(),
-                onValueChange = { onUpdate { s -> s.copy(videoSharePercent = it.toInt().coerceIn(0, 100)) } },
-                valueRange = 0f..100f,
-                steps = 19,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            if (videoOnly) {
-                Text(
-                    text = stringResource(R.string.settings_video_only_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-
-        ToggleRow(
-            label = stringResource(R.string.source_memories),
-            checked = settings.memoryTypes.isNotEmpty(),
-            enabled = !videoOnly,
-        ) { checked ->
-            onUpdate { s -> s.copy(memoryTypes = if (checked) setOf(MemoryKind.ON_THIS_DAY) else emptySet()) }
-        }
-        if (videoOnly) {
-            Text(
-                text = stringResource(R.string.settings_memories_paused),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        } else if (settings.memoryTypes.isNotEmpty()) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MemoryKind.entries.forEach { kind ->
-                    SelectionChip(
-                        selected = kind in settings.memoryTypes,
-                        onClick = { onUpdate { s -> s.withMemoryKindToggled(kind, kind !in s.memoryTypes) } },
-                        label = { Text(stringResource(memoryKindLabelRes(kind))) },
-                    )
-                }
-            }
-            Text(
-                text = stringResource(R.string.settings_memory_share, settings.memorySharePercent),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            Slider(
-                value = settings.memorySharePercent.toFloat(),
-                onValueChange = { onUpdate { s -> s.copy(memorySharePercent = it.toInt().coerceIn(0, 100)) } },
-                valueRange = 0f..100f,
-                steps = 9,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
+        SectionLabel(stringResource(R.string.settings_also_included))
+        VideosBlock(settings, onUpdate)
+        MemoriesBlock(settings, onUpdate)
 
         if (settings.filter.isActive) {
             TextButton(
@@ -858,10 +837,116 @@ private fun WhatPlaysSection(
                         )
                     }
                 },
+                contentPadding = PaddingValues(horizontal = 0.dp),
             ) {
                 Text(stringResource(R.string.settings_sources_reset))
             }
         }
+    }
+}
+
+@Composable
+private fun SectionLabel(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+@Composable
+private fun PreferRecentRow(
+    settings: AppSettings,
+    onUpdate: ((AppSettings) -> AppSettings) -> Unit,
+) {
+    ToggleRow(
+        label = stringResource(R.string.settings_prefer_recent),
+        checked = settings.poolMix != PoolMix.RANDOM,
+    ) { preferRecent ->
+        onUpdate { s -> s.copy(poolMix = if (preferRecent) PoolMix.BALANCED else PoolMix.RANDOM) }
+    }
+    Text(
+        text = stringResource(
+            if (settings.poolMix == PoolMix.RANDOM) {
+                R.string.settings_prefer_recent_off
+            } else {
+                R.string.settings_prefer_recent_on
+            },
+        ),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+@Composable
+private fun VideosBlock(
+    settings: AppSettings,
+    onUpdate: ((AppSettings) -> AppSettings) -> Unit,
+) {
+    val videoOnly = settings.showVideos && settings.videoSharePercent >= VIDEO_ONLY_PERCENT
+    ToggleRow(stringResource(R.string.settings_videos_toggle), settings.showVideos) { onUpdate { s -> s.copy(showVideos = it) } }
+    if (settings.showVideos) {
+        Text(
+            text = stringResource(R.string.settings_video_share, settings.videoSharePercent),
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        Slider(
+            value = settings.videoSharePercent.toFloat(),
+            onValueChange = { onUpdate { s -> s.copy(videoSharePercent = it.toInt().coerceIn(0, 100)) } },
+            valueRange = 0f..100f,
+            steps = 19,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        if (videoOnly) {
+            Text(
+                text = stringResource(R.string.settings_video_only_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun MemoriesBlock(
+    settings: AppSettings,
+    onUpdate: ((AppSettings) -> AppSettings) -> Unit,
+) {
+    val videoOnly = settings.showVideos && settings.videoSharePercent >= VIDEO_ONLY_PERCENT
+    ToggleRow(
+        label = stringResource(R.string.source_memories),
+        checked = settings.memoryTypes.isNotEmpty(),
+        enabled = !videoOnly,
+    ) { checked ->
+        onUpdate { s -> s.copy(memoryTypes = if (checked) setOf(MemoryKind.ON_THIS_DAY) else emptySet()) }
+    }
+    if (videoOnly) {
+        Text(
+            text = stringResource(R.string.settings_memories_paused),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    } else if (settings.memoryTypes.isNotEmpty()) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            MemoryKind.entries.forEach { kind ->
+                SelectionChip(
+                    selected = kind in settings.memoryTypes,
+                    onClick = { onUpdate { s -> s.withMemoryKindToggled(kind, kind !in s.memoryTypes) } },
+                    label = { Text(stringResource(memoryKindLabelRes(kind))) },
+                )
+            }
+        }
+        Text(
+            text = stringResource(R.string.settings_memory_share, settings.memorySharePercent),
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        Slider(
+            value = settings.memorySharePercent.toFloat(),
+            onValueChange = { onUpdate { s -> s.copy(memorySharePercent = it.toInt().coerceIn(0, 100)) } },
+            valueRange = 0f..100f,
+            steps = 9,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 
