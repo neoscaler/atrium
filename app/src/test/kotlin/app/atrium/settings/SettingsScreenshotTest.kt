@@ -11,6 +11,8 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import app.atrium.testing.snapStable
 import androidx.core.app.ActivityOptionsCompat
 import androidx.test.core.app.ApplicationProvider
@@ -137,8 +139,7 @@ class SettingsScreenshotTest {
                 makeViewModel(
                     AppSettings(
                         albumIds = setOf("demo-album-alpen"),
-                        personIds = setOf("demo-person-1"),
-                        favoritesOnly = true,
+                        takenFromYear = 2008,
                         memoryTypes = setOf(MemoryKind.ON_THIS_DAY, MemoryKind.BIRTHDAY),
                     ),
                 ),
@@ -155,5 +156,28 @@ class SettingsScreenshotTest {
                 ),
             )()
         }
+
+        snap("settings/settings_04_video_only.png") {
+            render(
+                makeViewModel(
+                    AppSettings(
+                        videoSharePercent = 100,
+                        memoryTypes = setOf(MemoryKind.ON_THIS_DAY),
+                    ),
+                ),
+            )()
+        }
+    }
+
+    @Test
+    fun `source picker`() {
+        snap("settings/settings_05_settings_state.png") {
+            render(makeViewModel(AppSettings(albumIds = setOf("demo-album-alpen"))))()
+        }
+        composeRule.onNodeWithText("Change", substring = true).performClick()
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.waitForIdle()
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.snapStable("settings/settings_05_source_picker.png")
     }
 }

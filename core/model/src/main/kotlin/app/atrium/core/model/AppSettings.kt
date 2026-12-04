@@ -43,7 +43,6 @@ data class MediaFilter(
 
 data class AppSettings(
     val displayIntervalSeconds: Int = DEFAULT_DISPLAY_INTERVAL_SECONDS,
-    val shuffle: Boolean = true,
     val kenBurnsEnabled: Boolean = true,
     val crossfadeEnabled: Boolean = true,
     val showVideos: Boolean = true,
@@ -92,4 +91,20 @@ data class AppSettings(
 fun AppSettings.withMemoryKindToggled(kind: MemoryKind, enabled: Boolean): AppSettings {
     val types = if (enabled) memoryTypes + kind else memoryTypes - kind
     return copy(memoryTypes = types)
+}
+
+/**
+ * Die Oberfläche kennt nur eine Quelle. Alte Mehrfachauswahlen (Album UND Person UND Tag)
+ * schrumpfen beim Einlesen auf die erste Fundstelle, damit die Anzeige die Wahrheit zeigt.
+ */
+fun AppSettings.collapseSources(): AppSettings {
+    val album = albumIds.firstOrNull()
+    val person = personIds.firstOrNull()
+    val tag = tagIds.firstOrNull()
+    return when {
+        album != null -> copy(albumIds = setOf(album), personIds = emptySet(), tagIds = emptySet(), favoritesOnly = false)
+        person != null -> copy(albumIds = emptySet(), personIds = setOf(person), tagIds = emptySet(), favoritesOnly = false)
+        tag != null -> copy(albumIds = emptySet(), personIds = emptySet(), tagIds = setOf(tag), favoritesOnly = false)
+        else -> copy(albumIds = emptySet(), personIds = emptySet(), tagIds = emptySet())
+    }
 }

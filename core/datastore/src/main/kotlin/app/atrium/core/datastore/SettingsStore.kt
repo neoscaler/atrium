@@ -16,6 +16,7 @@ import app.atrium.core.model.MemoryKind
 import app.atrium.core.model.PoolMix
 import app.atrium.core.model.TemperatureUnit
 import app.atrium.core.model.ThemeMode
+import app.atrium.core.model.collapseSources
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -49,7 +50,6 @@ class SettingsStore @Inject constructor(
         displayIntervalSeconds = AppSettings.nearestDisplayInterval(
             this[Keys.INTERVAL_SECONDS] ?: AppSettings.DEFAULT_DISPLAY_INTERVAL_SECONDS,
         ),
-        shuffle = this[Keys.SHUFFLE] ?: true,
         kenBurnsEnabled = this[Keys.KEN_BURNS] ?: true,
         crossfadeEnabled = this[Keys.CROSSFADE] ?: true,
         showVideos = this[Keys.SHOW_VIDEOS] ?: true,
@@ -71,19 +71,21 @@ class SettingsStore @Inject constructor(
             .toSet(),
         videoSharePercent = (this[Keys.VIDEO_SHARE_PERCENT] ?: 5).coerceIn(0, 100),
         memorySharePercent = (this[Keys.MEMORY_SHARE_PERCENT] ?: 10).coerceIn(0, 100),
-        poolMix = this[Keys.POOL_MIX]
-            ?.let { runCatching { PoolMix.valueOf(it) }.getOrNull() }
-            ?: PoolMix.BALANCED,
+        poolMix = when (
+            this[Keys.POOL_MIX]?.let { runCatching { PoolMix.valueOf(it) }.getOrNull() }
+        ) {
+            PoolMix.RANDOM -> PoolMix.RANDOM
+            else -> PoolMix.BALANCED
+        },
         themeMode = this[Keys.THEME_MODE]
             ?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
             ?: ThemeMode.SYSTEM,
         dynamicColor = this[Keys.DYNAMIC_COLOR] ?: false,
         demoMode = this[Keys.DEMO_MODE] ?: false,
-    )
+    ).collapseSources()
 
     private fun AppSettings.writeTo(prefs: MutablePreferences) {
         prefs[Keys.INTERVAL_SECONDS] = displayIntervalSeconds
-        prefs[Keys.SHUFFLE] = shuffle
         prefs[Keys.KEN_BURNS] = kenBurnsEnabled
         prefs[Keys.CROSSFADE] = crossfadeEnabled
         prefs[Keys.SHOW_VIDEOS] = showVideos
@@ -109,7 +111,6 @@ class SettingsStore @Inject constructor(
 
     private object Keys {
         val INTERVAL_SECONDS = intPreferencesKey("display_interval_seconds")
-        val SHUFFLE = booleanPreferencesKey("shuffle")
         val KEN_BURNS = booleanPreferencesKey("ken_burns")
         val CROSSFADE = booleanPreferencesKey("crossfade")
         val SHOW_VIDEOS = booleanPreferencesKey("show_videos")

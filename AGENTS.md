@@ -55,20 +55,24 @@ feature/dream   DreamsService (phase 5)
   **v3 only**. Regenerate: see `codegen/README.md`.
 - **Android TV later** (after stable tablet); `core:input` + size classes stay TV-compatible.
 - Video: **play to end, then next asset** (muted), auto-loop only configurable.
-- Slideshow pool: `AppSettings.poolMix` — `RECENT` (cursor pages of the newest assets), `BALANCED`
-  (default: 2/3 recent + 1/3 random per page), `RANDOM` (random only). Pages of ~100 images
-  (~66 recent / 34 random) are loaded on demand 20 slides before the end; no bulk 1000/500 fetch.
-  Sampling uses Immich `/search/random`
-  (`asset.read`, v3.2+); if it fails, the feed falls back to the recent pool.
+- Slideshow pool: `AppSettings.poolMix` — the settings UI only exposes two values: *Prefer recent
+  photos* on = `BALANCED` (2/3 recent + 1/3 random per page), off = `RANDOM` (random only).
+  `RECENT` stays in the enum for the engine but is not reachable; stored `RECENT` reads as
+  `BALANCED`. Pages of ~100 images (~66 recent / 34 random) are loaded on demand 20 slides before
+  the end; no bulk 1000/500 fetch. Sampling uses Immich `/search/random`
+  (`asset.read`, v3.2+); if it fails, the feed falls back to the recent pool. Shuffle is gone —
+  the feed always shuffles.
 - Setup: LAN auto-discovery → manual fields → QR (`atrium://setup?server=…&key=…` or JSON);
   key goes into EncryptedSharedPreferences right after `validateToken`, never logged.
 - API key scopes: `asset.read`, `asset.view`, `asset.download`, `album.read`, `person.read`, `memory.read` (+ optional `tag.read`, `asset.statistics`).
 - Face boxes: `/faces` → `AssetFaceResponseDto`, normalized to 0..1 (smart crop).
 - Memories: `searchMemories(type = ON_THIS_DAY)`, badge "N years ago".
-- Features individually toggleable in Settings: Ken Burns, crossfade, shuffle, clock, EXIF, memory badge, weather.
-- Media scope: no filter = the whole library; every filter (albums, people, tags, favorites) narrows the
-  same query (AND). Memories and videos are mixed into the pool by share, both off/on defaults documented in
-  `AppSettings`.
+- Features individually toggleable in Settings: Ken Burns, crossfade, clock, EXIF, memory badge, weather.
+- Media scope: one source at a time (`Whole library`, `Favorites`, one album, one person, one tag) plus an
+  optional year cutoff, all narrowing the same query. `MediaFilter` keeps the set-based fields for the
+  engine, but the UI writes exactly one; legacy multi-selections collapse on read
+  (`AppSettings.collapseSources`). Memories and videos are mixed into the pool by share, both off/on
+  defaults documented in `AppSettings`.
 - Weather always uses the **device location** (`ACCESS_FINE_LOCATION`/`ACCESS_COARSE_LOCATION` in
   `data:location` manifest). Runtime permission is requested when the Weather toggle is switched on
   (rationale on repeat denial, app-settings link on "don't ask again") — never at app start.

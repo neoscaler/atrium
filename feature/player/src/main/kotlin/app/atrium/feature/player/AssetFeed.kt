@@ -259,11 +259,7 @@ class AssetFeed @Inject constructor(
             return videos.shuffled(random)
         }
 
-        val ordered = if (settings.poolMix == PoolMix.RECENT && !settings.shuffle) {
-            base.sortedByDescending { it.takenAt }
-        } else {
-            base.shuffled(random)
-        }
+        val ordered = base.shuffled(random)
         val withVideos = insert(ordered, videos, settings.videoSharePercent, random)
         return insert(withVideos, memories, settings.memorySharePercent, random)
     }

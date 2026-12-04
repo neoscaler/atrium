@@ -67,4 +67,33 @@ class AppSettingsTest {
         assertEquals(600, AppSettings.nearestDisplayInterval(3_600))
         assertEquals(5, AppSettings.nearestDisplayInterval(1))
     }
+
+    @Test
+    fun collapseSources_keepsOnlyTheFirstSource() {
+        val album = AppSettings(
+            albumIds = setOf("al1", "al2"),
+            personIds = setOf("p1"),
+            tagIds = setOf("t1"),
+            favoritesOnly = true,
+        ).collapseSources()
+        assertEquals(setOf("al1"), album.albumIds)
+        assertTrue(album.personIds.isEmpty())
+        assertTrue(album.tagIds.isEmpty())
+        assertFalse(album.favoritesOnly)
+
+        val person = AppSettings(personIds = setOf("p1"), tagIds = setOf("t1")).collapseSources()
+        assertEquals(setOf("p1"), person.personIds)
+        assertTrue(person.tagIds.isEmpty())
+
+        val tag = AppSettings(tagIds = setOf("t1", "t2"), favoritesOnly = true).collapseSources()
+        assertEquals(setOf("t1"), tag.tagIds)
+        assertFalse(tag.favoritesOnly)
+
+        val favorites = AppSettings(favoritesOnly = true).collapseSources()
+        assertTrue(favorites.albumIds.isEmpty())
+        assertTrue(favorites.favoritesOnly)
+
+        val none = AppSettings().collapseSources()
+        assertFalse(none.filter.isActive)
+    }
 }

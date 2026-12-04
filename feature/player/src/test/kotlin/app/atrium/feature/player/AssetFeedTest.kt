@@ -220,7 +220,6 @@ class AssetFeedTest {
             memories = listOf(asset("dup", badge = 4)),
         )
         val settings = AppSettings(
-            shuffle = false,
             favoritesOnly = true,
             memoryTypes = setOf(MemoryKind.ON_THIS_DAY),
             memorySharePercent = 100,
@@ -403,7 +402,6 @@ class AssetFeedTest {
         val session = feed(repo).session(
             AppSettings(
                 poolMix = PoolMix.RECENT,
-                shuffle = false,
                 showVideos = false,
                 memoryTypes = emptySet(),
             ),
@@ -412,7 +410,7 @@ class AssetFeedTest {
         val first = session.nextPage().getOrThrow()
         val second = session.nextPage().getOrThrow()
 
-        assertEquals(listOf("a", "b"), first.assets.map { it.id })
+        assertEquals(setOf("a", "b"), first.assets.map { it.id }.toSet())
         assertTrue(first.hasMore)
         assertEquals(listOf("c"), second.assets.map { it.id })
         assertFalse(second.hasMore)
@@ -438,25 +436,6 @@ class AssetFeedTest {
     }
 
     @Test
-    fun `Shuffle aus sortiert chronologisch mit leeren Werten zuletzt`() = runBlocking {
-        val repo = FakeRepo(
-            search = { query ->
-                if (query.mediaKind == MediaKind.VIDEO) emptyList()
-                else listOf(
-                    asset("old", "2024-01-01T00:00:00Z"),
-                    asset("new", "2026-06-01T00:00:00Z"),
-                    asset("none"),
-                )
-            },
-        )
-        val result = feed(repo).firstPage(
-            AppSettings(shuffle = false, memorySharePercent = 0, poolMix = PoolMix.RECENT),
-        )
-
-        assertEquals(listOf("new", "old", "none"), result.map { it.id })
-    }
-
-    @Test
     fun `Videos werden im festen Abstand eingestreut`() = runBlocking {
         val repo = FakeRepo(search = { query ->
             if (query.mediaKind == MediaKind.VIDEO) {
@@ -466,7 +445,6 @@ class AssetFeedTest {
             }
         })
         val settings = AppSettings(
-            shuffle = false,
             showVideos = true,
             videoSharePercent = 50,
             poolMix = PoolMix.RECENT,
