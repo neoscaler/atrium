@@ -1,7 +1,9 @@
 package app.atrium.feature.dream
 
 import android.content.Intent
+import android.graphics.drawable.ColorDrawable
 import android.service.dreams.DreamService
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.setViewTreeLifecycleOwner
@@ -10,6 +12,9 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import app.atrium.core.common.AppDispatchers
 import app.atrium.core.designsystem.AtriumTheme
+import app.atrium.core.designsystem.AtriumWindowBackground
+import app.atrium.core.designsystem.LocalWindowWidthSizeClass
+import app.atrium.core.designsystem.widthSizeClassOf
 import app.atrium.core.media.ImmichMediaFactory
 import app.atrium.domain.AppSettingsRepository
 import app.atrium.domain.ImmichRepository
@@ -65,6 +70,7 @@ class AtriumDream : DreamService() {
         super.onAttachedToWindow()
         setInteractive(false)
         setFullscreen(true)
+        window?.setBackgroundDrawable(ColorDrawable(AtriumWindowBackground.DARK))
 
         owner = DreamOwner()
         owner.onCreate()
@@ -77,18 +83,22 @@ class AtriumDream : DreamService() {
             setViewTreeSavedStateRegistryOwner(owner)
         }
         composeView.setContent {
-            AtriumTheme(darkTheme = true) {
-                PlayerScreen(
-                    onOpenSettings = {
-                        startActivity(
-                            Intent().setClassName(packageName, "$packageName.MainActivity")
-                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                        )
-                    },
-                    imageLoader = mediaFactory.imageLoader,
-                    exoPlayer = exoPlayer,
-                    viewModel = playerViewModel,
-                )
+            CompositionLocalProvider(
+                LocalWindowWidthSizeClass provides widthSizeClassOf(resources.configuration),
+            ) {
+                AtriumTheme(darkTheme = true) {
+                    PlayerScreen(
+                        onOpenSettings = {
+                            startActivity(
+                                Intent().setClassName(packageName, "$packageName.MainActivity")
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                            )
+                        },
+                        imageLoader = mediaFactory.imageLoader,
+                        exoPlayer = exoPlayer,
+                        viewModel = playerViewModel,
+                    )
+                }
             }
         }
         setContentView(composeView)

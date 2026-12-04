@@ -27,13 +27,20 @@ private val Context.settingsDataStore: DataStore<Preferences> by preferencesData
 @Singleton
 class SettingsStore @Inject constructor(
     @ApplicationContext context: Context,
+    private val appearanceHint: AppearanceHint,
 ) {
     private val dataStore = context.settingsDataStore
 
     val settings: Flow<AppSettings> = dataStore.data.map { it.toAppSettings() }
 
     suspend fun update(transform: (AppSettings) -> AppSettings) {
-        dataStore.edit { prefs -> transform(prefs.toAppSettings()).writeTo(prefs) }
+        var written: AppSettings? = null
+        dataStore.edit { prefs ->
+            val next = transform(prefs.toAppSettings())
+            next.writeTo(prefs)
+            written = next
+        }
+        written?.let { appearanceHint.themeMode = it.themeMode }
     }
 
     private fun Preferences.toAppSettings(): AppSettings = AppSettings(

@@ -1,5 +1,6 @@
 package app.atrium.core.designsystem
 
+import android.content.res.Configuration
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -131,6 +132,20 @@ fun ThemeMode.isDark(systemDark: Boolean): Boolean = when (this) {
     ThemeMode.SYSTEM -> systemDark
     ThemeMode.DARK -> true
     ThemeMode.LIGHT -> false
+}
+
+fun Configuration.isDarkTheme(): Boolean =
+    (uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+
+/**
+ * Fensterhintergrund vor dem ersten Compose-Frame. Muss mit values/colors.xml und
+ * values-night/colors.xml übereinstimmen.
+ */
+object AtriumWindowBackground {
+    const val LIGHT = 0xFFFBF8F0.toInt()
+    const val DARK = 0xFF141A22.toInt()
+
+    fun of(darkTheme: Boolean): Int = if (darkTheme) DARK else LIGHT
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

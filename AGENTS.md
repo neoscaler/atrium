@@ -91,12 +91,16 @@ These rules are binding for new UI.
   No `Color(0x…)` outside `AtriumTheme.kt`. No `surfaceVariant` — use `surfaceContainer*`.
   Photo overlays are the exception: white/black plus shadow is required for contrast on
   arbitrary images and must stay outside the color scheme.
-- **Window background.** `values/colors.xml` and `values-night/colors.xml` must match the Compose
-  surface so cold start and system splash never flash a foreign color.
-- **Window size class.** `LocalWindowWidthSizeClass` (`core:designsystem`, provided once in
-  `MainActivity`) is the only breakpoint source. Never compare `screenWidthDp` yourself.
-  `material3-adaptive` is deliberately not a dependency. Orientation/aspect decisions
-  (portrait vs landscape window in the player) stay explicit.
+- **Window background & first frame.** `values/colors.xml` and `values-night/colors.xml` are the
+  system-based fallback for the splash. On top of that, `AppearanceHint` (`core:datastore`) mirrors
+  `themeMode` into a synchronously readable SharedPreferences, so `MainActivity` can set the window
+  background and seed the initial `AppSettings` *before* the first frame — otherwise a forced
+  LIGHT/DARK choice flashes the system variant. `SettingsStore.update` is the only writer of that
+  hint; `AtriumWindowBackground` must stay in sync with the two XML colors.
+- **Window size class.** `LocalWindowWidthSizeClass` (`core:designsystem`, provided once by the host —
+  `MainActivity` and `AtriumDream`) is the only breakpoint source; `widthSizeClassOf(configuration)`
+  maps it. Never compare `screenWidthDp` yourself. `material3-adaptive` is deliberately not a
+  dependency. Orientation/aspect decisions (portrait vs landscape window in the player) stay explicit.
 - **Shapes.** No hardcoded `RoundedCornerShape`; use `MaterialTheme.shapes.*`. `MaterialShapes`
   and shape morphing are available if a screen benefits from them.
 - **Typography.** Roles come from `MaterialTheme.typography`. Use the `*Emphasized` variants for
