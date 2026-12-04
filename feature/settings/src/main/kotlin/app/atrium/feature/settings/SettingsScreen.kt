@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -81,6 +82,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.atrium.core.designsystem.LocalWindowWidthSizeClass
 import app.atrium.core.designsystem.localizedText
@@ -221,6 +223,11 @@ private fun SettingsContent(
     var showLocationDenied by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
+    var screensaverState by remember { mutableStateOf(readScreensaverState(context)) }
+    LifecycleResumeEffect(Unit) {
+        screensaverState = readScreensaverState(context)
+        onPauseOrDispose { }
+    }
     val deviceCountry = LocalConfiguration.current.locales[0].country
     val activity = context as? ComponentActivity
     val versionName = remember {
@@ -290,11 +297,7 @@ private fun SettingsContent(
                         Text(stringResource(R.string.settings_share_qr))
                     }
                 }
-                Text(
-                    text = stringResource(R.string.settings_screensaver_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                ScreensaverRow(state = screensaverState)
                 if (showDemoToggle) {
                     ToggleRow(stringResource(R.string.settings_demo_mode), settings.demoMode) {
                         onUpdate { s -> s.copy(demoMode = it) }
@@ -576,6 +579,42 @@ private fun SectionCard(
                 color = MaterialTheme.colorScheme.primary,
             )
             content()
+        }
+    }
+}
+
+@Composable
+private fun ScreensaverRow(state: ScreensaverState) {
+    val context = LocalContext.current
+    var openFailed by remember { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(
+            text = stringResource(
+                when (state) {
+                    ScreensaverState.ACTIVE -> R.string.settings_screensaver_active
+                    ScreensaverState.DISABLED -> R.string.settings_screensaver_disabled
+                    ScreensaverState.NOT_SELECTED -> R.string.settings_screensaver_not_selected
+                },
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        TextButton(
+            onClick = {
+                openFailed = runCatching {
+                    context.startActivity(Intent(AndroidSettings.ACTION_DREAM_SETTINGS))
+                }.isFailure
+            },
+            contentPadding = PaddingValues(horizontal = 0.dp),
+        ) {
+            Text(stringResource(R.string.settings_screensaver_open))
+        }
+        if (openFailed) {
+            Text(
+                text = stringResource(R.string.setup_screensaver_open_failed),
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+            )
         }
     }
 }
