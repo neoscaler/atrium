@@ -10,6 +10,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -19,6 +20,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.atrium.core.common.AppDispatchers
 import app.atrium.core.designsystem.AtriumTheme
+import app.atrium.core.designsystem.LocalWindowWidthSizeClass
+import app.atrium.core.designsystem.widthSizeClassOf
 import app.atrium.core.model.AppSettings
 import app.atrium.core.model.MemoryKind
 import app.atrium.core.model.ServerConfig
@@ -115,7 +118,12 @@ class SettingsScreenshotTest {
     private fun render(viewModel: SettingsViewModel): @Composable () -> Unit = {
         CompositionLocalProvider(LocalActivityResultRegistryOwner provides registryOwner) {
             AtriumTheme {
-                SettingsScreen(onClose = {}, viewModel = viewModel)
+                // Wie im Host: die Breitenklasse kommt von oben, nicht von der Karte.
+                CompositionLocalProvider(
+                    LocalWindowWidthSizeClass provides widthSizeClassOf(LocalConfiguration.current),
+                ) {
+                    SettingsScreen(onClose = {}, viewModel = viewModel)
+                }
             }
         }
     }

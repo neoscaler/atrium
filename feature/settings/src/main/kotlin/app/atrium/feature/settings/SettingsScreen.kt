@@ -453,23 +453,23 @@ private fun SettingsContent(
         if (twoColumns) {
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    serverSection()
                     whatPlaysSection()
-                }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     displaySection()
                     screensaverSection()
-                    appearanceSection()
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     overlaysSection()
+                    appearanceSection()
+                    serverSection()
                 }
             }
         } else {
-            serverSection()
             whatPlaysSection()
             displaySection()
-            screensaverSection()
-            appearanceSection()
             overlaysSection()
+            appearanceSection()
+            screensaverSection()
+            serverSection()
         }
 
         Column(
