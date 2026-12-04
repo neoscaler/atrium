@@ -29,6 +29,10 @@ data class AssetQuery(
     val takenBefore: String? = null,
     val size: Long = 250,
     val cursor: String? = null,
+    /** Request EXIF (city/country, original capture date). */
+    val withExif: Boolean = false,
+    /** Request people per asset (only needed for the memory badge). */
+    val withPeople: Boolean = false,
 )
 
 data class AssetPage(

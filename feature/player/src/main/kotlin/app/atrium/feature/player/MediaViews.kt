@@ -50,6 +50,9 @@ private const val KEN_BURNS_MIN_DURATION_MS = 3_000
 /** Subtle fade-in when Coil delivers the bitmap (AsyncImage has none built in). */
 private const val LOAD_FADE_MS = 300
 
+/** Blur hides all detail: decode small instead of the full preview. */
+private const val BLUR_SIZE_PX = 256
+
 /** Near-linear middle with softened ends: constant drift without the abrupt start/stop of LinearEasing. */
 private val KenBurnsEasing = CubicBezierEasing(0.4f, 0f, 0.6f, 1f)
 
@@ -237,6 +240,7 @@ fun BlurredBackground(
     AsyncImage(
         model = ImageRequest.Builder(context)
             .data(asset.thumbnailUrl)
+            .size(BLUR_SIZE_PX, BLUR_SIZE_PX)
             .crossfade(LOAD_FADE_MS)
             .build(),
         contentDescription = null,

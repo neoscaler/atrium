@@ -18,6 +18,7 @@ import java.time.LocalDateTime
 import kotlin.random.Random
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -28,7 +29,9 @@ class AssetFeedTest {
         val queries: MutableList<AssetQuery> = mutableListOf(),
         val randomQueries: MutableList<AssetQuery> = mutableListOf(),
         val catalogs: MutableList<String> = mutableListOf(),
+        var memoryCalls: Int = 0,
         val search: (AssetQuery) -> List<MediaAsset> = { emptyList() },
+        val searchPage: ((AssetQuery) -> AssetPage)? = null,
         val random: (AssetQuery) -> List<MediaAsset> = { emptyList() },
         val memories: List<MediaAsset> = emptyList(),
         val albumCatalog: List<Album> = emptyList(),
@@ -52,7 +55,7 @@ class AssetFeedTest {
 
         override suspend fun searchAssets(query: AssetQuery): AssetPage {
             queries += query
-            return AssetPage(search(query), null)
+            return searchPage?.invoke(query) ?: AssetPage(search(query), null)
         }
 
         override suspend fun randomAssets(query: AssetQuery): List<MediaAsset> {
@@ -62,7 +65,10 @@ class AssetFeedTest {
 
         override suspend fun facesFor(assetId: String): List<FaceBox> = emptyList()
 
-        override suspend fun memories(types: Set<MemoryKind>): List<MediaAsset> = memories
+        override suspend fun memories(types: Set<MemoryKind>): List<MediaAsset> {
+            memoryCalls++
+            return memories
+        }
     }
 
     private fun asset(
@@ -90,6 +96,12 @@ class AssetFeedTest {
 
     private fun feed(repo: ImmichRepository) = AssetFeed(repo, AppDispatchers())
 
+    private suspend fun AssetFeed.firstPage(
+        settings: AppSettings,
+        random: Random = Random(1),
+        now: LocalDateTime = LocalDateTime.now(),
+    ): List<MediaAsset> = session(settings, random, now).nextPage().getOrThrow().assets
+
     private fun imagesOnly(vararg assets: MediaAsset) = FakeRepo(
         search = { query -> if (query.mediaKind == MediaKind.VIDEO) emptyList() else assets.toList() },
     )
@@ -97,7 +109,7 @@ class AssetFeedTest {
     @Test
     fun `ohne Filter wird die ganze Bibliothek abgefragt`() = runBlocking {
         val repo = imagesOnly(asset("a1"))
-        val result = feed(repo).load(AppSettings(), Random(1)).getOrThrow()
+        val result = feed(repo).firstPage(AppSettings())
 
         assertEquals(listOf(MediaKind.IMAGE, MediaKind.VIDEO), repo.queries.map { it.mediaKind })
         repo.queries.forEach { query ->
@@ -121,7 +133,7 @@ class AssetFeedTest {
             favoritesOnly = true,
             showVideos = false,
         )
-        feed(repo).load(settings, Random(1)).getOrThrow()
+        feed(repo).firstPage(settings)
 
         val query = repo.queries.single()
         assertEquals(listOf("al1", "al2"), query.albumIds)
@@ -129,7 +141,7 @@ class AssetFeedTest {
         assertEquals(listOf("t1"), query.tagIds)
         assertEquals(true, query.isFavorite)
         assertEquals(MediaKind.IMAGE, query.mediaKind)
-        assertEquals(AssetFeed.QUERY_SIZE, query.size)
+        assertEquals(AssetFeed.RECENT_PART.toLong(), query.size)
         assertNull(query.hasAlbums)
     }
 
@@ -142,9 +154,9 @@ class AssetFeedTest {
             tagCatalog = listOf(Tag("t1", "Sunset")),
         )
 
-        val album = feed(repo).load(AppSettings(albumIds = setOf("al1")), Random(1)).getOrThrow()
-        val person = feed(repo).load(AppSettings(personIds = setOf("p1")), Random(1)).getOrThrow()
-        val tag = feed(repo).load(AppSettings(tagIds = setOf("t1")), Random(1)).getOrThrow()
+        val album = feed(repo).firstPage(AppSettings(albumIds = setOf("al1")))
+        val person = feed(repo).firstPage(AppSettings(personIds = setOf("p1")))
+        val tag = feed(repo).firstPage(AppSettings(tagIds = setOf("t1")))
 
         assertEquals(MediaSourceKind.ALBUM, album.single().source?.kind)
         assertEquals("Trips", album.single().source?.label)
@@ -153,7 +165,7 @@ class AssetFeedTest {
         assertEquals(MediaSourceKind.TAG, tag.single().source?.kind)
         assertEquals("Sunset", tag.single().source?.label)
 
-        val many = feed(repo).load(AppSettings(albumIds = setOf("al1", "al2")), Random(1)).getOrThrow()
+        val many = feed(repo).firstPage(AppSettings(albumIds = setOf("al1", "al2")))
         assertEquals(MediaSourceKind.ALBUM, many.single().source?.kind)
         assertNull(many.single().source?.label)
     }
@@ -161,7 +173,7 @@ class AssetFeedTest {
     @Test
     fun `Favoriten-Filter setzt Favorite-Badge`() = runBlocking {
         val repo = imagesOnly(asset("a1", favorite = true))
-        val result = feed(repo).load(AppSettings(favoritesOnly = true), Random(1)).getOrThrow()
+        val result = feed(repo).firstPage(AppSettings(favoritesOnly = true))
 
         assertEquals(MediaSourceKind.FAVORITE, result.single().source?.kind)
         assertEquals(true, repo.queries.first().isFavorite)
@@ -170,16 +182,31 @@ class AssetFeedTest {
     @Test
     fun `Videoabfragen folgen showVideos und Anteil`() = runBlocking {
         val off = FakeRepo(search = { listOf(asset("i1")) })
-        feed(off).load(AppSettings(showVideos = false), Random(1))
+        feed(off).firstPage(AppSettings(showVideos = false))
         assertEquals(listOf(MediaKind.IMAGE), off.queries.map { it.mediaKind })
 
         val on = FakeRepo(search = { listOf(asset("i1")) })
-        feed(on).load(AppSettings(showVideos = true, videoSharePercent = 10), Random(1))
+        feed(on).firstPage(AppSettings(showVideos = true, videoSharePercent = 10))
         assertEquals(listOf(MediaKind.IMAGE, MediaKind.VIDEO), on.queries.map { it.mediaKind })
 
         val only = FakeRepo(search = { listOf(asset("v1", kind = MediaKind.VIDEO)) })
-        feed(only).load(AppSettings(showVideos = true, videoSharePercent = 100), Random(1))
+        feed(only).firstPage(AppSettings(showVideos = true, videoSharePercent = 100))
         assertEquals(listOf(MediaKind.VIDEO), only.queries.map { it.mediaKind })
+    }
+
+    @Test
+    fun `Poolabfragen laden weder Menschen noch EXIF ungefragt`() = runBlocking {
+        val repo = imagesOnly(asset("a1"))
+        feed(repo).firstPage(AppSettings(showExif = false, showVideos = false))
+
+        val query = repo.queries.single()
+        assertFalse(query.withPeople)
+        assertFalse(query.withExif)
+        assertTrue(repo.randomQueries.all { !it.withPeople && !it.withExif })
+
+        val withExif = imagesOnly(asset("a1"))
+        feed(withExif).firstPage(AppSettings(showExif = true, showVideos = false))
+        assertTrue(withExif.queries.single().withExif)
     }
 
     @Test
@@ -197,7 +224,7 @@ class AssetFeedTest {
             memoryTypes = setOf(MemoryKind.ON_THIS_DAY),
             memorySharePercent = 100,
         )
-        val result = feed(repo).load(settings, Random(1)).getOrThrow()
+        val result = feed(repo).firstPage(settings)
 
         assertEquals(2, result.size)
         val dup = result.single { it.id == "dup" }
@@ -215,17 +242,33 @@ class AssetFeedTest {
             memories = memories,
         )
 
-        val without = feed(repo).load(AppSettings(memoryTypes = emptySet()), Random(1)).getOrThrow()
+        val without = feed(repo).firstPage(AppSettings(memoryTypes = emptySet()))
         assertEquals(100, without.size)
         assertTrue(without.none { it.source?.kind == MediaSourceKind.MEMORY })
 
-        val with = feed(repo).load(
+        val with = feed(repo).firstPage(
             AppSettings(memoryTypes = setOf(MemoryKind.ON_THIS_DAY)),
-            Random(1),
-        ).getOrThrow()
+        )
         assertEquals(103, with.size)
         assertEquals(3, with.count { it.source?.kind == MediaSourceKind.MEMORY })
         assertTrue(with.take(with.size / 2).any { it.source?.kind == MediaSourceKind.MEMORY })
+    }
+
+    @Test
+    fun `Memories werden bei Anteil null nicht geladen`() = runBlocking {
+        val repo = FakeRepo(
+            search = { query -> if (query.mediaKind == MediaKind.VIDEO) emptyList() else listOf(asset("i1")) },
+            memories = listOf(asset("m1", badge = 2)),
+        )
+        val result = feed(repo).firstPage(
+            AppSettings(
+                memoryTypes = setOf(MemoryKind.ON_THIS_DAY),
+                memorySharePercent = 0,
+            ),
+        )
+
+        assertEquals(0, repo.memoryCalls)
+        assertTrue(result.none { it.source?.kind == MediaSourceKind.MEMORY })
     }
 
     @Test
@@ -241,19 +284,19 @@ class AssetFeedTest {
         )
         val memories = setOf(MemoryKind.ON_THIS_DAY)
 
-        val off = feed(repo)
-            .load(AppSettings(showVideos = false, memoryTypes = memories), Random(1))
-            .getOrThrow()
+        val off = feed(repo).firstPage(
+            AppSettings(showVideos = false, memoryTypes = memories),
+        )
         assertTrue(off.none { it.kind == MediaKind.VIDEO })
 
-        val on = feed(repo)
-            .load(AppSettings(showVideos = true, videoSharePercent = 10, memoryTypes = memories), Random(1))
-            .getOrThrow()
+        val on = feed(repo).firstPage(
+            AppSettings(showVideos = true, videoSharePercent = 10, memoryTypes = memories),
+        )
         assertTrue(on.any { it.id == "mv" })
 
-        val zeroShare = feed(repo)
-            .load(AppSettings(showVideos = true, videoSharePercent = 0, memoryTypes = memories), Random(1))
-            .getOrThrow()
+        val zeroShare = feed(repo).firstPage(
+            AppSettings(showVideos = true, videoSharePercent = 0, memoryTypes = memories),
+        )
         assertTrue(zeroShare.none { it.kind == MediaKind.VIDEO })
     }
 
@@ -267,13 +310,13 @@ class AssetFeedTest {
                 if (query.mediaKind == MediaKind.VIDEO) emptyList() else (1..2).map { asset("r$it") }
             },
         )
-        val result = feed(repo).load(AppSettings(), Random(1)).getOrThrow()
+        val result = feed(repo).firstPage(AppSettings())
 
         assertEquals(PoolMix.BALANCED, AppSettings().poolMix)
         assertEquals(listOf(MediaKind.IMAGE, MediaKind.VIDEO), repo.queries.map { it.mediaKind })
         assertEquals(listOf(MediaKind.IMAGE, MediaKind.VIDEO), repo.randomQueries.map { it.mediaKind })
-        assertEquals(AssetFeed.QUERY_SIZE, repo.queries.first().size)
-        assertEquals(AssetFeed.RANDOM_SIZE, repo.randomQueries.first().size)
+        assertEquals(AssetFeed.RECENT_PART.toLong(), repo.queries.first().size)
+        assertEquals(AssetFeed.RANDOM_PART.toLong(), repo.randomQueries.first().size)
         assertEquals(8, result.size)
         assertTrue(result.any { it.id == "r1" })
     }
@@ -286,9 +329,9 @@ class AssetFeedTest {
                 if (query.mediaKind == MediaKind.VIDEO) emptyList() else listOf(asset("r1"))
             },
         )
-        val result = feed(repo)
-            .load(AppSettings(poolMix = PoolMix.RANDOM, showVideos = false), Random(1))
-            .getOrThrow()
+        val result = feed(repo).firstPage(
+            AppSettings(poolMix = PoolMix.RANDOM, showVideos = false),
+        )
 
         assertTrue(repo.queries.isEmpty())
         assertEquals(listOf(MediaKind.IMAGE), repo.randomQueries.map { it.mediaKind })
@@ -305,12 +348,44 @@ class AssetFeedTest {
                 if (query.mediaKind == MediaKind.VIDEO) emptyList() else listOf(asset("b"), asset("c"))
             },
         )
-        val result = feed(repo)
-            .load(AppSettings(showVideos = false, memoryTypes = emptySet()), Random(1))
-            .getOrThrow()
+        val result = feed(repo).firstPage(
+            AppSettings(showVideos = false, memoryTypes = emptySet()),
+        )
 
         assertEquals(3, result.size)
         assertEquals(setOf("a", "b", "c"), result.map { it.id }.toSet())
+    }
+
+    @Test
+    fun `Seiten folgen dem Cursor und wiederholen keine IDs`() = runBlocking {
+        val repo = FakeRepo(
+            searchPage = { query ->
+                if (query.cursor == null) {
+                    AssetPage(listOf(asset("a"), asset("b")), "page-2")
+                } else {
+                    AssetPage(listOf(asset("b"), asset("c")), null)
+                }
+            },
+            search = { emptyList() },
+        )
+        val session = feed(repo).session(
+            AppSettings(
+                poolMix = PoolMix.RECENT,
+                shuffle = false,
+                showVideos = false,
+                memoryTypes = emptySet(),
+            ),
+        )
+
+        val first = session.nextPage().getOrThrow()
+        val second = session.nextPage().getOrThrow()
+
+        assertEquals(listOf("a", "b"), first.assets.map { it.id })
+        assertTrue(first.hasMore)
+        assertEquals(listOf("c"), second.assets.map { it.id })
+        assertFalse(second.hasMore)
+        assertEquals("page-2", repo.queries[1].cursor)
+        assertEquals(AssetFeed.PAGE_SIZE.toLong(), repo.queries.first().size)
     }
 
     @Test
@@ -322,9 +397,10 @@ class AssetFeedTest {
             asset("old", "2026-11-01T10:00:00"),
             asset("none"),
         )
-        val result = feed(repo)
-            .load(AppSettings(showVideos = false, memoryTypes = emptySet()), Random(1), now)
-            .getOrThrow()
+        val result = feed(repo).firstPage(
+            AppSettings(showVideos = false, memoryTypes = emptySet()),
+            now = now,
+        )
 
         assertEquals(setOf("fresh", "edge"), result.filter { it.isRecent }.map { it.id }.toSet())
     }
@@ -341,9 +417,9 @@ class AssetFeedTest {
                 )
             },
         )
-        val result = feed(repo)
-            .load(AppSettings(shuffle = false, memorySharePercent = 0, poolMix = PoolMix.RECENT), Random(1))
-            .getOrThrow()
+        val result = feed(repo).firstPage(
+            AppSettings(shuffle = false, memorySharePercent = 0, poolMix = PoolMix.RECENT),
+        )
 
         assertEquals(listOf("new", "old", "none"), result.map { it.id })
     }
@@ -363,18 +439,18 @@ class AssetFeedTest {
             videoSharePercent = 50,
             poolMix = PoolMix.RECENT,
         )
-        val result = feed(repo).load(settings, Random(1)).getOrThrow()
+        val result = feed(repo).firstPage(settings)
 
         assertEquals(8, result.size)
         assertEquals(listOf(0, 2), result.indices.filter { result[it].kind == MediaKind.VIDEO })
         assertTrue(result.filter { it.kind == MediaKind.VIDEO }.all { it.source?.kind == MediaSourceKind.VIDEO })
 
-        val only = feed(repo).load(settings.copy(videoSharePercent = 100), Random(1)).getOrThrow()
+        val only = feed(repo).firstPage(settings.copy(videoSharePercent = 100))
         assertEquals(2, only.size)
         assertTrue(only.all { it.kind == MediaKind.VIDEO })
 
         val zero = FakeRepo(search = { listOf(asset("i1")) })
-        val none = feed(zero).load(settings.copy(videoSharePercent = 0), Random(1)).getOrThrow()
+        val none = feed(zero).firstPage(settings.copy(videoSharePercent = 0))
         assertEquals(listOf(MediaKind.IMAGE), zero.queries.map { it.mediaKind })
         assertEquals(listOf("i1"), none.map { it.id })
     }

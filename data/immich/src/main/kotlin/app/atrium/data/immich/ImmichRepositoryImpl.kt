@@ -58,8 +58,8 @@ class ImmichRepositoryImpl @Inject constructor(
             orderBy = SearchOrder(field = SearchOrderField.LOCAL_DATE_TIME, direction = AssetOrder.DESC),
             size = query.size,
             cursor = query.cursor,
-            withExif = true,
-            withPeople = true,
+            withExif = query.withExif,
+            withPeople = query.withPeople,
         )
         val body = c.search.searchAssets(request).unwrap()
         AssetPage(
@@ -73,8 +73,8 @@ class ImmichRepositoryImpl @Inject constructor(
         val request = RandomSearchDto(
             filter = query.toSearchFilter(),
             size = query.size,
-            withExif = true,
-            withPeople = true,
+            withExif = query.withExif,
+            withPeople = query.withPeople,
         )
         c.search.searchRandom(request).unwrap()
             .mapNotNull { AssetMapper.toMediaAsset(it, c.baseUrl) }

@@ -20,7 +20,6 @@ import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -65,19 +64,25 @@ class PlayerViewModel @Inject constructor(
     val state: StateFlow<UiState> = _state.asStateFlow()
 
     private var feedKey: String = ""
-    private var reloadJob: Job? = null
+    private var feedJob: Job? = null
+    private var session: AssetFeed.Session? = null
+    private var feedGeneration = 0
+    private var feedExhausted = false
     private var lastWeatherLoad = 0L
 
     companion object {
         const val WEATHER_REFRESH_MS = 10 * 60 * 1000L
         const val ERROR_RETRY_MS = 30_000L
-        const val FEED_REFRESH_MS = 30 * 60 * 1000L
+        /** Next page is requested this many slides before the end of the list. */
+        const val APPEND_THRESHOLD = 20
     }
 
     init {
         viewModelScope.launch {
             settingsRepository.settings.collect { settings ->
-                val key = "${settings.filter}|${settings.memoryTypes}|${settings.memorySharePercent}|${settings.videoSharePercent}|${settings.shuffle}|${settings.showVideos}|${settings.poolMix}"
+                val key = "${settings.filter}|${settings.memoryTypes}|${settings.memorySharePercent}|" +
+                    "${settings.videoSharePercent}|${settings.shuffle}|${settings.showVideos}|" +
+                    "${settings.poolMix}|${settings.showExif}"
                 _state.update { it.copy(settings = settings) }
                 if (key != feedKey) {
                     feedKey = key
@@ -106,14 +111,6 @@ class PlayerViewModel @Inject constructor(
             }
         }
         viewModelScope.launch {
-            // Neue Favoriten/Memories auch im 24/7-Betrieb aufnehmen, ohne auf das Listenende zu warten
-            while (true) {
-                delay(FEED_REFRESH_MS)
-                val s = _state.value
-                if (s.isPlaying && !s.loading) reload()
-            }
-        }
-        viewModelScope.launch {
             // Gesichter + Wetter des aktuellen Assets nachladen
             _state.collect { s ->
                 val current = s.current
@@ -122,24 +119,26 @@ class PlayerViewModel @Inject constructor(
                     val ids = listOfNotNull(
                         current.id,
                         s.partner?.id,
-                    )
-                    val loaded = ids.associateWith { id ->
-                        runCatching { repository.facesFor(id) }
-                            .getOrElse { e ->
-                                AppLogger.e("Player", "facesFor failed: $id", e)
-                                emptyList()
+                    ).filterNot { it in s.facesById }
+                    if (ids.isNotEmpty()) {
+                        val loaded = ids.associateWith { id ->
+                            runCatching { repository.facesFor(id) }
+                                .getOrElse { e ->
+                                    AppLogger.e("Player", "facesFor failed: $id", e)
+                                    emptyList()
+                                }
+                        }
+                        if (_state.value.current?.id == current.id) {
+                            _state.update { st ->
+                                val merged = st.facesById + loaded
+                                st.copy(
+                                    facesById = if (merged.size > 20) {
+                                        merged.toList().takeLast(20).toMap()
+                                    } else {
+                                        merged
+                                    },
+                                )
                             }
-                    }
-                    if (_state.value.current?.id == current.id) {
-                        _state.update { st ->
-                            val merged = st.facesById + loaded
-                            st.copy(
-                                facesById = if (merged.size > 20) {
-                                    merged.toList().takeLast(20).toMap()
-                                } else {
-                                    merged
-                                },
-                            )
                         }
                     }
                 }
@@ -195,12 +194,22 @@ class PlayerViewModel @Inject constructor(
     }
 
     fun advance() {
+        val state = _state.value
+        if (state.pages.isEmpty()) return
+        val appendAt = (state.pages.size - 1 - APPEND_THRESHOLD).coerceAtLeast(0)
+        if (state.index >= appendAt) requestNextPage()
         _state.update { s ->
-            if (s.pages.isEmpty()) return@update s
-            s.copy(index = (s.index + 1) % s.pages.size, direction = 1, showControls = false)
+            if (s.pages.isEmpty()) {
+                s
+            } else {
+                s.copy(index = (s.index + 1) % s.pages.size, direction = 1, showControls = false)
+            }
         }
-        if (_state.value.index == 0 && _state.value.assets.isNotEmpty() && _state.value.isPlaying) {
-            // Liste durchlaufen -> neu laden (reshuffle)
+        val after = _state.value
+        // Liste durchlaufen und kein Nachladen mehr möglich -> neu starten (reshuffle)
+        if (after.index == 0 && after.assets.isNotEmpty() && after.isPlaying &&
+            (feedExhausted || after.assets.size >= AssetFeed.MAX_ASSETS)
+        ) {
             reload()
         }
     }
@@ -213,36 +222,85 @@ class PlayerViewModel @Inject constructor(
     }
 
     fun reload() {
-        reloadJob?.cancel()
         val settings = _state.value.settings
-        val key = feedKey
-        reloadJob = viewModelScope.launch(dispatchers.io) {
-            ensureActive()
-            _state.update { it.copy(loading = true, error = null, noMedia = false) }
-            feed.load(settings).fold(
-                onSuccess = { assets ->
-                    _state.update { state ->
-                        if (feedKey != key) return@update state
-                        state.copy(
-                            assets = assets,
-                            pages = PlayerPages.build(assets, state.windowLandscape),
+        val generation = ++feedGeneration
+        feedJob?.cancel()
+        feedExhausted = false
+        val newSession = feed.session(settings)
+        session = newSession
+        feedJob = viewModelScope.launch(dispatchers.io) {
+            _state.update { st ->
+                if (st.assets.isEmpty()) {
+                    st.copy(loading = true, error = null, noMedia = false)
+                } else {
+                    st.copy(error = null)
+                }
+            }
+            newSession.nextPage().fold(
+                onSuccess = { page ->
+                    if (generation != feedGeneration) return@fold
+                    feedExhausted = !page.hasMore
+                    _state.update { st ->
+                        st.copy(
+                            assets = page.assets,
+                            pages = PlayerPages.build(page.assets, st.windowLandscape),
                             index = 0,
                             direction = 1,
                             facesById = emptyMap(),
                             loading = false,
-                            noMedia = assets.isEmpty(),
+                            noMedia = page.assets.isEmpty(),
                         )
                     }
                 },
                 onFailure = { e ->
                     if (e is CancellationException) return@fold
                     AppLogger.e("Player", "feed load failed", e)
-                    _state.update { state ->
-                        if (feedKey != key) return@update state
-                        state.copy(loading = false, error = AppError.from(e))
+                    _state.update { st ->
+                        if (generation != feedGeneration) {
+                            st
+                        } else {
+                            st.copy(loading = false, error = AppError.from(e))
+                        }
                     }
                 },
             )
+        }
+    }
+
+    private fun requestNextPage() {
+        val currentSession = session ?: return
+        if (feedExhausted || _state.value.assets.size >= AssetFeed.MAX_ASSETS) return
+        if (feedJob?.isActive == true) return
+        val generation = feedGeneration
+        feedJob = viewModelScope.launch(dispatchers.io) {
+            currentSession.nextPage().fold(
+                onSuccess = { page -> appendPage(page, generation) },
+                onFailure = { e ->
+                    if (e !is CancellationException) {
+                        AppLogger.e("Player", "page append failed", e)
+                        viewModelScope.launch {
+                            delay(ERROR_RETRY_MS)
+                            if (generation == feedGeneration) requestNextPage()
+                        }
+                    }
+                },
+            )
+        }
+    }
+
+    private fun appendPage(page: FeedPage, generation: Int) {
+        if (generation != feedGeneration) return
+        feedExhausted = !page.hasMore
+        if (page.assets.isEmpty()) return
+        _state.update { st ->
+            val currentId = st.current?.id
+            val assets = (st.assets + page.assets).take(AssetFeed.MAX_ASSETS)
+            if (assets.size == st.assets.size) return@update st
+            val pages = PlayerPages.build(assets, st.windowLandscape)
+            val index = pages.indexOfFirst { it.first.id == currentId }
+                .takeIf { it >= 0 }
+                ?: st.index.coerceIn(0, pages.lastIndex.coerceAtLeast(0))
+            st.copy(assets = assets, pages = pages, index = index)
         }
     }
 }
