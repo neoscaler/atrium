@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -33,12 +34,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -289,20 +290,37 @@ private fun SettingsContent(
                     serverUrl ?: stringResource(R.string.settings_not_connected),
                     style = MaterialTheme.typography.bodyLarge,
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilledTonalButton(onClick = { showDisconnectConfirm = true }) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = { showDisconnectConfirm = true },
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = MaterialTheme.colorScheme.error,
+                        ),
+                        contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
+                    ) {
+                        Icon(painterResource(LucideR.drawable.lucide_ic_unplug), contentDescription = null)
+                        Spacer(Modifier.size(ButtonDefaults.IconSpacing))
                         Text(stringResource(R.string.settings_disconnect))
                     }
-                    OutlinedButton(onClick = { showQrShare = true }) {
+                    OutlinedButton(
+                        onClick = { showQrShare = true },
+                        contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
+                    ) {
+                        Icon(painterResource(LucideR.drawable.lucide_ic_qr_code), contentDescription = null)
+                        Spacer(Modifier.size(ButtonDefaults.IconSpacing))
                         Text(stringResource(R.string.settings_share_qr))
                     }
                 }
-                ScreensaverRow(state = screensaverState)
                 if (showDemoToggle) {
                     ToggleRow(stringResource(R.string.settings_demo_mode), settings.demoMode) {
                         onUpdate { s -> s.copy(demoMode = it) }
                     }
                 }
+            }
+        }
+        val screensaverSection: @Composable () -> Unit = {
+            SectionCard(stringResource(R.string.settings_screensaver_section)) {
+                ScreensaverRow(state = screensaverState)
             }
         }
         val whatPlaysSection: @Composable () -> Unit = {
@@ -432,6 +450,7 @@ private fun SettingsContent(
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     displaySection()
+                    screensaverSection()
                     appearanceSection()
                     overlaysSection()
                 }
@@ -440,6 +459,7 @@ private fun SettingsContent(
             serverSection()
             whatPlaysSection()
             displaySection()
+            screensaverSection()
             appearanceSection()
             overlaysSection()
         }

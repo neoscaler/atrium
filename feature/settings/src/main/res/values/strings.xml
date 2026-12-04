@@ -11,11 +11,12 @@
     <string name="settings_disconnect_confirm_text">Server URL and API key are removed from this device. To reconnect, you need the API key again.</string>
     <string name="settings_retry">Retry</string>
     <string name="settings_share_qr">Share via QR</string>
-    <string name="settings_screensaver_active">Screensaver: atrium is active.</string>
-    <string name="settings_screensaver_disabled">Screensaver: atrium is selected, but the screensaver is switched off.</string>
-    <string name="settings_screensaver_not_selected">Screensaver: atrium is not selected yet.</string>
+    <string name="settings_screensaver_active">Active — starts when the tablet is docked or charging.</string>
+    <string name="settings_screensaver_disabled">Selected, but the screensaver is switched off.</string>
+    <string name="settings_screensaver_not_selected">Not selected yet.</string>
     <string name="settings_screensaver_open">Open screensaver settings</string>
     <string name="settings_demo_mode">Demo mode (local sample data, without Immich)</string>
+    <string name="settings_screensaver_section">Screensaver</string>
     <string name="settings_what_plays">What plays</string>
     <string name="settings_source_library">Whole library</string>
     <string name="settings_source_album">Album · %1$s</string>

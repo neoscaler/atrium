@@ -11,11 +11,12 @@
     <string name="settings_disconnect_confirm_text">Server-URL und API-Schlüssel werden von diesem Gerät entfernt. Zum Verbinden brauchst du den API-Schlüssel wieder.</string>
     <string name="settings_retry">Erneut versuchen</string>
     <string name="settings_share_qr">Per QR teilen</string>
-    <string name="settings_screensaver_active">Bildschirmschoner: atrium ist aktiv.</string>
-    <string name="settings_screensaver_disabled">Bildschirmschoner: atrium ist ausgewählt, aber der Bildschirmschoner ist ausgeschaltet.</string>
-    <string name="settings_screensaver_not_selected">Bildschirmschoner: atrium ist noch nicht ausgewählt.</string>
+    <string name="settings_screensaver_active">Aktiv — startet, wenn das Tablet im Dock steht oder lädt.</string>
+    <string name="settings_screensaver_disabled">Ausgewählt, aber der Bildschirmschoner ist ausgeschaltet.</string>
+    <string name="settings_screensaver_not_selected">Noch nicht ausgewählt.</string>
     <string name="settings_screensaver_open">Bildschirmschoner-Einstellungen öffnen</string>
     <string name="settings_demo_mode">Demo-Modus (lokale Beispieldaten, ohne Immich)</string>
+    <string name="settings_screensaver_section">Bildschirmschoner</string>
     <string name="settings_what_plays">Was läuft</string>
     <string name="settings_source_library">Ganze Bibliothek</string>
     <string name="settings_source_album">Album · %1$s</string>
