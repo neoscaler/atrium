@@ -229,6 +229,35 @@ class AssetFeedTest {
     }
 
     @Test
+    fun `Memory-Videos folgen dem Video-Schalter`() = runBlocking {
+        val repo = FakeRepo(
+            search = { query ->
+                if (query.mediaKind == MediaKind.VIDEO) emptyList() else listOf(asset("i1"))
+            },
+            memories = listOf(
+                asset("mv", kind = MediaKind.VIDEO, badge = 2),
+                asset("mi", badge = 3),
+            ),
+        )
+        val memories = setOf(MemoryKind.ON_THIS_DAY)
+
+        val off = feed(repo)
+            .load(AppSettings(showVideos = false, memoryTypes = memories), Random(1))
+            .getOrThrow()
+        assertTrue(off.none { it.kind == MediaKind.VIDEO })
+
+        val on = feed(repo)
+            .load(AppSettings(showVideos = true, videoSharePercent = 10, memoryTypes = memories), Random(1))
+            .getOrThrow()
+        assertTrue(on.any { it.id == "mv" })
+
+        val zeroShare = feed(repo)
+            .load(AppSettings(showVideos = true, videoSharePercent = 0, memoryTypes = memories), Random(1))
+            .getOrThrow()
+        assertTrue(zeroShare.none { it.kind == MediaKind.VIDEO })
+    }
+
+    @Test
     fun `Standard mischt Zufallsfunde aus der Bibliothek bei`() = runBlocking {
         val repo = FakeRepo(
             search = { query ->

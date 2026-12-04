@@ -34,8 +34,12 @@ class AssetFeed @Inject constructor(
         now: LocalDateTime = LocalDateTime.now(),
     ): Result<List<MediaAsset>> =
         withContext(dispatchers.io) {
-            runCatching {
-                order(fetch(settings).map { it.withFreshness(now) }, settings, random).take(MAX_ASSETS)
+            try {
+                Result.success(order(fetch(settings).map { it.withFreshness(now) }, settings, random).take(MAX_ASSETS))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Result.failure(e)
             }
         }
 
@@ -52,7 +56,7 @@ class AssetFeed @Inject constructor(
     }
 
     private suspend fun fetch(settings: AppSettings): List<MediaAsset> {
-        val videoOnly = settings.showVideos && settings.videoSharePercent >= VIDEO_ONLY_PERCENT
+        val videoOnly = settings.videoOnly
 
         val images = if (videoOnly) {
             emptyList()
@@ -61,7 +65,7 @@ class AssetFeed @Inject constructor(
             pool(settings, MediaKind.IMAGE).map { it.copy(source = source) }
         }
 
-        val videos = if (settings.showVideos && settings.videoSharePercent > 0) {
+        val videos = if (settings.videosEnabled) {
             pool(settings, MediaKind.VIDEO)
                 .map { it.copy(source = MediaSource(MediaSourceKind.VIDEO)) }
         } else {
@@ -70,6 +74,7 @@ class AssetFeed @Inject constructor(
 
         val memories = if (!videoOnly && settings.memoryTypes.isNotEmpty()) {
             repository.memories(settings.memoryTypes)
+                .filter { settings.videosEnabled || it.kind != MediaKind.VIDEO }
                 .map { it.copy(source = MediaSource(MediaSourceKind.MEMORY)) }
         } else {
             emptyList()
@@ -133,7 +138,7 @@ class AssetFeed @Inject constructor(
         val memories = assets.filter { it.source?.kind == MediaSourceKind.MEMORY }
         val base = assets.filter { it.source?.kind != MediaSourceKind.VIDEO && it.source?.kind != MediaSourceKind.MEMORY }
 
-        if (settings.showVideos && settings.videoSharePercent >= VIDEO_ONLY_PERCENT) {
+        if (settings.videoOnly) {
             return videos.shuffled(random)
         }
 
@@ -173,6 +178,12 @@ class AssetFeed @Inject constructor(
         while (drawn < order.size) result += order[drawn++]
         return result
     }
+
+    private val AppSettings.videosEnabled: Boolean
+        get() = showVideos && videoSharePercent > 0
+
+    private val AppSettings.videoOnly: Boolean
+        get() = showVideos && videoSharePercent >= VIDEO_ONLY_PERCENT
 
     private fun MediaFilter.query(kind: MediaKind): AssetQuery = AssetQuery(
         albumIds = albumIds.toList().takeIf { it.isNotEmpty() },

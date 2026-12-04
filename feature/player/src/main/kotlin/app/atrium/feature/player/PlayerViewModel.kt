@@ -17,7 +17,10 @@ import app.atrium.domain.ImmichRepository
 import app.atrium.domain.LocationRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -62,6 +65,7 @@ class PlayerViewModel @Inject constructor(
     val state: StateFlow<UiState> = _state.asStateFlow()
 
     private var feedKey: String = ""
+    private var reloadJob: Job? = null
     private var lastWeatherLoad = 0L
 
     companion object {
@@ -209,14 +213,19 @@ class PlayerViewModel @Inject constructor(
     }
 
     fun reload() {
-        viewModelScope.launch(dispatchers.io) {
+        reloadJob?.cancel()
+        val settings = _state.value.settings
+        val key = feedKey
+        reloadJob = viewModelScope.launch(dispatchers.io) {
+            ensureActive()
             _state.update { it.copy(loading = true, error = null, noMedia = false) }
-            feed.load(_state.value.settings).fold(
+            feed.load(settings).fold(
                 onSuccess = { assets ->
-                    _state.update {
-                        it.copy(
+                    _state.update { state ->
+                        if (feedKey != key) return@update state
+                        state.copy(
                             assets = assets,
-                            pages = PlayerPages.build(assets, it.windowLandscape),
+                            pages = PlayerPages.build(assets, state.windowLandscape),
                             index = 0,
                             direction = 1,
                             facesById = emptyMap(),
@@ -226,9 +235,11 @@ class PlayerViewModel @Inject constructor(
                     }
                 },
                 onFailure = { e ->
+                    if (e is CancellationException) return@fold
                     AppLogger.e("Player", "feed load failed", e)
-                    _state.update {
-                        it.copy(loading = false, error = AppError.from(e))
+                    _state.update { state ->
+                        if (feedKey != key) return@update state
+                        state.copy(loading = false, error = AppError.from(e))
                     }
                 },
             )
