@@ -1,0 +1,16 @@
+{
+  "repo": {
+    "timestamp": 1796406206000,
+    "version": 20002,
+    "name": "Atrium archive",
+    "icon": "icon.png",
+    "description": "These are the apps that have been archived from the main repo.",
+    "address": "https://neoscaler.github.io/atrium/archive"
+  },
+  "requests": {
+    "install": [],
+    "uninstall": []
+  },
+  "apps": [],
+  "packages": {}
+}

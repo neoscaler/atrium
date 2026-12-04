@@ -1,0 +1,47 @@
+{
+  "/etc/issue.net": "Ubuntu 24.04.5 LTS",
+  "antiFeatures": {},
+  "apksigner": "/usr/local/lib/android/sdk/build-tools/37.0.0/apksigner",
+  "archivePolicy0": [],
+  "commandLine": [
+    "/home/runner/work/_temp/fdroid/bin/fdroid update",
+    "--pretty"
+  ],
+  "disabled": [],
+  "endTimestamp": 1796406212810,
+  "failedBuilds": {},
+  "fdroiddata": {
+    "commitId": "6f75a5a7d92aac93cc575ef6fb8d8f5d2954b4c6",
+    "isDirty": false,
+    "modifiedFiles": [],
+    "untrackedFiles": [
+      "apk/atrium-0.12.0.apk",
+      "repo/atrium-0.12.0.apk"
+    ]
+  },
+  "jarsigner": "/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64/bin/jarsigner",
+  "keytool": "/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64/bin/keytool",
+  "needsUpdate": [
+    "io.github.neoscaler.atrium"
+  ],
+  "noPackages": [
+    "io.github.neoscaler.atrium"
+  ],
+  "noUpdateCheck": [
+    "io.github.neoscaler.atrium"
+  ],
+  "stages": {
+    "archive_old_apks archive": 1796406206811,
+    "delete_disabled_builds": 1796406203869,
+    "index.make archive": 1796406206812,
+    "index.make repo": 1796406210190,
+    "prepare_apps archive": 1796406206811,
+    "prepare_apps repo": 1796406210189,
+    "process_apks": 1796406203869,
+    "read_added_date_from_all_apks": 1796406206810,
+    "remove_apks": 1796406206810,
+    "scan_repo_files": 1796406206809
+  },
+  "startTimestamp": 1796406203000,
+  "subcommand": "update"
+}
