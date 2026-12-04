@@ -6,17 +6,15 @@ WebView, no middleware, no extra container. Runs as a normal app and as a native
 Android screensaver (`DreamsService`) while docked or charging.
 
 <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/neoscaler/atrium">
-  <img src="assets/obtainium-badge.png" alt="Get it on Obtainium" height="48">
+  <img src="assets/obtainium-badge.png" alt="Get it on Obtainium" height="56">
 </a>
 <a href="https://neoscaler.github.io/atrium/repo">
-  <img src="https://img.shields.io/badge/F--Droid-repository-1E2630?logo=fdroid&logoColor=EFE9DC" alt="F-Droid repository" height="48">
+  <img src="https://img.shields.io/badge/F--Droid-repository-1E2630?logo=fdroid&logoColor=EFE9DC" alt="F-Droid repository" height="56">
 </a>
 
 [![Version](https://img.shields.io/github/v/release/neoscaler/atrium?style=flat-square&color=1E2630)](https://github.com/neoscaler/atrium/releases)
 [![Build](https://img.shields.io/github/actions/workflow/status/neoscaler/atrium/ci.yml?style=flat-square&label=build)](https://github.com/neoscaler/atrium/actions/workflows/ci.yml)
 [![License](https://img.shields.io/github/license/neoscaler/atrium?style=flat-square&color=1E2630)](LICENSE)
-
-Direct link (opens the Obtainium app straight away if installed): `obtainium://add/https://github.com/neoscaler/atrium`
 
 > [!WARNING]
 > atrium is in an early stage of development and is changing quickly. Screens,
@@ -58,8 +56,8 @@ both with clock, weather and location/EXIF overlays. Sample photos from
 
 ## Install
 
-- **Obtainium** (recommended, gets updates automatically): use the badge or
-  direct link above, or add `https://github.com/neoscaler/atrium` manually.
+- **Obtainium** (recommended, gets updates automatically): use the badge above,
+  or add `https://github.com/neoscaler/atrium` manually.
 - **F-Droid repository** (Neo Store, Droid-ify, F-Droid): add
   `https://neoscaler.github.io/atrium/repo` with the fingerprint
   `9ab14cf2ab4fd0df0d22a51ebcf51743b34e77e01d489fd8906265585e3989a6`,
