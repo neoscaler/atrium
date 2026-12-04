@@ -36,6 +36,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
@@ -47,7 +48,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -957,15 +957,24 @@ private fun sourceLabel(
     people: List<Person>,
     tags: List<Tag>,
 ): String {
-    settings.albumIds.firstOrNull()?.let { id ->
+    if (settings.albumIds.size > 1) {
+        return stringResource(R.string.settings_source_albums_count, settings.albumIds.size)
+    }
+    settings.albumIds.singleOrNull()?.let { id ->
         val name = albums.firstOrNull { it.id == id }?.name ?: return stringResource(R.string.source_albums)
         return stringResource(R.string.settings_source_album, name)
     }
-    settings.personIds.firstOrNull()?.let { id ->
+    if (settings.personIds.size > 1) {
+        return stringResource(R.string.settings_source_people_count, settings.personIds.size)
+    }
+    settings.personIds.singleOrNull()?.let { id ->
         val name = people.firstOrNull { it.id == id }?.name ?: return stringResource(R.string.source_people)
         return stringResource(R.string.settings_source_person, name)
     }
-    settings.tagIds.firstOrNull()?.let { id ->
+    if (settings.tagIds.size > 1) {
+        return stringResource(R.string.settings_source_tags_count, settings.tagIds.size)
+    }
+    settings.tagIds.singleOrNull()?.let { id ->
         val name = tags.firstOrNull { it.id == id }?.name ?: return stringResource(R.string.source_tags)
         return stringResource(R.string.settings_source_tag, name)
     }
@@ -1041,15 +1050,9 @@ private fun SourcePickerPage(
     val visibleAlbums = albums.filter { matches(it.name) }
     val visiblePeople = people.filter { matches(it.name ?: unnamedPerson) }
     val visibleTags = tags.filter { matches(it.name) }
-    val librarySelected = settings.albumIds.isEmpty() && settings.personIds.isEmpty() &&
-        settings.tagIds.isEmpty() && !settings.favoritesOnly
     val albumsTitle = stringResource(R.string.source_albums)
     val peopleTitle = stringResource(R.string.source_people)
     val tagsTitle = stringResource(R.string.source_tags)
-
-    fun selectLibrary() = onUpdate { s ->
-        s.copy(albumIds = emptySet(), personIds = emptySet(), tagIds = emptySet(), favoritesOnly = false)
-    }
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedTextField(
@@ -1067,26 +1070,19 @@ private fun SourcePickerPage(
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             item(key = "library") {
-                SourceRadioRow(
+                SourcePickerRow(
                     label = stringResource(R.string.settings_source_library),
-                    selected = librarySelected,
-                    onClick = { selectLibrary() },
+                    checked = settings.hasNoSource,
+                    onCheckedChange = { checked ->
+                        if (checked) onUpdate { s -> s.selectWholeLibrary() }
+                    },
                 )
             }
             item(key = "favorites") {
-                SourceRadioRow(
+                SourcePickerRow(
                     label = stringResource(R.string.source_favorites),
-                    selected = settings.favoritesOnly,
-                    onClick = {
-                        onUpdate { s ->
-                            s.copy(
-                                albumIds = emptySet(),
-                                personIds = emptySet(),
-                                tagIds = emptySet(),
-                                favoritesOnly = true,
-                            )
-                        }
-                    },
+                    checked = settings.favoritesOnly,
+                    onCheckedChange = { checked -> onUpdate { s -> s.selectFavorites(checked) } },
                 )
             }
 
@@ -1095,17 +1091,8 @@ private fun SourcePickerPage(
                     title = albumsTitle,
                     state = catalogs[CatalogKind.ALBUMS] ?: SettingsViewModel.CatalogState(),
                     entries = visibleAlbums.map { SourceEntry(it.id, it.name, it.assetCount.toInt()) },
-                    selectedId = settings.albumIds.firstOrNull(),
-                    onSelect = { id ->
-                        onUpdate { s ->
-                            s.copy(
-                                albumIds = setOf(id),
-                                personIds = emptySet(),
-                                tagIds = emptySet(),
-                                favoritesOnly = false,
-                            )
-                        }
-                    },
+                    isSelected = { id -> id in settings.albumIds },
+                    onToggle = { id, checked -> onUpdate { s -> s.toggleAlbum(id, checked) } },
                     onRetry = { onRetry(CatalogKind.ALBUMS) },
                 )
             }
@@ -1114,17 +1101,8 @@ private fun SourcePickerPage(
                     title = peopleTitle,
                     state = catalogs[CatalogKind.PEOPLE] ?: SettingsViewModel.CatalogState(),
                     entries = visiblePeople.map { SourceEntry(it.id, it.name ?: unnamedPerson, null) },
-                    selectedId = settings.personIds.firstOrNull(),
-                    onSelect = { id ->
-                        onUpdate { s ->
-                            s.copy(
-                                albumIds = emptySet(),
-                                personIds = setOf(id),
-                                tagIds = emptySet(),
-                                favoritesOnly = false,
-                            )
-                        }
-                    },
+                    isSelected = { id -> id in settings.personIds },
+                    onToggle = { id, checked -> onUpdate { s -> s.togglePerson(id, checked) } },
                     onRetry = { onRetry(CatalogKind.PEOPLE) },
                 )
             }
@@ -1133,17 +1111,8 @@ private fun SourcePickerPage(
                     title = tagsTitle,
                     state = catalogs[CatalogKind.TAGS] ?: SettingsViewModel.CatalogState(),
                     entries = visibleTags.map { SourceEntry(it.id, it.name, null) },
-                    selectedId = settings.tagIds.firstOrNull(),
-                    onSelect = { id ->
-                        onUpdate { s ->
-                            s.copy(
-                                albumIds = emptySet(),
-                                personIds = emptySet(),
-                                tagIds = setOf(id),
-                                favoritesOnly = false,
-                            )
-                        }
-                    },
+                    isSelected = { id -> id in settings.tagIds },
+                    onToggle = { id, checked -> onUpdate { s -> s.toggleTag(id, checked) } },
                     onRetry = { onRetry(CatalogKind.TAGS) },
                 )
             }
@@ -1157,8 +1126,8 @@ private fun LazyListScope.sourceGroup(
     title: String,
     state: SettingsViewModel.CatalogState,
     entries: List<SourceEntry>,
-    selectedId: String?,
-    onSelect: (String) -> Unit,
+    isSelected: (String) -> Boolean,
+    onToggle: (String, Boolean) -> Unit,
     onRetry: () -> Unit,
 ) {
     item(key = "$title-header") {
@@ -1171,13 +1140,13 @@ private fun LazyListScope.sourceGroup(
     }
     when {
         entries.isNotEmpty() -> items(entries, key = { entry -> "$title-${entry.id}" }) { entry ->
-            SourceRadioRow(
+            SourcePickerRow(
                 label = entry.label,
-                selected = entry.id == selectedId,
+                checked = isSelected(entry.id),
                 trailing = entry.assetCount?.let { count ->
                     pluralStringResource(R.plurals.picker_asset_count, count, count)
                 },
-                onClick = { onSelect(entry.id) },
+                onCheckedChange = { checked -> onToggle(entry.id, checked) },
             )
         }
 
@@ -1217,30 +1186,30 @@ private fun SourceStatusText(text: String) {
 }
 
 @Composable
-private fun SourceRadioRow(
+private fun SourcePickerRow(
     label: String,
-    selected: Boolean,
+    checked: Boolean,
     trailing: String? = null,
-    onClick: () -> Unit,
+    onCheckedChange: (Boolean) -> Unit,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.medium)
             .background(
-                if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                if (checked) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
             )
             .heightIn(min = 48.dp)
             .toggleable(
-                value = selected,
-                role = Role.RadioButton,
-                onValueChange = { checked -> if (checked) onClick() },
+                value = checked,
+                role = Role.Checkbox,
+                onValueChange = onCheckedChange,
             )
             .padding(horizontal = 12.dp)
             .semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RadioButton(selected = selected, onClick = null)
+        Checkbox(checked = checked, onCheckedChange = null)
         Text(
             text = label,
             style = MaterialTheme.typography.bodyLarge,

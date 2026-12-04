@@ -94,17 +94,13 @@ fun AppSettings.withMemoryKindToggled(kind: MemoryKind, enabled: Boolean): AppSe
 }
 
 /**
- * Die Oberfläche kennt nur eine Quelle. Alte Mehrfachauswahlen (Album UND Person UND Tag)
- * schrumpfen beim Einlesen auf die erste Fundstelle, damit die Anzeige die Wahrheit zeigt.
+ * Die Oberfläche erlaubt genau eine Quellengruppe (Alben, Personen, Tags oder Favoriten).
+ * Innerhalb der Gruppe bleiben alle Auswahlen erhalten; fremde Gruppen fallen weg, damit
+ * die Anzeige die Wahrheit zeigt und alte Mehrfachauswahlen nicht stillschweigend schneiden.
  */
-fun AppSettings.collapseSources(): AppSettings {
-    val album = albumIds.firstOrNull()
-    val person = personIds.firstOrNull()
-    val tag = tagIds.firstOrNull()
-    return when {
-        album != null -> copy(albumIds = setOf(album), personIds = emptySet(), tagIds = emptySet(), favoritesOnly = false)
-        person != null -> copy(albumIds = emptySet(), personIds = setOf(person), tagIds = emptySet(), favoritesOnly = false)
-        tag != null -> copy(albumIds = emptySet(), personIds = emptySet(), tagIds = setOf(tag), favoritesOnly = false)
-        else -> copy(albumIds = emptySet(), personIds = emptySet(), tagIds = emptySet())
-    }
+fun AppSettings.collapseSources(): AppSettings = when {
+    albumIds.isNotEmpty() -> copy(personIds = emptySet(), tagIds = emptySet(), favoritesOnly = false)
+    personIds.isNotEmpty() -> copy(albumIds = emptySet(), tagIds = emptySet(), favoritesOnly = false)
+    tagIds.isNotEmpty() -> copy(albumIds = emptySet(), personIds = emptySet(), favoritesOnly = false)
+    else -> copy(albumIds = emptySet(), personIds = emptySet(), tagIds = emptySet())
 }

@@ -69,24 +69,24 @@ class AppSettingsTest {
     }
 
     @Test
-    fun collapseSources_keepsOnlyTheFirstSource() {
+    fun collapseSources_keepsOneGroupWithAllOfItsEntries() {
         val album = AppSettings(
             albumIds = setOf("al1", "al2"),
             personIds = setOf("p1"),
             tagIds = setOf("t1"),
             favoritesOnly = true,
         ).collapseSources()
-        assertEquals(setOf("al1"), album.albumIds)
+        assertEquals(setOf("al1", "al2"), album.albumIds)
         assertTrue(album.personIds.isEmpty())
         assertTrue(album.tagIds.isEmpty())
         assertFalse(album.favoritesOnly)
 
-        val person = AppSettings(personIds = setOf("p1"), tagIds = setOf("t1")).collapseSources()
-        assertEquals(setOf("p1"), person.personIds)
+        val person = AppSettings(personIds = setOf("p1", "p2"), tagIds = setOf("t1")).collapseSources()
+        assertEquals(setOf("p1", "p2"), person.personIds)
         assertTrue(person.tagIds.isEmpty())
 
         val tag = AppSettings(tagIds = setOf("t1", "t2"), favoritesOnly = true).collapseSources()
-        assertEquals(setOf("t1"), tag.tagIds)
+        assertEquals(setOf("t1", "t2"), tag.tagIds)
         assertFalse(tag.favoritesOnly)
 
         val favorites = AppSettings(favoritesOnly = true).collapseSources()

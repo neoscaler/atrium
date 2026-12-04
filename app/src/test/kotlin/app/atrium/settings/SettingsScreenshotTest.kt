@@ -181,7 +181,11 @@ class SettingsScreenshotTest {
     @Test
     fun `source picker`() {
         snap("settings/settings_05_settings_state.png") {
-            render(makeViewModel(AppSettings(albumIds = setOf("demo-album-alpen"))))()
+            render(
+                makeViewModel(
+                    AppSettings(albumIds = setOf("demo-album-alpen", "demo-album-staedte")),
+                ),
+            )()
         }
         composeRule.onNodeWithText("Change", substring = true).performClick()
         composeRule.mainClock.advanceTimeByFrame()

@@ -41,7 +41,7 @@ both with clock, weather and location/EXIF overlays. Sample photos from
 - 🖼️ **Photos & videos**: videos play muted to the end, then the slideshow continues
 - 🎞️ **Slide transition & Ken Burns**: crossfade between slides, slow zoom on stills
 - ⏱️ **Interval**: 5 s to 10 min per slide
-- 📚 **One source at a time**: whole library, favorites, an album, a person or a tag — chosen in a single picker
+- 📚 **Pick a source**: whole library, favorites, albums, people or tags — several per group, chosen in one picker
 - 📅 **Year cutoff**: hide everything older than a chosen year (e.g. only photos from 2008 on)
 - 🧠 **Memories**: “On this day” and birthdays, mixed in by a configurable share
 - 🎥 **Video share**: mix videos into the rotation, or show videos only at 100 %

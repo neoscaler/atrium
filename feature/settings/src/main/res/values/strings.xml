@@ -25,6 +25,9 @@
     <string name="settings_source_album">Album · %1$s</string>
     <string name="settings_source_person">Person · %1$s</string>
     <string name="settings_source_tag">Tag · %1$s</string>
+    <string name="settings_source_albums_count">%1$d albums</string>
+    <string name="settings_source_people_count">%1$d people</string>
+    <string name="settings_source_tags_count">%1$d tags</string>
     <string name="settings_source_change">Change</string>
     <string name="settings_sources_reset">Reset to whole library</string>
     <string name="settings_summary_photos">Photos</string>

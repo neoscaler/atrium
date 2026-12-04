@@ -68,11 +68,11 @@ feature/dream   DreamsService (phase 5)
 - Face boxes: `/faces` → `AssetFaceResponseDto`, normalized to 0..1 (smart crop).
 - Memories: `searchMemories(type = ON_THIS_DAY)`, badge "N years ago".
 - Features individually toggleable in Settings: Ken Burns, crossfade, clock, EXIF, memory badge, weather.
-- Media scope: one source at a time (`Whole library`, `Favorites`, one album, one person, one tag) plus an
-  optional year cutoff, all narrowing the same query. `MediaFilter` keeps the set-based fields for the
-  engine, but the UI writes exactly one; legacy multi-selections collapse on read
-  (`AppSettings.collapseSources`). Memories and videos are mixed into the pool by share, both off/on
-  defaults documented in `AppSettings`.
+- Media scope: one source group at a time — `Whole library`, `Favorites`, any number of albums, people or
+  tags. Groups are exclusive (picking an album drops people/tags/favorites), entries within a group are
+  OR-ed. Plus an optional year cutoff, all narrowing the same query. Legacy cross-group selections collapse
+  to one group on read (`AppSettings.collapseSources`). Memories and videos are mixed into the pool by
+  share, both off/on defaults documented in `AppSettings`.
 - Weather always uses the **device location** (`ACCESS_FINE_LOCATION`/`ACCESS_COARSE_LOCATION` in
   `data:location` manifest). Runtime permission is requested when the Weather toggle is switched on
   (rationale on repeat denial, app-settings link on "don't ask again") — never at app start.
