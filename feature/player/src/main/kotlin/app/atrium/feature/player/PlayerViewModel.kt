@@ -177,7 +177,15 @@ class PlayerViewModel @Inject constructor(
 
     fun hideControls() = _state.update { it.copy(showControls = false) }
 
-    fun onVideoEnded() = advance()
+    fun onVideoEnded(assetId: String) = advanceIfCurrent(assetId)
+
+    /** A failed video skips immediately; without this the player would hang on it forever. */
+    fun onVideoFailed(assetId: String) = advanceIfCurrent(assetId)
+
+    private fun advanceIfCurrent(assetId: String) {
+        // Listener callbacks can arrive for a slide that already left the screen.
+        if (_state.value.current?.id == assetId) advance()
+    }
 
     fun setWindowLandscape(landscape: Boolean) {
         _state.update { s ->

@@ -175,7 +175,8 @@ fun AssetImage(
 
 /**
  * Video via the single, reused ExoPlayer instance.
- * Plays to the end, then reports onEnded (player advances to the next asset).
+ * Plays to the end, then reports onEnded. A playback error reports onSkipped
+ * immediately: a broken video must never stall the slideshow.
  */
 @OptIn(UnstableApi::class)
 @Composable
@@ -183,6 +184,7 @@ fun AssetVideo(
     asset: MediaAsset,
     exoPlayer: ExoPlayer,
     onEnded: () -> Unit,
+    onSkipped: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var loadError by remember(asset.id) { mutableStateOf(false) }
@@ -203,28 +205,38 @@ fun AssetVideo(
             )
         }
     }
-    LaunchedEffect(asset.id, asset.videoUrl) {
-        val url = asset.videoUrl ?: return@LaunchedEffect
-        exoPlayer.setMediaItem(MediaItem.fromUri(url))
-        exoPlayer.prepare()
-        exoPlayer.playWhenReady = true
-        exoPlayer.play()
-    }
-    DisposableEffect(asset.id) {
-        val listener = object : Player.Listener {
-            override fun onPlaybackStateChanged(playbackState: Int) {
-                if (playbackState == Player.STATE_ENDED) onEnded()
+    // One effect for listener and playback: the listener must be registered before
+    // prepare, otherwise a fast failure would not reach it.
+    DisposableEffect(asset.id, asset.videoUrl) {
+        val url = asset.videoUrl
+        if (url == null) {
+            onDispose { }
+        } else {
+            val listener = object : Player.Listener {
+                override fun onPlaybackStateChanged(playbackState: Int) {
+                    if (playbackState == Player.STATE_ENDED) onEnded()
+                }
+                override fun onPlayerError(error: PlaybackException) {
+                    loadError = true
+                    AppLogger.e("Player", "video playback failed: $url -> ${error.errorCodeName}", error)
+                    onSkipped()
+                }
             }
-            override fun onPlayerError(error: PlaybackException) {
-                loadError = true
-                AppLogger.e("Player", "video playback failed: ${asset.videoUrl} -> ${error.errorCodeName}", error)
+            exoPlayer.addListener(listener)
+            exoPlayer.setMediaItem(MediaItem.fromUri(url))
+            exoPlayer.prepare()
+            exoPlayer.playWhenReady = true
+            onDispose {
+                exoPlayer.removeListener(listener)
+                // Only clear while this asset is still loaded: during the slide
+                // transition the outgoing video must not stop the one the next
+                // slide just prepared.
+                val loaded = exoPlayer.currentMediaItem?.localConfiguration?.uri?.toString()
+                if (loaded == url) {
+                    exoPlayer.stop()
+                    exoPlayer.clearMediaItems()
+                }
             }
-        }
-        exoPlayer.addListener(listener)
-        onDispose {
-            exoPlayer.removeListener(listener)
-            exoPlayer.stop()
-            exoPlayer.clearMediaItems()
         }
     }
 }

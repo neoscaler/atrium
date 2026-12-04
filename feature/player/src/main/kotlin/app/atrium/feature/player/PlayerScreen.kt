@@ -260,7 +260,8 @@ fun PlayerScreen(
                     MediaKind.VIDEO -> AssetVideo(
                         asset = asset,
                         exoPlayer = exoPlayer,
-                        onEnded = { viewModel.onVideoEnded() },
+                        onEnded = { viewModel.onVideoEnded(asset.id) },
+                        onSkipped = { viewModel.onVideoFailed(asset.id) },
                     )
                 }
             }
