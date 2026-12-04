@@ -62,6 +62,7 @@ class SettingsStore @Inject constructor(
         themeMode = this[Keys.THEME_MODE]
             ?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
             ?: ThemeMode.SYSTEM,
+        dynamicColor = this[Keys.DYNAMIC_COLOR] ?: false,
         demoMode = this[Keys.DEMO_MODE] ?: false,
     )
 
@@ -85,6 +86,7 @@ class SettingsStore @Inject constructor(
         prefs[Keys.MEMORY_SHARE_PERCENT] = memorySharePercent
         prefs[Keys.POOL_MIX] = poolMix.name
         prefs[Keys.THEME_MODE] = themeMode.name
+        prefs[Keys.DYNAMIC_COLOR] = dynamicColor
         prefs[Keys.DEMO_MODE] = demoMode
     }
 
@@ -108,6 +110,7 @@ class SettingsStore @Inject constructor(
         val MEMORY_SHARE_PERCENT = intPreferencesKey("memory_share_percent")
         val POOL_MIX = stringPreferencesKey("pool_mix")
         val THEME_MODE = stringPreferencesKey("theme_mode")
+        val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         val DEMO_MODE = booleanPreferencesKey("demo_mode")
     }
 }

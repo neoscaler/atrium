@@ -77,6 +77,49 @@ feature/dream   DreamsService (phase 5)
   Tablet (expanded): section cards in two columns (max 1200 dp); phone: single column (max 840 dp).
 - 24/7: Coil memory cache 10 % heap, disk 512 MB, one ExoPlayer instance, state holds only IDs/URLs.
 
+## Design system (M3 Expressive)
+
+Material 3 **Expressive** is the default, not an option: `MaterialExpressiveTheme` with
+`MotionScheme.expressive()` and the increased shape scale (extraLarge **32 dp**).
+These rules are binding for new UI.
+
+- **Theme entry point.** Only `AtriumTheme(darkTheme, dynamicColor)` from `core:designsystem`.
+  No screen constructs a theme. `themeMode` (SYSTEM/DARK/LIGHT) is the single day/night switch
+  and is applied in `MainActivity`; the dream service forces dark.
+- **Color.** Brand palette (slate/cream/amber) is the default. Dynamic color is **opt-in**
+  (`AppSettings.dynamicColor`, default off, Android 12+) and must fall back to the brand scheme.
+  No `Color(0x…)` outside `AtriumTheme.kt`. No `surfaceVariant` — use `surfaceContainer*`.
+  Photo overlays are the exception: white/black plus shadow is required for contrast on
+  arbitrary images and must stay outside the color scheme.
+- **Window background.** `values/colors.xml` and `values-night/colors.xml` must match the Compose
+  surface so cold start and system splash never flash a foreign color.
+- **Window size class.** `LocalWindowWidthSizeClass` (`core:designsystem`, provided once in
+  `MainActivity`) is the only breakpoint source. Never compare `screenWidthDp` yourself.
+  `material3-adaptive` is deliberately not a dependency. Orientation/aspect decisions
+  (portrait vs landscape window in the player) stay explicit.
+- **Shapes.** No hardcoded `RoundedCornerShape`; use `MaterialTheme.shapes.*`. `MaterialShapes`
+  and shape morphing are available if a screen benefits from them.
+- **Typography.** Roles come from `MaterialTheme.typography`. Use the `*Emphasized` variants for
+  hero and label text (wall clock, section titles, panel titles) — they carry the expressive
+  weight and are what distinguishes the type from plain M3.
+- **Progress and loading.** `LoadingIndicator` for indeterminate loading, `LinearWavyProgressIndicator`
+  for linear progress. Do not add a local composable named `LoadingIndicator` (it shadows M3).
+- **ButtonGroup** is only for 3–5 equal-weight related actions. The M3 1.5 API builds items via
+  `ButtonGroupScope.clickableItem` / `toggleableItem`, not arbitrary button composables, so an
+  action pair of different weight stays a plain `Button` + `OutlinedButton` row.
+- **Rows with a switch.** Whole row is the target: `toggleable(role = Role.Switch)` +
+  `semantics(mergeDescendants = true)` + `heightIn(min = 48.dp)`, and the `Switch` gets
+  `onCheckedChange = null`. Same rule for checkbox rows (`Role.Checkbox`).
+- **Rich content is not a dialog.** QR display and QR scanner live in a `ModalBottomSheet`;
+  `AlertDialog` is reserved for short critical decisions (disconnect, permission rationale).
+- **Back.** `PredictiveBackHandler` inside the screen that owns the step (settings, picker pages);
+  `android:enableOnBackInvokedCallback="true"` in the manifest. No second `BackHandler` in
+  `MainActivity` competing with it.
+- **Motion.** Task UI (setup/settings) uses the expressive motion scheme. The player keeps its
+  explicit tween specs — a 24/7 wall display needs calm, compositor-only transitions.
+- **Units.** Gesture thresholds and layout constants in `dp`, converted at the use site; never raw
+  pixels.
+
 ## Development (NixOS)
 
 ```sh

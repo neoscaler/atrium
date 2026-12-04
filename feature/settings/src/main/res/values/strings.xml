@@ -52,6 +52,13 @@
     <string name="settings_recent_badge">Recent badge (last 4 weeks)</string>
     <string name="settings_weather">Weather</string>
     <string name="settings_weather_hint">Uses the device\'s current location (location permission required).</string>
+    <string name="settings_appearance_section">Appearance</string>
+    <string name="settings_theme_title">Theme</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_dynamic_color">Use system colors</string>
+    <string name="settings_dynamic_color_hint">Derives the palette from the device wallpaper. The atrium palette returns when switched off.</string>
     <string name="settings_qr_dialog_title">Config via QR</string>
     <string name="settings_qr_warning">Contains server URL AND API key in plain text. Scan only on your own devices.</string>
     <string name="settings_close">Close</string>

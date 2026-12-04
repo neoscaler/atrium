@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.Icon
+import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -55,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.exoplayer.ExoPlayer
+import app.atrium.core.designsystem.LocalWindowWidthSizeClass
 import app.atrium.core.input.DisplayInput
 import app.atrium.core.model.FaceBox
 import app.atrium.core.model.MediaAsset
@@ -68,7 +70,7 @@ import javax.inject.Inject
 import kotlin.math.abs
 import kotlinx.coroutines.delay
 
-private const val SWIPE_THRESHOLD_PX = 100f
+private val SWIPE_THRESHOLD = 100.dp
 
 /** Abstand zwischen zwei Asset-Wechseln, ab dem von schnellem Wischen ausgegangen wird. */
 private const val FAST_SWIPE_MS = 1_200L
@@ -101,6 +103,7 @@ fun PlayerScreen(
     // Drag in page units for the swipe hint. Kept as a state object so touch
     // updates reach only the indicator, not the whole player tree.
     val swipeDrag = remember { mutableFloatStateOf(0f) }
+    val swipeThresholdPx = with(LocalDensity.current) { SWIPE_THRESHOLD.toPx() }
 
     // Der Hinweis hängt nicht an den Controls: ein Wisch setzt showControls
     // zurück, die Punkte sollen aber während der Geste und danach noch
@@ -133,7 +136,7 @@ fun PlayerScreen(
                     if (controlsVisible) swipeHintLinger = false
                 })
             }
-            .pointerInput(Unit) {
+            .pointerInput(swipeThresholdPx) {
                 // Kumulierte Drag-Distanz: pro Event sind die Deltas zu klein für einen Threshold
                 var dragDistance = 0f
                 var triggered = false
@@ -146,7 +149,7 @@ fun PlayerScreen(
                         showSwipeHint()
                     },
                     onDragEnd = {
-                        if (!triggered && abs(dragDistance) > SWIPE_THRESHOLD_PX) {
+                        if (!triggered && abs(dragDistance) > swipeThresholdPx) {
                             viewModel.onInput(if (dragDistance < 0) DisplayInput.Next else DisplayInput.Previous)
                         }
                         dragDistance = 0f
@@ -165,8 +168,8 @@ fun PlayerScreen(
                     onDrag = { change, dragAmount ->
                         change.consume()
                         dragDistance += dragAmount.x
-                        swipeDrag.floatValue = (dragDistance / SWIPE_THRESHOLD_PX).coerceIn(-1f, 1f)
-                        if (!triggered && abs(dragDistance) > SWIPE_THRESHOLD_PX) {
+                        swipeDrag.floatValue = (dragDistance / swipeThresholdPx).coerceIn(-1f, 1f)
+                        if (!triggered && abs(dragDistance) > swipeThresholdPx) {
                             triggered = true
                             viewModel.onInput(if (dragDistance < 0) DisplayInput.Next else DisplayInput.Previous)
                             showSwipeHint()
@@ -223,7 +226,7 @@ fun PlayerScreen(
             preloadController.sync(targets)
         }
         if (state.loading && current == null) {
-            LoadingIndicator(modifier = Modifier.align(Alignment.Center))
+            PlayerLoadingIndicator(modifier = Modifier.align(Alignment.Center))
         }
         if (state.noMedia && current == null && !state.loading) {
             NoMediaPanel(
@@ -266,7 +269,7 @@ fun PlayerScreen(
         // Scrims hinter den Overlay-Leisten: weicher 3-Stop-Verlauf statt harter Kante, damit
         // weiße Schrift (plus Schatten, siehe Overlays.kt) auch auf hellen Fotos lesbar bleibt
         val weather = state.weather
-        val compact = LocalConfiguration.current.screenWidthDp < 600
+        val compact = LocalWindowWidthSizeClass.current == WindowWidthSizeClass.Compact
         val horizontalInset = if (compact) 16.dp else 28.dp
         val verticalInset = if (compact) 16.dp else 24.dp
         // Paar im Querformat: jedes Bild trägt seine eigenen Overlays an den Ecken seiner Zelle.

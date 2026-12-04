@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -56,6 +57,7 @@ private fun TextStyle.onPhoto() = copy(shadow = Shadow(color = Color.Black.copy(
  */
 val LocalClock = staticCompositionLocalOf<() -> LocalDateTime> { { LocalDateTime.now() } }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ClockOverlay(
     compact: Boolean,
@@ -76,7 +78,7 @@ fun ClockOverlay(
     ) {
         Text(
             text = now.format(DateTimeFormatter.ofPattern("HH:mm")),
-            style = (if (compact) MaterialTheme.typography.displaySmall else MaterialTheme.typography.displayLarge).onPhoto(),
+            style = (if (compact) MaterialTheme.typography.displaySmallEmphasized else MaterialTheme.typography.displayLargeEmphasized).onPhoto(),
             color = Color.White,
         )
         Text(

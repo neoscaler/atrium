@@ -61,6 +61,8 @@ data class AppSettings(
     /** Reichweite des Bilderpools: nur neueste Assets oder mit älteren gemischt. */
     val poolMix: PoolMix = PoolMix.BALANCED,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    /** Wallpaper-derived M3 colors (Android 12+). Off keeps the atrium palette. */
+    val dynamicColor: Boolean = false,
     /** Nur in Debug-Builds nutzbar: serviert lokale Beispieldaten statt Immich. */
     val demoMode: Boolean = false,
 ) {

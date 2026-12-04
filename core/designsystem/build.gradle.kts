@@ -16,6 +16,7 @@ dependencies {
     api(libs.compose.foundation)
     api(libs.compose.material3)
     api(libs.compose.icons.lucide)
+    api(libs.compose.window.size)
     implementation(libs.compose.ui.tooling.preview)
 }
 

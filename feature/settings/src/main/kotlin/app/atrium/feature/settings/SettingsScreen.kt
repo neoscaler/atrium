@@ -4,8 +4,10 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.provider.Settings as AndroidSettings
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -26,12 +28,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -39,6 +41,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -51,10 +54,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
-import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
-import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -64,27 +66,31 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.atrium.core.designsystem.LocalWindowWidthSizeClass
 import app.atrium.core.designsystem.localizedText
 import app.atrium.core.model.Album
 import app.atrium.core.model.AppSettings
 import app.atrium.core.model.MemoryKind
 import app.atrium.core.model.Person
 import app.atrium.core.model.PoolMix
+import app.atrium.core.model.ThemeMode
 import app.atrium.core.model.Tag
 import app.atrium.core.model.withMemoryKindToggled
 import com.composables.icons.lucide.R as LucideR
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3WindowSizeClassApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SettingsScreen(
     onClose: () -> Unit,
@@ -92,15 +98,28 @@ fun SettingsScreen(
     showDemoToggle: Boolean = false,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val activity = LocalContext.current as? android.app.Activity
-    val isWide = activity
-        ?.let { calculateWindowSizeClass(it).widthSizeClass >= WindowWidthSizeClass.Expanded }
-        ?: false
+    val isWide = LocalWindowWidthSizeClass.current >= WindowWidthSizeClass.Expanded
     var picker by remember { mutableStateOf<PickerTarget?>(null) }
+    var backProgress by remember { mutableFloatStateOf(0f) }
 
     val goBack = { if (picker != null) picker = null else onClose() }
 
+    PredictiveBackHandler { progress ->
+        try {
+            progress.collect { backProgress = it.progress }
+        } finally {
+            backProgress = 0f
+        }
+        goBack()
+    }
+
     Scaffold(
+        modifier = Modifier
+            .fillMaxSize()
+            .graphicsLayer {
+                scaleX = 1f - backProgress * BACK_PREVIEW_SCALE
+                scaleY = 1f - backProgress * BACK_PREVIEW_SCALE
+            },
         topBar = {
             TopAppBar(
                 title = {
@@ -162,6 +181,9 @@ fun SettingsScreen(
     }
 }
 
+private const val BACK_PREVIEW_SCALE = 0.06f
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SettingsContent(
     settings: AppSettings,
@@ -356,6 +378,40 @@ private fun SettingsContent(
             }
         }
 
+        val appearanceSection: @Composable () -> Unit = {
+            SectionCard(stringResource(R.string.settings_appearance_section)) {
+                Text(
+                    stringResource(R.string.settings_theme_title),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                    ThemeMode.entries.forEachIndexed { index, mode ->
+                        SegmentedButton(
+                            selected = settings.themeMode == mode,
+                            onClick = { onUpdate { s -> s.copy(themeMode = mode) } },
+                            shape = SegmentedButtonDefaults.itemShape(
+                                index = index,
+                                count = ThemeMode.entries.size,
+                            ),
+                            colors = selectedSegmentedButtonColors(),
+                        ) {
+                            Text(stringResource(mode.labelRes()))
+                        }
+                    }
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    ToggleRow(stringResource(R.string.settings_dynamic_color), settings.dynamicColor) {
+                        onUpdate { s -> s.copy(dynamicColor = it) }
+                    }
+                    Text(
+                        text = stringResource(R.string.settings_dynamic_color_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+
         if (twoColumns) {
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -364,6 +420,7 @@ private fun SettingsContent(
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     displaySection()
+                    appearanceSection()
                     videosSection()
                     overlaysSection()
                 }
@@ -372,6 +429,7 @@ private fun SettingsContent(
             serverSection()
             mediaSection()
             displaySection()
+            appearanceSection()
             videosSection()
             overlaysSection()
         }
@@ -406,29 +464,38 @@ private fun SettingsContent(
 
     if (showQrShare) {
         val cfg = config
-        AlertDialog(
-            onDismissRequest = { showQrShare = false },
-            title = { Text(stringResource(R.string.settings_qr_dialog_title)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (cfg != null) {
-                        QrCodeImage(
-                            content = QrPayloadParser.buildLink(cfg.baseUrl, cfg.apiKey),
-                        )
-                        Text(
-                            text = stringResource(R.string.settings_qr_warning),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                    } else {
-                        Text(stringResource(R.string.settings_not_connected))
-                    }
+        ModalBottomSheet(onDismissRequest = { showQrShare = false }) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_qr_dialog_title),
+                    style = MaterialTheme.typography.headlineSmallEmphasized,
+                )
+                if (cfg != null) {
+                    QrCodeImage(
+                        content = QrPayloadParser.buildLink(cfg.baseUrl, cfg.apiKey),
+                    )
+                    Text(
+                        text = stringResource(R.string.settings_qr_warning),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                } else {
+                    Text(stringResource(R.string.settings_not_connected))
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = { showQrShare = false }) { Text(stringResource(R.string.settings_close)) }
-            },
-        )
+                TextButton(
+                    onClick = { showQrShare = false },
+                    modifier = Modifier.align(Alignment.End),
+                ) {
+                    Text(stringResource(R.string.settings_close))
+                }
+            }
+        }
     }
 
     if (showDisconnectConfirm) {
@@ -488,6 +555,7 @@ private fun SettingsContent(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SectionCard(
     title: String,
@@ -497,7 +565,7 @@ private fun SectionCard(
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleMediumEmphasized,
                 color = MaterialTheme.colorScheme.primary,
             )
             content()
@@ -513,12 +581,21 @@ private fun ToggleRow(
     onCheckedChange: (Boolean) -> Unit,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .toggleable(
+                value = checked,
+                enabled = enabled,
+                role = Role.Switch,
+                onValueChange = onCheckedChange,
+            )
+            .semantics(mergeDescendants = true) {},
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, style = MaterialTheme.typography.bodyLarge)
-        Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
+        Switch(checked = checked, onCheckedChange = null, enabled = enabled)
     }
 }
 
@@ -561,6 +638,12 @@ private fun selectedSegmentedButtonColors() = SegmentedButtonDefaults.colors(
     inactiveContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
     inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
 )
+
+private fun ThemeMode.labelRes(): Int = when (this) {
+    ThemeMode.SYSTEM -> R.string.settings_theme_system
+    ThemeMode.DARK -> R.string.settings_theme_dark
+    ThemeMode.LIGHT -> R.string.settings_theme_light
+}
 
 private fun PoolMix.labelRes(): Int = when (this) {
     PoolMix.RECENT -> R.string.settings_pool_mix_recent
@@ -707,7 +790,7 @@ private fun CheckboxRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(MaterialTheme.shapes.medium)
             .background(
                 if (checked) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
             )
@@ -869,7 +952,7 @@ private fun CatalogEntryRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(MaterialTheme.shapes.medium)
             .background(
                 if (checked) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
             )

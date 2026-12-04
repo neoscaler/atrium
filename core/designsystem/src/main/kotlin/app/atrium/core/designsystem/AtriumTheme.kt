@@ -1,15 +1,25 @@
 package app.atrium.core.designsystem
 
+import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MotionScheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.atrium.core.model.ThemeMode
 
 // Palette taken from the launcher icon (atrium lightwell):
 // slate ground #1E2630, cream frame #EFE9DC, amber light core #E2A93B.
@@ -95,6 +105,18 @@ private val DayLightScheme = lightColorScheme(
     scrim = Color(0xFF000000),
 )
 
+// M3 Expressive shape scale: the standard 28 dp extraLarge reads too tight next to
+// the larger expressive type, so the top step goes to 32 dp.
+private val AtriumShapes = Shapes(
+    extraSmall = RoundedCornerShape(4.dp),
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(12.dp),
+    large = RoundedCornerShape(16.dp),
+    extraLarge = RoundedCornerShape(32.dp),
+)
+
+// Only the wall clock is overridden; every other role — including the 15 emphasized
+// variants the expressive type scale adds — comes from the M3 defaults.
 private val AtriumTypography = Typography(
     displayLarge = TextStyle(
         fontWeight = FontWeight.Light,
@@ -105,13 +127,31 @@ private val AtriumTypography = Typography(
     ),
 )
 
+fun ThemeMode.isDark(systemDark: Boolean): Boolean = when (this) {
+    ThemeMode.SYSTEM -> systemDark
+    ThemeMode.DARK -> true
+    ThemeMode.LIGHT -> false
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AtriumTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    MaterialTheme(
-        colorScheme = if (darkTheme) NightDarkScheme else DayLightScheme,
+    val context = LocalContext.current
+    val useDynamic = dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val colorScheme = when {
+        useDynamic && darkTheme -> dynamicDarkColorScheme(context)
+        useDynamic -> dynamicLightColorScheme(context)
+        darkTheme -> NightDarkScheme
+        else -> DayLightScheme
+    }
+    MaterialExpressiveTheme(
+        colorScheme = colorScheme,
+        motionScheme = MotionScheme.expressive(),
+        shapes = AtriumShapes,
         typography = AtriumTypography,
         content = content,
     )

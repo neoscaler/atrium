@@ -1,3 +1,7 @@
 <resources>
-    <style name="AtriumTheme" parent="android:Theme.Material.NoActionBar" />
+    <!-- Window background matches the Compose surface so the first frame after a cold
+         start and the system splash do not flash a foreign color. -->
+    <style name="AtriumTheme" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/atrium_window_background</item>
+    </style>
 </resources>

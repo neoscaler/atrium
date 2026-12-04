@@ -3,9 +3,12 @@ package app.atrium
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
+import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -26,6 +29,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.exoplayer.ExoPlayer
 import app.atrium.core.common.DeepLinkBus
 import app.atrium.core.designsystem.AtriumTheme
+import app.atrium.core.designsystem.LocalWindowWidthSizeClass
+import app.atrium.core.designsystem.isDark
 import app.atrium.core.media.ImmichMediaFactory
 import app.atrium.core.model.AppSettings
 import app.atrium.domain.AppSettingsRepository
@@ -65,52 +70,59 @@ class MainActivity : ComponentActivity() {
     // Activity-Level, damit handleDeepLink (vor/nach setContent) das Setup erzwingen kann
     private var showSetup by mutableStateOf(false)
 
+    @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         handleDeepLink(intent)
         enableEdgeToEdge()
         setContent {
-            AtriumTheme {
-                val config by configRepository.serverConfig.collectAsStateWithLifecycle()
-                val settings by settingsRepository.settings.collectAsStateWithLifecycle(AppSettings())
-                var showSettings by remember { mutableStateOf(false) }
-                // System-Back in Settings schließt die Settings, statt die App zu beenden
-                BackHandler(enabled = showSettings) { showSettings = false }
-                // Kiosk: Systembars immer voll immersiv verstecken (edge to edge),
-                // auch in Setup/Settings — per Swipe transient einblendbar
-                val view = LocalView.current
-                LaunchedEffect(Unit) {
-                    val controller = WindowInsetsControllerCompat(window, view)
-                    controller.systemBarsBehavior =
-                        WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-                    controller.hide(WindowInsetsCompat.Type.systemBars())
-                }
-                LaunchedEffect(config, settings.demoMode) {
-                    when {
-                        // Demo-Modus (nur Debug) umgeht das Onboarding ohne Immich
-                        BuildConfig.DEBUG && settings.demoMode -> showSetup = false
-                        config == null -> showSetup = true
+            val config by configRepository.serverConfig.collectAsStateWithLifecycle()
+            val settings by settingsRepository.settings.collectAsStateWithLifecycle(AppSettings())
+            val windowSizeClass = calculateWindowSizeClass(this@MainActivity)
+            AtriumTheme(
+                darkTheme = settings.themeMode.isDark(isSystemInDarkTheme()),
+                dynamicColor = settings.dynamicColor,
+            ) {
+                CompositionLocalProvider(
+                    LocalWindowWidthSizeClass provides windowSizeClass.widthSizeClass,
+                ) {
+                    var showSettings by remember { mutableStateOf(false) }
+                    // Kiosk: Systembars immer voll immersiv verstecken (edge to edge),
+                    // auch in Setup/Settings — per Swipe transient einblendbar
+                    val view = LocalView.current
+                    LaunchedEffect(Unit) {
+                        val controller = WindowInsetsControllerCompat(window, view)
+                        controller.systemBarsBehavior =
+                            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                        controller.hide(WindowInsetsCompat.Type.systemBars())
                     }
-                }
-                val demoMode = BuildConfig.DEBUG && settings.demoMode
-                // Player erst mit gespeicherter Konfiguration composieren: sonst läuft sein
-                // ViewModel einmal gegen "nicht konfiguriert" und behält den Fehler.
-                val playerVisible = !showSetup && (config != null || demoMode)
-                Surface(modifier = Modifier.fillMaxSize()) {
-                    when {
-                        !playerVisible -> SetupScreen(
-                            onFinished = { showSetup = false },
-                            onStartDemo = if (BuildConfig.DEBUG) ::startDemo else null,
-                        )
-                        showSettings -> SettingsScreen(
-                            onClose = { showSettings = false },
-                            showDemoToggle = BuildConfig.DEBUG,
-                        )
-                        else -> PlayerScreen(
-                            onOpenSettings = { showSettings = true },
-                            imageLoader = mediaFactory.imageLoader,
-                            exoPlayer = exoPlayer,
-                        )
+                    LaunchedEffect(config, settings.demoMode) {
+                        when {
+                            // Demo-Modus (nur Debug) umgeht das Onboarding ohne Immich
+                            BuildConfig.DEBUG && settings.demoMode -> showSetup = false
+                            config == null -> showSetup = true
+                        }
+                    }
+                    val demoMode = BuildConfig.DEBUG && settings.demoMode
+                    // Player erst mit gespeicherter Konfiguration composieren: sonst läuft sein
+                    // ViewModel einmal gegen "nicht konfiguriert" und behält den Fehler.
+                    val playerVisible = !showSetup && (config != null || demoMode)
+                    Surface(modifier = Modifier.fillMaxSize()) {
+                        when {
+                            !playerVisible -> SetupScreen(
+                                onFinished = { showSetup = false },
+                                onStartDemo = if (BuildConfig.DEBUG) ::startDemo else null,
+                            )
+                            showSettings -> SettingsScreen(
+                                onClose = { showSettings = false },
+                                showDemoToggle = BuildConfig.DEBUG,
+                            )
+                            else -> PlayerScreen(
+                                onOpenSettings = { showSettings = true },
+                                imageLoader = mediaFactory.imageLoader,
+                                exoPlayer = exoPlayer,
+                            )
+                        }
                     }
                 }
             }
