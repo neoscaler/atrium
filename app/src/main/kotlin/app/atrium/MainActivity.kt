@@ -124,7 +124,6 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        exoPlayer.release()
         scope.cancel()
         super.onDestroy()
     }

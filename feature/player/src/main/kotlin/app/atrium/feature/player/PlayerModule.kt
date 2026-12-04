@@ -17,6 +17,8 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object PlayerModule {
 
+    // Process-scoped player shared by the activity and the dream service:
+    // neither host may release it.
     @Provides
     @Singleton
     fun exoPlayer(

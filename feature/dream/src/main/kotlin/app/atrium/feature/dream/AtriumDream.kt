@@ -2,12 +2,12 @@ package app.atrium.feature.dream
 
 import android.content.Intent
 import android.service.dreams.DreamService
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.lifecycle.setViewTreeLifecycleOwner
+import androidx.lifecycle.setViewTreeViewModelStoreOwner
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import app.atrium.core.common.AppDispatchers
 import app.atrium.core.designsystem.AtriumTheme
 import app.atrium.core.media.ImmichMediaFactory
@@ -69,25 +69,26 @@ class AtriumDream : DreamService() {
         owner = DreamOwner()
         owner.onCreate()
 
-        val composeView = ComposeView(this)
+        val composeView = ComposeView(this).apply {
+            // Compose resolves its recomposer and owners from the ViewTree before the
+            // first composition, so composition locals alone are too late.
+            setViewTreeLifecycleOwner(owner)
+            setViewTreeViewModelStoreOwner(owner)
+            setViewTreeSavedStateRegistryOwner(owner)
+        }
         composeView.setContent {
-            CompositionLocalProvider(
-                LocalLifecycleOwner provides owner,
-                LocalViewModelStoreOwner provides owner,
-            ) {
-                AtriumTheme(darkTheme = true) {
-                    PlayerScreen(
-                        onOpenSettings = {
-                            startActivity(
-                                Intent().setClassName(packageName, "$packageName.MainActivity")
-                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                            )
-                        },
-                        imageLoader = mediaFactory.imageLoader,
-                        exoPlayer = exoPlayer,
-                        viewModel = playerViewModel,
-                    )
-                }
+            AtriumTheme(darkTheme = true) {
+                PlayerScreen(
+                    onOpenSettings = {
+                        startActivity(
+                            Intent().setClassName(packageName, "$packageName.MainActivity")
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                    },
+                    imageLoader = mediaFactory.imageLoader,
+                    exoPlayer = exoPlayer,
+                    viewModel = playerViewModel,
+                )
             }
         }
         setContentView(composeView)
