@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import app.atrium.core.model.AppSettings
+import app.atrium.core.model.ClockFormat
 import app.atrium.core.model.MIN_YEAR
 import app.atrium.core.model.MemoryKind
 import app.atrium.core.model.PoolMix
@@ -54,6 +55,9 @@ class SettingsStore @Inject constructor(
         crossfadeEnabled = this[Keys.CROSSFADE] ?: true,
         showVideos = this[Keys.SHOW_VIDEOS] ?: true,
         showClock = this[Keys.SHOW_CLOCK] ?: true,
+        clockFormat = this[Keys.CLOCK_FORMAT]
+            ?.let { runCatching { ClockFormat.valueOf(it) }.getOrNull() }
+            ?: ClockFormat.AUTO,
         showWeather = this[Keys.SHOW_WEATHER] ?: false,
         temperatureUnit = this[Keys.TEMPERATURE_UNIT]
             ?.let { runCatching { TemperatureUnit.valueOf(it) }.getOrNull() }
@@ -61,6 +65,7 @@ class SettingsStore @Inject constructor(
         showExif = this[Keys.SHOW_EXIF] ?: false,
         showMemoryBadge = this[Keys.SHOW_MEMORY_BADGE] ?: true,
         showRecentBadge = this[Keys.SHOW_RECENT_BADGE] ?: true,
+        nightDimEnabled = this[Keys.NIGHT_DIM] ?: true,
         albumIds = this[Keys.ALBUM_IDS] ?: emptySet(),
         personIds = this[Keys.PERSON_IDS] ?: emptySet(),
         tagIds = this[Keys.TAG_IDS] ?: emptySet(),
@@ -90,11 +95,13 @@ class SettingsStore @Inject constructor(
         prefs[Keys.CROSSFADE] = crossfadeEnabled
         prefs[Keys.SHOW_VIDEOS] = showVideos
         prefs[Keys.SHOW_CLOCK] = showClock
+        prefs[Keys.CLOCK_FORMAT] = clockFormat.name
         prefs[Keys.SHOW_WEATHER] = showWeather
         prefs[Keys.TEMPERATURE_UNIT] = temperatureUnit.name
         prefs[Keys.SHOW_EXIF] = showExif
         prefs[Keys.SHOW_MEMORY_BADGE] = showMemoryBadge
         prefs[Keys.SHOW_RECENT_BADGE] = showRecentBadge
+        prefs[Keys.NIGHT_DIM] = nightDimEnabled
         prefs[Keys.ALBUM_IDS] = albumIds
         prefs[Keys.PERSON_IDS] = personIds
         prefs[Keys.TAG_IDS] = tagIds
@@ -115,11 +122,13 @@ class SettingsStore @Inject constructor(
         val CROSSFADE = booleanPreferencesKey("crossfade")
         val SHOW_VIDEOS = booleanPreferencesKey("show_videos")
         val SHOW_CLOCK = booleanPreferencesKey("show_clock")
+        val CLOCK_FORMAT = stringPreferencesKey("clock_format")
         val SHOW_WEATHER = booleanPreferencesKey("show_weather")
         val TEMPERATURE_UNIT = stringPreferencesKey("temperature_unit")
         val SHOW_EXIF = booleanPreferencesKey("show_exif")
         val SHOW_MEMORY_BADGE = booleanPreferencesKey("show_memory_badge")
         val SHOW_RECENT_BADGE = booleanPreferencesKey("show_recent_badge")
+        val NIGHT_DIM = booleanPreferencesKey("night_dim")
         val ALBUM_IDS = stringSetPreferencesKey("album_ids")
         val PERSON_IDS = stringSetPreferencesKey("person_ids")
         val TAG_IDS = stringSetPreferencesKey("tag_ids")

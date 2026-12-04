@@ -3,6 +3,8 @@ package app.atrium.feature.settings
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.hardware.Sensor
+import android.hardware.SensorManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings as AndroidSettings
@@ -91,6 +93,7 @@ import app.atrium.core.designsystem.LocalWindowWidthSizeClass
 import app.atrium.core.designsystem.localizedText
 import app.atrium.core.model.Album
 import app.atrium.core.model.AppSettings
+import app.atrium.core.model.ClockFormat
 import app.atrium.core.model.MIN_YEAR
 import app.atrium.core.model.MemoryKind
 import app.atrium.core.model.Person
@@ -365,11 +368,59 @@ private fun SettingsContent(
                 )
                 ToggleRow(stringResource(R.string.settings_crossfade), settings.crossfadeEnabled) { onUpdate { s -> s.copy(crossfadeEnabled = it) } }
                 ToggleRow(stringResource(R.string.settings_ken_burns), settings.kenBurnsEnabled) { onUpdate { s -> s.copy(kenBurnsEnabled = it) } }
+                val hasLightSensor = remember {
+                    context.getSystemService(SensorManager::class.java)
+                        ?.getDefaultSensor(Sensor.TYPE_LIGHT) != null
+                }
+                ToggleRow(
+                    label = stringResource(R.string.settings_night_dim),
+                    checked = settings.nightDimEnabled,
+                    enabled = hasLightSensor,
+                ) { onUpdate { s -> s.copy(nightDimEnabled = it) } }
+                Text(
+                    text = stringResource(
+                        if (hasLightSensor) {
+                            R.string.settings_night_dim_hint
+                        } else {
+                            R.string.settings_night_dim_no_sensor
+                        },
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
         val overlaysSection: @Composable () -> Unit = {
             SectionCard(stringResource(R.string.settings_overlays_section)) {
                 ToggleRow(stringResource(R.string.settings_clock), settings.showClock) { onUpdate { s -> s.copy(showClock = it) } }
+                if (settings.showClock) {
+                    Text(
+                        stringResource(R.string.settings_clock_format_title),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                        ClockFormat.entries.forEachIndexed { index, format ->
+                            SegmentedButton(
+                                selected = settings.clockFormat == format,
+                                onClick = { onUpdate { s -> s.copy(clockFormat = format) } },
+                                shape = SegmentedButtonDefaults.itemShape(
+                                    index = index,
+                                    count = ClockFormat.entries.size,
+                                ),
+                                colors = selectedSegmentedButtonColors(),
+                            ) {
+                                Text(stringResource(format.labelRes()))
+                            }
+                        }
+                    }
+                    if (settings.clockFormat == ClockFormat.AUTO) {
+                        Text(
+                            text = stringResource(R.string.settings_clock_format_auto_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
                 ToggleRow(stringResource(R.string.settings_exif), settings.showExif) { onUpdate { s -> s.copy(showExif = it) } }
                 ToggleRow(stringResource(R.string.settings_memory_badge), settings.showMemoryBadge) { onUpdate { s -> s.copy(showMemoryBadge = it) } }
                 ToggleRow(stringResource(R.string.settings_recent_badge), settings.showRecentBadge) { onUpdate { s -> s.copy(showRecentBadge = it) } }
@@ -723,6 +774,12 @@ private fun TemperatureUnit.labelRes(): Int = when (this) {
     TemperatureUnit.AUTO -> R.string.settings_temperature_auto
     TemperatureUnit.CELSIUS -> R.string.settings_temperature_celsius
     TemperatureUnit.FAHRENHEIT -> R.string.settings_temperature_fahrenheit
+}
+
+private fun ClockFormat.labelRes(): Int = when (this) {
+    ClockFormat.AUTO -> R.string.settings_clock_format_auto
+    ClockFormat.H24 -> R.string.settings_clock_format_24h
+    ClockFormat.H12 -> R.string.settings_clock_format_12h
 }
 
 private enum class SettingsStep(val titleRes: Int) {

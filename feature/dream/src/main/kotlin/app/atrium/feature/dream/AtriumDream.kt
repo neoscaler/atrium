@@ -3,7 +3,26 @@ package app.atrium.feature.dream
 import android.content.Intent
 import android.graphics.drawable.ColorDrawable
 import android.service.dreams.DreamService
+import android.view.WindowManager
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.setViewTreeLifecycleOwner
@@ -16,6 +35,7 @@ import app.atrium.core.designsystem.AtriumWindowBackground
 import app.atrium.core.designsystem.LocalWindowWidthSizeClass
 import app.atrium.core.designsystem.widthSizeClassOf
 import app.atrium.core.media.ImmichMediaFactory
+import app.atrium.core.model.ClockFormat
 import app.atrium.domain.AppSettingsRepository
 import app.atrium.domain.ImmichRepository
 import app.atrium.domain.LocationRepository
@@ -25,6 +45,7 @@ import app.atrium.feature.player.PlayerScreen
 import app.atrium.feature.player.PlayerViewModel
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
+import kotlinx.coroutines.delay
 
 /**
  * Nativer Android-Bildschirmschoner (DreamService). Hostet denselben Player
@@ -66,6 +87,8 @@ class AtriumDream : DreamService() {
 
     private lateinit var owner: DreamOwner
 
+    private val nightWatcher by lazy { NightWatcher(this) }
+
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         // Interaktiv, sonst beendet das System den Dream beim ersten Touch
@@ -89,19 +112,57 @@ class AtriumDream : DreamService() {
                 LocalWindowWidthSizeClass provides widthSizeClassOf(resources.configuration),
             ) {
                 AtriumTheme(darkTheme = true) {
-                    PlayerScreen(
-                        onOpenSettings = {
-                            startActivity(
-                                Intent(Intent.ACTION_MAIN)
-                                    .addCategory(Intent.CATEGORY_LAUNCHER)
-                                    .setPackage(packageName)
-                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                            )
-                        },
-                        imageLoader = mediaFactory.imageLoader,
-                        exoPlayer = exoPlayer,
-                        viewModel = playerViewModel,
-                    )
+                    val settings by settingsRepository.settings.collectAsState(initial = null)
+                    val dark by nightWatcher.isDim.collectAsState()
+                    // Antippen weckt für 30 s: hell, Fotos laufen weiter, dann zurück in die Nacht.
+                    var forceAwake by remember { mutableStateOf(false) }
+                    val nightMode = settings?.nightDimEnabled == true && dark && !forceAwake
+
+                    LaunchedEffect(dark) { if (!dark) forceAwake = false }
+                    LaunchedEffect(forceAwake) {
+                        if (forceAwake) {
+                            delay(NIGHT_WAKE_MS)
+                            forceAwake = false
+                        }
+                    }
+                    LaunchedEffect(nightMode) {
+                        playerViewModel.setNightDim(nightMode)
+                        setNightBrightness(nightMode)
+                    }
+
+                    Box(Modifier.fillMaxSize()) {
+                        PlayerScreen(
+                            onOpenSettings = {
+                                startActivity(
+                                    Intent(Intent.ACTION_MAIN)
+                                        .addCategory(Intent.CATEGORY_LAUNCHER)
+                                        .setPackage(packageName)
+                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                )
+                            },
+                            imageLoader = mediaFactory.imageLoader,
+                            exoPlayer = exoPlayer,
+                            viewModel = playerViewModel,
+                        )
+                        AnimatedVisibility(
+                            visible = nightMode,
+                            enter = fadeIn(tween(NIGHT_FADE_IN_MS)),
+                            exit = fadeOut(tween(NIGHT_FADE_OUT_MS)),
+                            modifier = Modifier.fillMaxSize(),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(Color.Black)
+                                    .pointerInput(Unit) {
+                                        detectTapGestures { forceAwake = true }
+                                    },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                NightClock(clockFormat = settings?.clockFormat ?: ClockFormat.AUTO)
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -111,9 +172,13 @@ class AtriumDream : DreamService() {
     override fun onDreamingStarted() {
         super.onDreamingStarted()
         owner.onStartResume()
+        nightWatcher.start()
     }
 
     override fun onDreamingStopped() {
+        nightWatcher.stop()
+        setNightBrightness(false)
+        playerViewModel.setNightDim(false)
         owner.onPauseStop()
         super.onDreamingStopped()
     }
@@ -121,5 +186,26 @@ class AtriumDream : DreamService() {
     override fun onDetachedFromWindow() {
         owner.onDestroy()
         super.onDetachedFromWindow()
+    }
+
+    /**
+     * Window-Helligkeit statt Systemeinstellung: braucht kein Permission, gilt nur
+     * für dieses Fenster und fällt beim Abmelden des Dreams automatisch zurück.
+     */
+    private fun setNightBrightness(night: Boolean) {
+        val attributes = window?.attributes ?: return
+        attributes.screenBrightness = if (night) {
+            NIGHT_SCREEN_BRIGHTNESS
+        } else {
+            WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+        }
+        window?.attributes = attributes
+    }
+
+    private companion object {
+        const val NIGHT_SCREEN_BRIGHTNESS = 0.05f
+        const val NIGHT_WAKE_MS = 30_000L
+        const val NIGHT_FADE_IN_MS = 2_000
+        const val NIGHT_FADE_OUT_MS = 1_200
     }
 }

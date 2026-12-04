@@ -263,6 +263,7 @@ fun PlayerScreen(
                         exoPlayer = exoPlayer,
                         onEnded = { viewModel.onVideoEnded(asset.id) },
                         onSkipped = { viewModel.onVideoFailed(asset.id) },
+                        paused = state.nightDim,
                     )
                 }
             }
@@ -414,6 +415,7 @@ fun PlayerScreen(
                                     weather = clockWeather,
                                     showClock = state.settings.showClock,
                                     temperatureUnit = temperatureUnit,
+                                    clockFormat = state.settings.clockFormat,
                                 )
                             }
                             if (state.settings.showExif) {
@@ -443,6 +445,7 @@ fun PlayerScreen(
                             weather = clockWeather,
                             showClock = state.settings.showClock,
                             temperatureUnit = temperatureUnit,
+                            clockFormat = state.settings.clockFormat,
                         )
                     }
                     if (state.settings.showExif && current != null) {

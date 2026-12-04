@@ -185,6 +185,7 @@ fun AssetVideo(
     exoPlayer: ExoPlayer,
     onEnded: () -> Unit,
     onSkipped: () -> Unit,
+    paused: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     var loadError by remember(asset.id) { mutableStateOf(false) }
@@ -238,6 +239,10 @@ fun AssetVideo(
                 }
             }
         }
+    }
+    // Nachtmodus hält das Video an, statt es hinter dem schwarzen Overlay weiterzudekodieren.
+    LaunchedEffect(paused) {
+        if (paused) exoPlayer.pause() else exoPlayer.play()
     }
 }
 

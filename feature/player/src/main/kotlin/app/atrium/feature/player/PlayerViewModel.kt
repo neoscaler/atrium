@@ -43,6 +43,8 @@ class PlayerViewModel @Inject constructor(
         val index: Int = 0,
         val direction: Int = 1, // 1 = vorwärts (Slide nach links), -1 = zurück (Slide nach rechts)
         val isPlaying: Boolean = true,
+        /** Bildschirmschoner im Nachtmodus: Slideshow steht, bis es wieder hell wird. */
+        val nightDim: Boolean = false,
         val showControls: Boolean = false,
         // Faces pro Asset-ID: bleiben beim Advance stabil, damit das ausgleitende Bild
         // mitten in der Slide-Transition nicht den Fokus wechselt
@@ -100,7 +102,7 @@ class PlayerViewModel @Inject constructor(
                         delay(ERROR_RETRY_MS)
                         if (_state.value.error != null && !_state.value.loading) reload()
                     }
-                    s.isPlaying && current != null && current.kind == MediaKind.IMAGE -> {
+                    s.isPlaying && !s.nightDim && current != null && current.kind == MediaKind.IMAGE -> {
                         delay(s.settings.displayIntervalSeconds * 1000L)
                         if (_state.value.isPlaying && _state.value.current?.id == current.id) {
                             advance()
@@ -175,6 +177,10 @@ class PlayerViewModel @Inject constructor(
 
     fun togglePause() = _state.update { it.copy(isPlaying = !it.isPlaying) }
 
+    fun setNightDim(dim: Boolean) = _state.update { s ->
+        if (s.nightDim == dim) s else s.copy(nightDim = dim)
+    }
+
     fun hideControls() = _state.update { it.copy(showControls = false) }
 
     fun onVideoEnded(assetId: String) = advanceIfCurrent(assetId)
@@ -184,7 +190,9 @@ class PlayerViewModel @Inject constructor(
 
     private fun advanceIfCurrent(assetId: String) {
         // Listener callbacks can arrive for a slide that already left the screen.
-        if (_state.value.current?.id == assetId) advance()
+        // Ein im Nachtmodus zu Ende gelaufenes Video darf trotzdem weiterrücken,
+        // sonst bliebe der Player nach dem Aufwachen auf dem letzten Frame stehen.
+        if (_state.value.current?.id == assetId) advance(respectNightDim = false)
     }
 
     fun setWindowLandscape(landscape: Boolean) {
@@ -201,9 +209,13 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
-    fun advance() {
+    fun advance() = advance(respectNightDim = true)
+
+    private fun advance(respectNightDim: Boolean) {
         val state = _state.value
         if (state.pages.isEmpty()) return
+        // Im Nachtmodus bleibt das aktuelle Bild stehen.
+        if (respectNightDim && state.nightDim) return
         val appendAt = (state.pages.size - 1 - APPEND_THRESHOLD).coerceAtLeast(0)
         if (state.index >= appendAt) requestNextPage()
         _state.update { s ->

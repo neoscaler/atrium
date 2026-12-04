@@ -47,12 +47,15 @@ data class AppSettings(
     val crossfadeEnabled: Boolean = true,
     val showVideos: Boolean = true,
     val showClock: Boolean = true,
+    val clockFormat: ClockFormat = ClockFormat.AUTO,
     val showWeather: Boolean = false,
     val temperatureUnit: TemperatureUnit = TemperatureUnit.AUTO,
     val showExif: Boolean = false,
     val showMemoryBadge: Boolean = true,
     /** Aktuelles-Badge für Aufnahmen der letzten vier Wochen. */
     val showRecentBadge: Boolean = true,
+    /** Im Bildschirmschoner bei Dunkelheit auf Schwarz + gedimmte Uhr wechseln. */
+    val nightDimEnabled: Boolean = true,
     val albumIds: Set<String> = emptySet(),
     val personIds: Set<String> = emptySet(),
     val tagIds: Set<String> = emptySet(),

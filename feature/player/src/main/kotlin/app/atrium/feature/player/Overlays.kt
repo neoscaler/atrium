@@ -1,5 +1,6 @@
 package app.atrium.feature.player
 
+import android.text.format.DateFormat as AndroidDateFormat
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -28,6 +29,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -37,11 +40,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import app.atrium.core.model.ClockFormat
 import app.atrium.core.model.MediaAsset
 import app.atrium.core.model.MediaSourceKind
 import app.atrium.core.model.TemperatureUnit
 import app.atrium.core.model.WeatherNow
+import app.atrium.core.model.clockTimePattern
 import app.atrium.core.model.formatTemperature
+import app.atrium.core.model.resolvesTo24Hour
 import com.composables.icons.lucide.R as LucideR
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -107,10 +113,17 @@ fun ClockOverlay(
     weather: WeatherNow?,
     showClock: Boolean,
     temperatureUnit: TemperatureUnit = TemperatureUnit.CELSIUS,
+    clockFormat: ClockFormat = ClockFormat.AUTO,
     modifier: Modifier = Modifier,
 ) {
     val clock: () -> LocalDateTime = LocalClock.current
     var now by remember { mutableStateOf(clock()) }
+    val context = LocalContext.current
+    val locale = LocalConfiguration.current.locales[0]
+    val timeFormatter = remember(clockFormat, locale) {
+        val use24Hour = clockFormat.resolvesTo24Hour(AndroidDateFormat.is24HourFormat(context))
+        DateTimeFormatter.ofPattern(clockTimePattern(use24Hour), locale)
+    }
     LaunchedEffect(Unit) {
         while (true) {
             now = clock()
@@ -137,7 +150,7 @@ fun ClockOverlay(
         ) {
             if (showClock) {
                 Text(
-                    text = now.format(DateTimeFormatter.ofPattern("HH:mm")),
+                    text = now.format(timeFormatter),
                     style = size.clockStyle(),
                     color = Color.White,
                     modifier = Modifier.alignByBaseline(),
