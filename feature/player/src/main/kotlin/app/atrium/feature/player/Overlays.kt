@@ -229,6 +229,13 @@ fun ExifOverlay(
         }.getOrDefault(raw)
     }
     if (location.isBlank() && date == null) return
+    // Ort und Datum teilen sich Stil und Deckkraft: keine Zeile wirkt durch
+    // Größe oder volles Weiß kräftiger als die andere.
+    val metaStyle = (if (compact) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium)
+        .copy(fontWeight = FontWeight.Normal)
+        .onPhoto()
+    val metaColor = Color.White.copy(alpha = 0.8f)
+    val metaIconSize = if (compact) 16.dp else 18.dp
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -238,22 +245,18 @@ fun ExifOverlay(
             MetadataLine(
                 icon = LucideR.drawable.lucide_ic_map_pin,
                 text = location,
-                style = (if (compact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge)
-                    .copy(fontWeight = FontWeight.Normal)
-                    .onPhoto(),
-                color = Color.White,
-                iconSize = if (compact) 16.dp else 18.dp,
+                style = metaStyle,
+                color = metaColor,
+                iconSize = metaIconSize,
             )
         }
         if (date != null) {
             MetadataLine(
                 icon = LucideR.drawable.lucide_ic_calendar_days,
                 text = date,
-                style = (if (compact) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium)
-                    .copy(fontWeight = FontWeight.Normal)
-                    .onPhoto(),
-                color = Color.White.copy(alpha = 0.8f),
-                iconSize = if (compact) 16.dp else 18.dp,
+                style = metaStyle,
+                color = metaColor,
+                iconSize = metaIconSize,
             )
         }
     }
