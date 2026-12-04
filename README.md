@@ -9,7 +9,7 @@ Android screensaver (`DreamsService`) while docked or charging.
   <img src="assets/obtainium-badge.png" alt="Get it on Obtainium" height="56">
 </a>
 <a href="https://neoscaler.github.io/atrium/repo">
-  <img src="https://img.shields.io/badge/F--Droid-repository-1E2630?logo=fdroid&logoColor=EFE9DC" alt="F-Droid repository" height="56">
+  <img src="assets/fdroid-badge.png" alt="F-Droid repository" height="56">
 </a>
 
 [![Version](https://img.shields.io/github/v/release/neoscaler/atrium?style=flat-square&color=1E2630)](https://github.com/neoscaler/atrium/releases)
