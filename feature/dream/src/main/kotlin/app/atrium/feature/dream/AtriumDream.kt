@@ -68,7 +68,9 @@ class AtriumDream : DreamService() {
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        setInteractive(false)
+        // Interaktiv, sonst beendet das System den Dream beim ersten Touch
+        // (dispatchTouchEvent → wakeUp) und der Player sieht keine Wischgeste.
+        setInteractive(true)
         setFullscreen(true)
         window?.setBackgroundDrawable(ColorDrawable(AtriumWindowBackground.DARK))
 
