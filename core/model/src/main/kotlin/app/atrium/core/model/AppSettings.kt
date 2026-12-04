@@ -46,6 +46,8 @@ data class AppSettings(
     val showWeather: Boolean = false,
     val showExif: Boolean = false,
     val showMemoryBadge: Boolean = true,
+    /** Aktuelles-Badge für Aufnahmen der letzten vier Wochen. */
+    val showRecentBadge: Boolean = true,
     val albumIds: Set<String> = emptySet(),
     val personIds: Set<String> = emptySet(),
     val tagIds: Set<String> = emptySet(),

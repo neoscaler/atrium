@@ -11,6 +11,8 @@ import app.atrium.core.model.MediaSourceKind
 import app.atrium.core.model.MediaFilter
 import app.atrium.core.model.PoolMix
 import app.atrium.domain.ImmichRepository
+import java.time.LocalDateTime
+import java.time.OffsetDateTime
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.roundToInt
@@ -26,12 +28,28 @@ class AssetFeed @Inject constructor(
     private val repository: ImmichRepository,
     private val dispatchers: AppDispatchers,
 ) {
-    suspend fun load(settings: AppSettings, random: Random = Random.Default): Result<List<MediaAsset>> =
+    suspend fun load(
+        settings: AppSettings,
+        random: Random = Random.Default,
+        now: LocalDateTime = LocalDateTime.now(),
+    ): Result<List<MediaAsset>> =
         withContext(dispatchers.io) {
             runCatching {
-                order(fetch(settings), settings, random).take(MAX_ASSETS)
+                order(fetch(settings).map { it.withFreshness(now) }, settings, random).take(MAX_ASSETS)
             }
         }
+
+    private fun MediaAsset.withFreshness(now: LocalDateTime): MediaAsset {
+        val taken = takenAtInstant() ?: return this
+        if (taken.isBefore(now.minusWeeks(RECENT_WEEKS))) return this
+        return if (isRecent) this else copy(isRecent = true)
+    }
+
+    private fun MediaAsset.takenAtInstant(): LocalDateTime? = takenAt?.let { raw ->
+        runCatching { OffsetDateTime.parse(raw).toLocalDateTime() }
+            .recoverCatching { LocalDateTime.parse(raw) }
+            .getOrNull()
+    }
 
     private suspend fun fetch(settings: AppSettings): List<MediaAsset> {
         val videoOnly = settings.showVideos && settings.videoSharePercent >= VIDEO_ONLY_PERCENT
@@ -170,5 +188,7 @@ class AssetFeed @Inject constructor(
         const val RANDOM_SIZE = 500L
         const val MAX_ASSETS = 2000
         const val VIDEO_ONLY_PERCENT = 100
+        /** Fenster für das Aktuelles-Badge. */
+        const val RECENT_WEEKS = 4L
     }
 }

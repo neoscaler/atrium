@@ -46,6 +46,7 @@ class SettingsStore @Inject constructor(
         showWeather = this[Keys.SHOW_WEATHER] ?: false,
         showExif = this[Keys.SHOW_EXIF] ?: false,
         showMemoryBadge = this[Keys.SHOW_MEMORY_BADGE] ?: true,
+        showRecentBadge = this[Keys.SHOW_RECENT_BADGE] ?: true,
         albumIds = this[Keys.ALBUM_IDS] ?: emptySet(),
         personIds = this[Keys.PERSON_IDS] ?: emptySet(),
         tagIds = this[Keys.TAG_IDS] ?: emptySet(),
@@ -74,6 +75,7 @@ class SettingsStore @Inject constructor(
         prefs[Keys.SHOW_WEATHER] = showWeather
         prefs[Keys.SHOW_EXIF] = showExif
         prefs[Keys.SHOW_MEMORY_BADGE] = showMemoryBadge
+        prefs[Keys.SHOW_RECENT_BADGE] = showRecentBadge
         prefs[Keys.ALBUM_IDS] = albumIds
         prefs[Keys.PERSON_IDS] = personIds
         prefs[Keys.TAG_IDS] = tagIds
@@ -96,6 +98,7 @@ class SettingsStore @Inject constructor(
         val SHOW_WEATHER = booleanPreferencesKey("show_weather")
         val SHOW_EXIF = booleanPreferencesKey("show_exif")
         val SHOW_MEMORY_BADGE = booleanPreferencesKey("show_memory_badge")
+        val SHOW_RECENT_BADGE = booleanPreferencesKey("show_recent_badge")
         val ALBUM_IDS = stringSetPreferencesKey("album_ids")
         val PERSON_IDS = stringSetPreferencesKey("person_ids")
         val TAG_IDS = stringSetPreferencesKey("tag_ids")

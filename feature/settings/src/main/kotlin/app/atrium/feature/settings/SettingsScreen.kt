@@ -336,6 +336,7 @@ private fun SettingsContent(
                 ToggleRow(stringResource(R.string.settings_clock), settings.showClock) { onUpdate { s -> s.copy(showClock = it) } }
                 ToggleRow(stringResource(R.string.settings_exif), settings.showExif) { onUpdate { s -> s.copy(showExif = it) } }
                 ToggleRow(stringResource(R.string.settings_memory_badge), settings.showMemoryBadge) { onUpdate { s -> s.copy(showMemoryBadge = it) } }
+                ToggleRow(stringResource(R.string.settings_recent_badge), settings.showRecentBadge) { onUpdate { s -> s.copy(showRecentBadge = it) } }
                 ToggleRow(stringResource(R.string.settings_weather), settings.showWeather) { checked ->
                     if (checked) enableWeather() else onUpdate { s -> s.copy(showWeather = false) }
                 }

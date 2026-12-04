@@ -96,23 +96,79 @@ fun ClockOverlay(
 
 /**
  * Badge für die Herkunft des Assets (Album, Person, Tag, Favorit, Memory, Video).
- * POOL und Memories ohne aktives Memory-Badge rendern nichts.
+ * POOL und Memories ohne aktives Memory-Badge rendern nichts. Assets aus den
+ * letzten vier Wochen tragen zusätzlich das Aktuelles-Badge.
  */
 @Composable
 fun SourceBadgeOverlay(
     asset: MediaAsset,
     compact: Boolean,
     showMemory: Boolean,
+    showRecent: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val source = asset.source ?: return
+    val chips = buildList {
+        sourceChip(asset, showMemory)?.let(::add)
+        if (showRecent && asset.isRecent) {
+            add(BadgeChip(LucideR.drawable.lucide_ic_calendar_clock, stringResource(R.string.source_badge_recent)))
+        }
+    }
+    if (chips.isEmpty()) return
+
+    AnimatedContent(
+        targetState = SourceBadgeState(assetId = asset.id, chips = chips),
+        transitionSpec = {
+            (fadeIn(tween(220)) + slideInVertically { -it / 4 }) togetherWith fadeOut(tween(120))
+        },
+        label = "sourceBadge",
+        modifier = modifier,
+    ) { badge ->
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            badge.chips.forEach { chip -> BadgeSurface(chip, compact) }
+        }
+    }
+}
+
+@Composable
+private fun BadgeSurface(chip: BadgeChip, compact: Boolean) {
+    // Dezent: transluzentes Schwarz statt gefüllter Theme-Container
+    Surface(
+        shape = MaterialTheme.shapes.extraLarge,
+        color = Color.Black.copy(alpha = 0.4f),
+        contentColor = Color.White,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                painter = painterResource(chip.icon),
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(16.dp),
+            )
+            Text(
+                text = chip.text,
+                style = MaterialTheme.typography.labelLarge.onPhoto(),
+                modifier = Modifier.widthIn(max = if (compact) 200.dp else 300.dp),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun sourceChip(asset: MediaAsset, showMemory: Boolean): BadgeChip? {
+    val source = asset.source ?: return null
     val kind = source.kind
-    if (kind == MediaSourceKind.POOL) return
-    if (kind == MediaSourceKind.MEMORY && !showMemory) return
+    if (kind == MediaSourceKind.POOL) return null
+    if (kind == MediaSourceKind.MEMORY && !showMemory) return null
 
     val text = when (kind) {
         MediaSourceKind.MEMORY -> {
-            val years = asset.memoryYears ?: return
+            val years = asset.memoryYears ?: return null
             val yearsText = pluralStringResource(R.plurals.memory_years_ago, years, years)
             val name = asset.personNames.firstOrNull()
             if (name != null) "$yearsText · $name" else yearsText
@@ -122,47 +178,13 @@ fun SourceBadgeOverlay(
         MediaSourceKind.PERSON -> source.label ?: stringResource(R.string.source_badge_person)
         MediaSourceKind.TAG -> source.label ?: stringResource(R.string.source_badge_tag)
         MediaSourceKind.VIDEO -> stringResource(R.string.source_badge_video)
-        MediaSourceKind.POOL -> return
+        MediaSourceKind.POOL -> return null
     }
-
-    AnimatedContent(
-        targetState = SourceBadgeState(assetId = asset.id, kind = kind, text = text),
-        transitionSpec = {
-            (fadeIn(tween(220)) + slideInVertically { -it / 4 }) togetherWith fadeOut(tween(120))
-        },
-        label = "sourceBadge",
-        modifier = modifier,
-    ) { badge ->
-        // Dezent: transluzentes Schwarz statt gefüllter Theme-Container
-        Surface(
-            shape = MaterialTheme.shapes.extraLarge,
-            color = Color.Black.copy(alpha = 0.4f),
-            contentColor = Color.White,
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    painter = painterResource(badge.kind.badgeIcon()),
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(16.dp),
-                )
-                Text(
-                    text = badge.text,
-                    style = MaterialTheme.typography.labelLarge.onPhoto(),
-                    modifier = Modifier.widthIn(max = if (compact) 200.dp else 300.dp),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
+    return BadgeChip(kind.badgeIcon(), text)
 }
 
-internal fun MediaAsset.hasVisibleSourceBadge(showMemory: Boolean): Boolean {
+internal fun MediaAsset.hasVisibleSourceBadge(showMemory: Boolean, showRecent: Boolean): Boolean {
+    if (showRecent && isRecent) return true
     val kind = source?.kind ?: return false
     return when (kind) {
         MediaSourceKind.POOL -> false
@@ -171,10 +193,11 @@ internal fun MediaAsset.hasVisibleSourceBadge(showMemory: Boolean): Boolean {
     }
 }
 
+private data class BadgeChip(val icon: Int, val text: String)
+
 private data class SourceBadgeState(
     val assetId: String,
-    val kind: MediaSourceKind,
-    val text: String,
+    val chips: List<BadgeChip>,
 )
 
 private fun MediaSourceKind.badgeIcon(): Int = when (this) {

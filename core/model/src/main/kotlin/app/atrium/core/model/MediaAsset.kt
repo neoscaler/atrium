@@ -48,6 +48,8 @@ data class MediaAsset(
     val faces: List<FaceBox> = emptyList(),
     /** Jahre seit der Erinnerung (On-this-day), null wenn < 1 Jahr. */
     val memoryYears: Int? = null,
+    /** Aufnahme innerhalb des Aktuelles-Fensters (letzte 4 Wochen). */
+    val isRecent: Boolean = false,
     /** Erkannte Personen auf dem Foto (für Memory-Badge). */
     val personNames: List<String> = emptyList(),
     val thumbnailUrl: String,

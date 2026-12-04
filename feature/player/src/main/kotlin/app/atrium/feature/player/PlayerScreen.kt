@@ -275,7 +275,8 @@ fun PlayerScreen(
         val duo = duoPair != null
         val overlayCompact = compact || duo
         fun visibleBadge(asset: MediaAsset?): MediaAsset? = asset?.takeIf {
-            !state.showControls && it.hasVisibleSourceBadge(state.settings.showMemoryBadge)
+            !state.showControls &&
+                it.hasVisibleSourceBadge(state.settings.showMemoryBadge, state.settings.showRecentBadge)
         }
         val badges = if (duoPair != null) {
             listOf(visibleBadge(duoPair.first), visibleBadge(duoPair.second))
@@ -341,6 +342,7 @@ fun PlayerScreen(
                                 asset = asset,
                                 compact = overlayCompact,
                                 showMemory = state.settings.showMemoryBadge,
+                                showRecent = state.settings.showRecentBadge,
                             )
                         }
                     }

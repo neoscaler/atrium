@@ -49,6 +49,7 @@
     <string name="settings_clock">Uhr &amp; Datum</string>
     <string name="settings_exif">Ort &amp; EXIF</string>
     <string name="settings_memory_badge">Erinnerungs-Badge</string>
+    <string name="settings_recent_badge">Aktuelles-Badge (letzte 4 Wochen)</string>
     <string name="settings_weather">Wetter</string>
     <string name="settings_weather_hint">Nutzt den aktuellen Standort des Tablets (Standortberechtigung erforderlich).</string>
     <string name="settings_qr_dialog_title">Konfiguration per QR</string>

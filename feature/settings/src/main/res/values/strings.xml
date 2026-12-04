@@ -49,6 +49,7 @@
     <string name="settings_clock">Clock &amp; date</string>
     <string name="settings_exif">Location &amp; EXIF</string>
     <string name="settings_memory_badge">Memory badge</string>
+    <string name="settings_recent_badge">Recent badge (last 4 weeks)</string>
     <string name="settings_weather">Weather</string>
     <string name="settings_weather_hint">Uses the tablet\'s current location (location permission required).</string>
     <string name="settings_qr_dialog_title">Config via QR</string>

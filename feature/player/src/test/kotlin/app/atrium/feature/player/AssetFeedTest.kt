@@ -14,6 +14,7 @@ import app.atrium.core.model.Person
 import app.atrium.core.model.PoolMix
 import app.atrium.core.model.Tag
 import app.atrium.domain.ImmichRepository
+import java.time.LocalDateTime
 import kotlin.random.Random
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -281,6 +282,22 @@ class AssetFeedTest {
 
         assertEquals(3, result.size)
         assertEquals(setOf("a", "b", "c"), result.map { it.id }.toSet())
+    }
+
+    @Test
+    fun `Aktuelles markiert Aufnahmen der letzten vier Wochen`() = runBlocking {
+        val now = LocalDateTime.of(2026, 12, 4, 12, 0)
+        val repo = imagesOnly(
+            asset("fresh", "2026-11-20T10:00:00.000Z"),
+            asset("edge", "2026-11-06T13:00:00"),
+            asset("old", "2026-11-01T10:00:00"),
+            asset("none"),
+        )
+        val result = feed(repo)
+            .load(AppSettings(showVideos = false, memoryTypes = emptySet()), Random(1), now)
+            .getOrThrow()
+
+        assertEquals(setOf("fresh", "edge"), result.filter { it.isRecent }.map { it.id }.toSet())
     }
 
     @Test
