@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="dream_name">atrium</string>
-    <string name="dream_description">Fotos von deinem Immich-Server als Bildschirmschoner — mit Uhr, Wetter und Erinnerungen.</string>
+    <string name="dream_description">Fotos von deinem Immich-Server.</string>
 </resources>
