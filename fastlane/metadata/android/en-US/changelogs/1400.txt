@@ -1,0 +1,12 @@
+New: settings: Order sections by use and balance the tablet columns
+New: settings: Make the source group an explicit single choice
+New: settings: Allow several entries per source group
+New: settings: Move rare pool options into a fine tuning page
+New: settings: Give the screensaver its own card
+New: settings: Show screensaver state with a link to the system screen
+New: settings: Collapse sources into a single picker
+New: settings: Hide photos older than a chosen year
+Maintenance: release: List style as a patch-level commit type
+Maintenance: release: Document the Conventional Commits contract behind version and notes
+Maintenance: release: Document the SemVer policy and versionCode limits
+Maintenance: release: One-click release workflow with derived SemVer and generated notes
