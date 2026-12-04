@@ -13,10 +13,12 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -364,12 +366,15 @@ fun PlayerScreen(
 
         // Untere Leiste: Uhr links, EXIF rechts. Beide Spalten unten verankert (Alignment.Bottom),
         // damit die Datumszeilen auf einer Grundlinie liegen; je Spalte halbe Breite, Text ellipsisiert.
+        // Nur vertikale Safe-Insets: horizontale Insets (Cutout, Seitenleiste) würden die ganze
+        // Leiste verschieben, während die Bilder full-bleed bleiben — dann klebt das linke EXIF
+        // an der Naht und die Uhr rückt vom linken Rand weg.
         if (showBottomBar) {
             Row(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical))
                     .padding(horizontal = horizontalInset, vertical = verticalInset),
                 verticalAlignment = Alignment.Bottom,
             ) {
