@@ -138,13 +138,17 @@ scripts/dev.sh                # build + tests + adb install + launch app
 - Never `--no-daemon` in the dev loop (warm daemon: ~2 s, cold ~36 s).
 - `ORG_GRADLE_PROJECT_android.aapt2FromMavenOverride` is set automatically by devenv (NixOS aapt2 patch); not needed on regular Linux.
 - CI: `.github/workflows/ci.yml` (JDK 21, SDK 36, `assembleDebug + testDebugUnitTest`, APK artifact).
-- Release: `.github/workflows/release.yml` on tag `v*` or release published — `assembleRelease`
-  (version from tag via `-PversionName/-PversionCode`), APK as artifact + attached to the
-  release (`atrium-<version>.apk`).
+- Release: `.github/workflows/release.yml`, started from Actions → *Release* → *Run workflow*
+  (`bump` = auto/major/minor/patch, `publish` off = build only). `auto` reads the Conventional
+  Commits since the last tag; the run resolves version + `versionCode`
+  (`major*10000 + minor*100 + patch`), builds `assembleRelease`, commits the literals in
+  `app/build.gradle.kts` and `fastlane/.../changelogs/<versionCode>.txt` as `chore(release): x.y.z`,
+  tags that commit, publishes the release (`atrium-<version>.apk`) and updates the F-Droid repo.
+  A pushed `v<x.y.z>` tag still works and skips the version commit.
 - Release description: mandatory on every release. One headline sentence plus bullet points
-  for the user-visible changes, in English, same style as previous releases. The
-  auto-generated notes from the workflow are only the fallback — curate and update them
-  before announcing the release.
+  for the user-visible changes, in English, same style as previous releases. The workflow
+  generates a summary grouped by commit type; polish it after the run, before announcing
+  the release.
 - Signing: both build types sign with a local keystore outside the repo
   (`~/.android/atrium-signing.keystore`, credentials in gitignored `keystore.properties` at repo root)
   so the signature stays stable across machines — required for in-place updates. Without

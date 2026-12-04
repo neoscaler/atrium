@@ -163,6 +163,24 @@ Speed (measured on this repo, with daemon):
 
 CI builds identically (`.github/workflows/ci.yml`).
 
+### Releasing
+
+Actions → *Release* → *Run workflow*: pick the version bump and run it. `auto`
+derives the jump from the Conventional Commits since the last tag (`feat` →
+minor, everything else → patch, `BREAKING CHANGE` or `type!:` → major); picking
+major/minor/patch overrides it. With *publish* off the workflow only builds and
+tests the APK.
+
+A publish run resolves the next version and `versionCode` (`0.13.0` → `1300`),
+builds and signs the APK, commits the new literals in `app/build.gradle.kts` and
+`fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` as
+`chore(release): x.y.z`, tags that commit, publishes the GitHub release with a
+summary grouped by commit type and pushes the same APK to the F-Droid repository.
+
+Pushing a `v<x.y.z>` tag by hand still works and skips the version commit; the
+tag must be newer than the current release, otherwise the versionCode guard
+aborts.
+
 ### Module structure
 
 ```
