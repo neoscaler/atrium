@@ -42,6 +42,7 @@ both with clock, weather and location/EXIF overlays. Sample photos from
 - 🎞️ **Slide transition & Ken Burns**: crossfade between slides, slow zoom on stills
 - 🔀 **Shuffle & interval**: random order and 5 to 120 s per slide
 - 📚 **Pick your sources**: whole library, albums, people, tags or favorites; every filter narrows the same pool
+- 📅 **Year cutoff**: hide everything older than a chosen year (e.g. only photos from 2008 on)
 - 🧠 **Memories**: “On this day” and birthdays, mixed in by a configurable share
 - 🎥 **Video share**: mix videos into the rotation, or show videos only at 100 %
 - 🕒 **Clock & date overlay**

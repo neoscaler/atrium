@@ -33,9 +33,12 @@ data class MediaFilter(
     val personIds: Set<String> = emptySet(),
     val tagIds: Set<String> = emptySet(),
     val favoritesOnly: Boolean = false,
+    /** Ältere Aufnahmen ausblenden; null = kein Zeitschnitt. */
+    val takenFromYear: Int? = null,
 ) {
     val isActive: Boolean
-        get() = albumIds.isNotEmpty() || personIds.isNotEmpty() || tagIds.isNotEmpty() || favoritesOnly
+        get() = albumIds.isNotEmpty() || personIds.isNotEmpty() || tagIds.isNotEmpty() ||
+            favoritesOnly || takenFromYear != null
 }
 
 data class AppSettings(
@@ -55,6 +58,8 @@ data class AppSettings(
     val personIds: Set<String> = emptySet(),
     val tagIds: Set<String> = emptySet(),
     val favoritesOnly: Boolean = false,
+    /** Nur Aufnahmen ab diesem Jahr; null = gesamte Bibliothek. */
+    val takenFromYear: Int? = null,
     /** Leer = Memories sind aus. */
     val memoryTypes: Set<MemoryKind> = setOf(MemoryKind.ON_THIS_DAY),
     /** Anteil Videos an den Slides, wenn [showVideos] an ist (100 = nur Videos). */
@@ -70,7 +75,7 @@ data class AppSettings(
     val demoMode: Boolean = false,
 ) {
     val filter: MediaFilter
-        get() = MediaFilter(albumIds, personIds, tagIds, favoritesOnly)
+        get() = MediaFilter(albumIds, personIds, tagIds, favoritesOnly, takenFromYear)
 
     companion object {
         const val DEFAULT_DISPLAY_INTERVAL_SECONDS = 20

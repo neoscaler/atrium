@@ -35,6 +35,12 @@ class FakeImmichRepositoryTest {
     }
 
     @Test
+    fun `Zeitschnitt blendet alte Demo-Assets aus`() = runBlocking {
+        val items = repo.searchAssets(AssetQuery(takenAfter = "2024-01-01T00:00:00.000Z")).items
+        assertEquals(setOf("demo-2", "demo-4", "demo-5"), items.map { it.id }.toSet())
+    }
+
+    @Test
     fun `Memories haben Badge`() = runBlocking {
         val memories = repo.memories(setOf(MemoryKind.ON_THIS_DAY))
         assertTrue(memories.isNotEmpty())

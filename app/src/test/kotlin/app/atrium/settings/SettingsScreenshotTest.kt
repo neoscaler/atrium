@@ -144,5 +144,16 @@ class SettingsScreenshotTest {
                 ),
             )()
         }
+
+        snap("settings/settings_03_media_cutoff.png") {
+            render(
+                makeViewModel(
+                    AppSettings(
+                        takenFromYear = 2008,
+                        memoryTypes = setOf(MemoryKind.ON_THIS_DAY),
+                    ),
+                ),
+            )()
+        }
     }
 }

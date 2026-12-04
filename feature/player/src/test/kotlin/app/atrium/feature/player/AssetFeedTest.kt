@@ -13,6 +13,7 @@ import app.atrium.core.model.MemoryKind
 import app.atrium.core.model.Person
 import app.atrium.core.model.PoolMix
 import app.atrium.core.model.Tag
+import app.atrium.core.model.yearStartIso
 import app.atrium.domain.ImmichRepository
 import java.time.LocalDateTime
 import kotlin.random.Random
@@ -269,6 +270,37 @@ class AssetFeedTest {
 
         assertEquals(0, repo.memoryCalls)
         assertTrue(result.none { it.source?.kind == MediaSourceKind.MEMORY })
+    }
+
+    @Test
+    fun `Jahresgrenze landet als takenAfter in der Abfrage`() = runBlocking {
+        val repo = imagesOnly(asset("a1"))
+        feed(repo).firstPage(AppSettings(takenFromYear = 2008, showVideos = false))
+
+        val query = repo.queries.single()
+        assertEquals(yearStartIso(2008), query.takenAfter)
+        assertNull(query.takenBefore)
+    }
+
+    @Test
+    fun `Memories vor der Jahresgrenze entfallen`() = runBlocking {
+        val repo = FakeRepo(
+            search = { query -> if (query.mediaKind == MediaKind.VIDEO) emptyList() else listOf(asset("i1")) },
+            memories = listOf(
+                asset("old", takenAt = "2004-05-01T10:00:00.000Z", badge = 22),
+                asset("new", takenAt = "2009-05-01T10:00:00.000Z", badge = 17),
+            ),
+        )
+        val result = feed(repo).firstPage(
+            AppSettings(
+                showVideos = false,
+                takenFromYear = 2008,
+                memoryTypes = setOf(MemoryKind.ON_THIS_DAY),
+            ),
+        )
+
+        val memoryIds = result.filter { it.source?.kind == MediaSourceKind.MEMORY }.map { it.id }
+        assertEquals(listOf("new"), memoryIds)
     }
 
     @Test

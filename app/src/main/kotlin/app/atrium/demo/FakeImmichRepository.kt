@@ -10,6 +10,7 @@ import app.atrium.core.model.MediaKind
 import app.atrium.core.model.MemoryKind
 import app.atrium.core.model.Person
 import app.atrium.core.model.Tag
+import app.atrium.core.model.captureInstant
 import app.atrium.domain.ImmichRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -114,9 +115,12 @@ class FakeImmichRepository @Inject constructor(
     )
 
     override suspend fun searchAssets(query: AssetQuery): AssetPage {
+        val takenAfter = captureInstant(query.takenAfter)
         val items = assets.filter { asset ->
+            val taken = captureInstant(asset.takenAt)
             (query.mediaKind == null || asset.kind == query.mediaKind) &&
-                (query.isFavorite == null || asset.isFavorite == query.isFavorite)
+                (query.isFavorite == null || asset.isFavorite == query.isFavorite) &&
+                (takenAfter == null || (taken != null && !taken.isBefore(takenAfter)))
         }
         return AssetPage(items = items, nextCursor = null)
     }

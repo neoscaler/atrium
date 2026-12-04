@@ -83,6 +83,7 @@ import app.atrium.core.designsystem.LocalWindowWidthSizeClass
 import app.atrium.core.designsystem.localizedText
 import app.atrium.core.model.Album
 import app.atrium.core.model.AppSettings
+import app.atrium.core.model.MIN_YEAR
 import app.atrium.core.model.MemoryKind
 import app.atrium.core.model.Person
 import app.atrium.core.model.PoolMix
@@ -92,6 +93,8 @@ import app.atrium.core.model.Tag
 import app.atrium.core.model.resolve
 import app.atrium.core.model.withMemoryKindToggled
 import com.composables.icons.lucide.R as LucideR
+import java.time.LocalDate
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -761,11 +764,21 @@ private fun MediaSourcesSection(
                 label = { Text(stringResource(R.string.source_favorites)) },
             )
         }
+        YearCutoffRow(
+            year = settings.takenFromYear,
+            onYearChange = { year -> onUpdate { s -> s.copy(takenFromYear = year) } },
+        )
         if (filter.isActive) {
             TextButton(
                 onClick = {
                     onUpdate { s ->
-                        s.copy(albumIds = emptySet(), personIds = emptySet(), tagIds = emptySet(), favoritesOnly = false)
+                        s.copy(
+                            albumIds = emptySet(),
+                            personIds = emptySet(),
+                            tagIds = emptySet(),
+                            favoritesOnly = false,
+                            takenFromYear = null,
+                        )
                     }
                 },
             ) {
@@ -822,12 +835,63 @@ private fun MediaSourcesSection(
 
 private fun chipLabel(base: String, selected: Int): String = if (selected > 0) "$base · $selected" else base
 
+@Composable
+private fun YearCutoffRow(year: Int?, onYearChange: (Int?) -> Unit) {
+    val currentYear = LocalDate.now().year
+    var draft by remember(year) { mutableFloatStateOf((year ?: currentYear - DEFAULT_YEAR_SPAN).toFloat()) }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .heightIn(min = 48.dp)
+            .toggleable(
+                value = year != null,
+                role = Role.Switch,
+                onValueChange = { checked ->
+                    onYearChange(if (checked) (currentYear - DEFAULT_YEAR_SPAN).coerceAtLeast(MIN_YEAR) else null)
+                },
+            )
+            .semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.settings_year_from),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            Text(
+                text = if (year != null) {
+                    stringResource(R.string.settings_year_from_value, draft.roundToInt())
+                } else {
+                    stringResource(R.string.settings_year_from_hint)
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(checked = year != null, onCheckedChange = null)
+    }
+    if (year != null) {
+        Slider(
+            value = draft,
+            onValueChange = { draft = it },
+            onValueChangeFinished = { onYearChange(draft.roundToInt()) },
+            valueRange = MIN_YEAR.toFloat()..currentYear.toFloat(),
+            steps = (currentYear - MIN_YEAR - 1).coerceAtLeast(0),
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+private const val DEFAULT_YEAR_SPAN = 10
+
 private fun activeFilterCount(settings: AppSettings): Int =
     listOf(
         settings.albumIds.isNotEmpty(),
         settings.personIds.isNotEmpty(),
         settings.tagIds.isNotEmpty(),
         settings.favoritesOnly,
+        settings.takenFromYear != null,
     ).count { it }
 
 @Composable

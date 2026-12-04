@@ -10,6 +10,9 @@ import app.atrium.core.model.MediaKind
 import app.atrium.core.model.MediaSource
 import app.atrium.core.model.MediaSourceKind
 import app.atrium.core.model.PoolMix
+import app.atrium.core.model.captureInstant
+import app.atrium.core.model.yearStartInstant
+import app.atrium.core.model.yearStartIso
 import app.atrium.domain.ImmichRepository
 import java.time.LocalDateTime
 import java.time.OffsetDateTime
@@ -153,9 +156,15 @@ class AssetFeed @Inject constructor(
             }
             if (!memoriesLoaded) {
                 memoriesLoaded = true
+                val yearStart = settings.filter.takenFromYear?.let { yearStartInstant(it) }
                 memoryPool = try {
                     repository.memories(settings.memoryTypes)
                         .filter { settings.videosEnabled || it.kind != MediaKind.VIDEO }
+                        // Memories ignorieren den Zeitschnitt der Suche, deshalb hier filtern.
+                        .filter { asset ->
+                            yearStart == null ||
+                                captureInstant(asset.takenAt)?.let { !it.isBefore(yearStart) } ?: true
+                        }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -298,6 +307,7 @@ class AssetFeed @Inject constructor(
         personIds = personIds.toList().takeIf { it.isNotEmpty() },
         tagIds = tagIds.toList().takeIf { it.isNotEmpty() },
         isFavorite = if (favoritesOnly) true else null,
+        takenAfter = takenFromYear?.let { yearStartIso(it) },
         mediaKind = kind,
         size = size,
     )

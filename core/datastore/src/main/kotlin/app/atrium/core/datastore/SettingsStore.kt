@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import app.atrium.core.model.AppSettings
+import app.atrium.core.model.MIN_YEAR
 import app.atrium.core.model.MemoryKind
 import app.atrium.core.model.PoolMix
 import app.atrium.core.model.TemperatureUnit
@@ -64,6 +65,7 @@ class SettingsStore @Inject constructor(
         personIds = this[Keys.PERSON_IDS] ?: emptySet(),
         tagIds = this[Keys.TAG_IDS] ?: emptySet(),
         favoritesOnly = this[Keys.FAVORITES_ONLY] ?: false,
+        takenFromYear = this[Keys.TAKEN_FROM_YEAR]?.takeIf { it >= MIN_YEAR },
         memoryTypes = (this[Keys.MEMORY_TYPES] ?: setOf(MemoryKind.ON_THIS_DAY.name))
             .mapNotNull { runCatching { MemoryKind.valueOf(it) }.getOrNull() }
             .toSet(),
@@ -95,6 +97,7 @@ class SettingsStore @Inject constructor(
         prefs[Keys.PERSON_IDS] = personIds
         prefs[Keys.TAG_IDS] = tagIds
         prefs[Keys.FAVORITES_ONLY] = favoritesOnly
+        takenFromYear?.let { prefs[Keys.TAKEN_FROM_YEAR] = it } ?: prefs.remove(Keys.TAKEN_FROM_YEAR)
         prefs[Keys.MEMORY_TYPES] = memoryTypes.map { it.name }.toSet()
         prefs[Keys.VIDEO_SHARE_PERCENT] = videoSharePercent
         prefs[Keys.MEMORY_SHARE_PERCENT] = memorySharePercent
@@ -120,6 +123,7 @@ class SettingsStore @Inject constructor(
         val PERSON_IDS = stringSetPreferencesKey("person_ids")
         val TAG_IDS = stringSetPreferencesKey("tag_ids")
         val FAVORITES_ONLY = booleanPreferencesKey("favorites_only")
+        val TAKEN_FROM_YEAR = intPreferencesKey("taken_from_year")
         val MEMORY_TYPES = stringSetPreferencesKey("memory_types")
         val VIDEO_SHARE_PERCENT = intPreferencesKey("video_share_percent")
         val MEMORY_SHARE_PERCENT = intPreferencesKey("memory_share_percent")

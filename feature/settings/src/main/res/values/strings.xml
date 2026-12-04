@@ -27,6 +27,9 @@
     <string name="source_people">People</string>
     <string name="source_favorites">Favorites</string>
     <string name="source_tags">Tags</string>
+    <string name="settings_year_from">Photos from</string>
+    <string name="settings_year_from_value">%1$d or later — older photos stay hidden</string>
+    <string name="settings_year_from_hint">Off: old and new photos together</string>
     <string name="source_memories">Memories</string>
     <string name="memory_on_this_day">On this day</string>
     <string name="memory_birthday">Birthday</string>
