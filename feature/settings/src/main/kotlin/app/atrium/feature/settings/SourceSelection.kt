@@ -2,6 +2,31 @@ package app.atrium.feature.settings
 
 import app.atrium.core.model.AppSettings
 
+/** Genau eine Quellengruppe ist aktiv; die Einträge darin sind mehrfach wählbar. */
+internal enum class SourceType {
+    LIBRARY,
+    FAVORITES,
+    ALBUMS,
+    PEOPLE,
+    TAGS,
+}
+
+internal fun AppSettings.sourceType(): SourceType = when {
+    favoritesOnly -> SourceType.FAVORITES
+    albumIds.isNotEmpty() -> SourceType.ALBUMS
+    personIds.isNotEmpty() -> SourceType.PEOPLE
+    tagIds.isNotEmpty() -> SourceType.TAGS
+    else -> SourceType.LIBRARY
+}
+
+/** Anzahl gewählter Einträge der Gruppe, null wenn leer. */
+internal fun AppSettings.countFor(type: SourceType): Int? = when (type) {
+    SourceType.ALBUMS -> albumIds.size
+    SourceType.PEOPLE -> personIds.size
+    SourceType.TAGS -> tagIds.size
+    SourceType.LIBRARY, SourceType.FAVORITES -> 0
+}.takeIf { it > 0 }
+
 /** Eine Quellengruppe gleichzeitig; innerhalb der Gruppe sind mehrere Einträge erlaubt. */
 internal fun AppSettings.toggleAlbum(id: String, selected: Boolean): AppSettings =
     if (selected) {

@@ -3,6 +3,7 @@ package app.atrium.feature.settings
 import app.atrium.core.model.AppSettings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -58,6 +59,25 @@ class SourceSelectionTest {
 
         assertTrue(library.hasNoSource)
         assertFalse(library.filter.isActive)
+    }
+
+    @Test
+    fun `sourceType leitet die aktive Gruppe ab`() {
+        assertEquals(SourceType.LIBRARY, AppSettings().sourceType())
+        assertEquals(SourceType.FAVORITES, AppSettings(favoritesOnly = true).sourceType())
+        assertEquals(SourceType.ALBUMS, AppSettings(albumIds = setOf("a1", "a2")).sourceType())
+        assertEquals(SourceType.PEOPLE, AppSettings(personIds = setOf("p1")).sourceType())
+        assertEquals(SourceType.TAGS, AppSettings(tagIds = setOf("t1")).sourceType())
+    }
+
+    @Test
+    fun `countFor zaehlt nur Eintraege der Gruppe`() {
+        val settings = AppSettings(albumIds = setOf("a1", "a2"), personIds = setOf("p1"))
+        assertEquals(2, settings.countFor(SourceType.ALBUMS))
+        assertEquals(1, settings.countFor(SourceType.PEOPLE))
+        assertNull(settings.countFor(SourceType.TAGS))
+        assertNull(settings.countFor(SourceType.LIBRARY))
+        assertNull(settings.countFor(SourceType.FAVORITES))
     }
 
     @Test

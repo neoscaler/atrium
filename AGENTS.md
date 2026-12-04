@@ -70,7 +70,7 @@ feature/dream   DreamsService (phase 5)
 - Features individually toggleable in Settings: Ken Burns, crossfade, clock, EXIF, memory badge, weather.
 - Media scope: one source group at a time — `Whole library`, `Favorites`, any number of albums, people or
   tags. Groups are exclusive (picking an album drops people/tags/favorites), entries within a group are
-  OR-ed. Plus an optional year cutoff, all narrowing the same query. Legacy cross-group selections collapse
+  OR-ed. The picker shows the group as a single-choice list and only the active group's checkbox entries. Plus an optional year cutoff, all narrowing the same query. Legacy cross-group selections collapse
   to one group on read (`AppSettings.collapseSources`). Memories and videos are mixed into the pool by
   share, both off/on defaults documented in `AppSettings`.
 - Weather always uses the **device location** (`ACCESS_FINE_LOCATION`/`ACCESS_COARSE_LOCATION` in

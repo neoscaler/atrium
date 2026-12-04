@@ -31,6 +31,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -48,6 +49,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -1043,7 +1045,8 @@ private fun SourcePickerPage(
     onRetry: (CatalogKind) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var query by rememberSaveable { mutableStateOf("") }
+    var type by rememberSaveable { mutableStateOf(settings.sourceType()) }
+    var query by rememberSaveable(type) { mutableStateOf("") }
     val unnamedPerson = stringResource(R.string.picker_unnamed_person)
     fun matches(label: String): Boolean = query.isBlank() || label.contains(query, ignoreCase = true)
 
@@ -1055,67 +1058,132 @@ private fun SourcePickerPage(
     val tagsTitle = stringResource(R.string.source_tags)
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedTextField(
-            value = query,
-            onValueChange = { query = it },
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.picker_search_sources)) },
-            leadingIcon = {
-                Icon(painterResource(LucideR.drawable.lucide_ic_search), contentDescription = null)
-            },
-            singleLine = true,
-        )
         LazyColumn(
             modifier = Modifier.fillMaxWidth().weight(1f),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            item(key = "library") {
-                SourcePickerRow(
-                    label = stringResource(R.string.settings_source_library),
-                    checked = settings.hasNoSource,
-                    onCheckedChange = { checked ->
-                        if (checked) onUpdate { s -> s.selectWholeLibrary() }
+            items(SourceType.entries, key = { "type-${it.name}" }) { sourceType ->
+                SourceTypeRow(
+                    label = stringResource(sourceType.labelRes()),
+                    count = settings.countFor(sourceType),
+                    selected = type == sourceType,
+                    onClick = {
+                        type = sourceType
+                        when (sourceType) {
+                            SourceType.LIBRARY -> onUpdate { s -> s.selectWholeLibrary() }
+                            SourceType.FAVORITES -> onUpdate { s -> s.selectFavorites(true) }
+                            // Entries apply on first check; switching groups alone changes nothing.
+                            SourceType.ALBUMS, SourceType.PEOPLE, SourceType.TAGS -> Unit
+                        }
                     },
                 )
             }
-            item(key = "favorites") {
-                SourcePickerRow(
-                    label = stringResource(R.string.source_favorites),
-                    checked = settings.favoritesOnly,
-                    onCheckedChange = { checked -> onUpdate { s -> s.selectFavorites(checked) } },
-                )
+
+            item(key = "divider") { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
+
+            type.searchLabelRes()?.let { searchLabel ->
+                item(key = "search") {
+                    OutlinedTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                        label = { Text(stringResource(searchLabel)) },
+                        leadingIcon = {
+                            Icon(painterResource(LucideR.drawable.lucide_ic_search), contentDescription = null)
+                        },
+                        singleLine = true,
+                    )
+                }
             }
 
-            if (visibleAlbums.isNotEmpty() || query.isBlank()) {
-                sourceGroup(
-                    title = albumsTitle,
-                    state = catalogs[CatalogKind.ALBUMS] ?: SettingsViewModel.CatalogState(),
-                    entries = visibleAlbums.map { SourceEntry(it.id, it.name, it.assetCount.toInt()) },
-                    isSelected = { id -> id in settings.albumIds },
-                    onToggle = { id, checked -> onUpdate { s -> s.toggleAlbum(id, checked) } },
-                    onRetry = { onRetry(CatalogKind.ALBUMS) },
-                )
+            when (type) {
+                SourceType.LIBRARY, SourceType.FAVORITES -> Unit
+
+                SourceType.ALBUMS -> if (visibleAlbums.isNotEmpty() || query.isBlank()) {
+                    sourceGroup(
+                        title = albumsTitle,
+                        state = catalogs[CatalogKind.ALBUMS] ?: SettingsViewModel.CatalogState(),
+                        entries = visibleAlbums.map { SourceEntry(it.id, it.name, it.assetCount.toInt()) },
+                        isSelected = { id -> id in settings.albumIds },
+                        onToggle = { id, checked -> onUpdate { s -> s.toggleAlbum(id, checked) } },
+                        onRetry = { onRetry(CatalogKind.ALBUMS) },
+                    )
+                }
+
+                SourceType.PEOPLE -> if (visiblePeople.isNotEmpty() || query.isBlank()) {
+                    sourceGroup(
+                        title = peopleTitle,
+                        state = catalogs[CatalogKind.PEOPLE] ?: SettingsViewModel.CatalogState(),
+                        entries = visiblePeople.map { SourceEntry(it.id, it.name ?: unnamedPerson, null) },
+                        isSelected = { id -> id in settings.personIds },
+                        onToggle = { id, checked -> onUpdate { s -> s.togglePerson(id, checked) } },
+                        onRetry = { onRetry(CatalogKind.PEOPLE) },
+                    )
+                }
+
+                SourceType.TAGS -> if (visibleTags.isNotEmpty() || query.isBlank()) {
+                    sourceGroup(
+                        title = tagsTitle,
+                        state = catalogs[CatalogKind.TAGS] ?: SettingsViewModel.CatalogState(),
+                        entries = visibleTags.map { SourceEntry(it.id, it.name, null) },
+                        isSelected = { id -> id in settings.tagIds },
+                        onToggle = { id, checked -> onUpdate { s -> s.toggleTag(id, checked) } },
+                        onRetry = { onRetry(CatalogKind.TAGS) },
+                    )
+                }
             }
-            if (visiblePeople.isNotEmpty() || query.isBlank()) {
-                sourceGroup(
-                    title = peopleTitle,
-                    state = catalogs[CatalogKind.PEOPLE] ?: SettingsViewModel.CatalogState(),
-                    entries = visiblePeople.map { SourceEntry(it.id, it.name ?: unnamedPerson, null) },
-                    isSelected = { id -> id in settings.personIds },
-                    onToggle = { id, checked -> onUpdate { s -> s.togglePerson(id, checked) } },
-                    onRetry = { onRetry(CatalogKind.PEOPLE) },
-                )
-            }
-            if (visibleTags.isNotEmpty() || query.isBlank()) {
-                sourceGroup(
-                    title = tagsTitle,
-                    state = catalogs[CatalogKind.TAGS] ?: SettingsViewModel.CatalogState(),
-                    entries = visibleTags.map { SourceEntry(it.id, it.name, null) },
-                    isSelected = { id -> id in settings.tagIds },
-                    onToggle = { id, checked -> onUpdate { s -> s.toggleTag(id, checked) } },
-                    onRetry = { onRetry(CatalogKind.TAGS) },
-                )
-            }
+        }
+    }
+}
+
+private fun SourceType.labelRes(): Int = when (this) {
+    SourceType.LIBRARY -> R.string.settings_source_library
+    SourceType.FAVORITES -> R.string.source_favorites
+    SourceType.ALBUMS -> R.string.source_albums
+    SourceType.PEOPLE -> R.string.source_people
+    SourceType.TAGS -> R.string.source_tags
+}
+
+private fun SourceType.searchLabelRes(): Int? = when (this) {
+    SourceType.ALBUMS -> R.string.picker_search_albums
+    SourceType.PEOPLE -> R.string.picker_search_people
+    SourceType.TAGS -> R.string.picker_search_tags
+    SourceType.LIBRARY, SourceType.FAVORITES -> null
+}
+
+@Composable
+private fun SourceTypeRow(
+    label: String,
+    count: Int?,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .heightIn(min = 48.dp)
+            .selectable(
+                selected = selected,
+                onClick = onClick,
+                role = Role.RadioButton,
+            )
+            .padding(horizontal = 12.dp)
+            .semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(selected = selected, onClick = null)
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.weight(1f).padding(start = 12.dp),
+        )
+        count?.let {
+            Text(
+                text = it.toString(),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -1130,14 +1198,6 @@ private fun LazyListScope.sourceGroup(
     onToggle: (String, Boolean) -> Unit,
     onRetry: () -> Unit,
 ) {
-    item(key = "$title-header") {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
-        )
-    }
     when {
         entries.isNotEmpty() -> items(entries, key = { entry -> "$title-${entry.id}" }) { entry ->
             SourcePickerRow(

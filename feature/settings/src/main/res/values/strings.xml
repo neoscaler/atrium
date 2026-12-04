@@ -90,7 +90,9 @@
     <string name="settings_loc_denied_text">Weather needs the location permission and stays off. You can grant it anytime in the system settings.</string>
     <string name="settings_open_system_settings">Open settings</string>
     <string name="picker_source_title">Source</string>
-    <string name="picker_search_sources">Search albums, people, tags</string>
+    <string name="picker_search_albums">Search albums</string>
+    <string name="picker_search_people">Search people</string>
+    <string name="picker_search_tags">Search tags</string>
     <string name="picker_unnamed_person">Unnamed</string>
     <string name="picker_no_entries">No entries found.</string>
     <plurals name="picker_asset_count">
