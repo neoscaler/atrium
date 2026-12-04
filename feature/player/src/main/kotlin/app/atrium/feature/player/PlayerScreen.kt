@@ -31,6 +31,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -73,6 +74,9 @@ private const val FAST_SWIPE_MS = 1_200L
 /** Zusätzliche Slides voraus, solange schnell gewischt wird. */
 private const val FAST_SWIPE_LOOKAHEAD = 3
 
+/** Nachlauf des Swipe-Hinweises nach der letzten Wischgeste. */
+private const val SWIPE_HINT_LINGER_MS = 3_000L
+
 /** Sichtbare Naht zwischen den beiden Bildern eines Querformat-Paars. */
 private val PAIR_GAP = 2.dp
 
@@ -96,12 +100,36 @@ fun PlayerScreen(
     // updates reach only the indicator, not the whole player tree.
     val swipeDrag = remember { mutableFloatStateOf(0f) }
 
+    // Der Hinweis hängt nicht an den Controls: ein Wisch setzt showControls
+    // zurück, die Punkte sollen aber während der Geste und danach noch
+    // SWIPE_HINT_LINGER_MS sichtbar bleiben.
+    var swipeHintLinger by remember { mutableStateOf(false) }
+    var swipeHintRestart by remember { mutableIntStateOf(0) }
+    var swiping by remember { mutableStateOf(false) }
+    val swipeHintVisible = state.showControls || swipeHintLinger
+
+    fun showSwipeHint() {
+        swipeHintLinger = true
+        swipeHintRestart++
+    }
+
+    LaunchedEffect(swipeHintRestart, swipeHintLinger, swiping) {
+        if (swipeHintLinger && !swiping) {
+            delay(SWIPE_HINT_LINGER_MS)
+            swipeHintLinger = false
+        }
+    }
+
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black)
             .pointerInput(Unit) {
-                detectTapGestures(onTap = { viewModel.onInput(DisplayInput.Tap) })
+                detectTapGestures(onTap = {
+                    val controlsVisible = state.showControls
+                    viewModel.onInput(DisplayInput.Tap)
+                    if (controlsVisible) swipeHintLinger = false
+                })
             }
             .pointerInput(Unit) {
                 // Kumulierte Drag-Distanz: pro Event sind die Deltas zu klein für einen Threshold
@@ -112,6 +140,8 @@ fun PlayerScreen(
                         dragDistance = 0f
                         triggered = false
                         swipeDrag.floatValue = 0f
+                        swiping = true
+                        showSwipeHint()
                     },
                     onDragEnd = {
                         if (!triggered && abs(dragDistance) > SWIPE_THRESHOLD_PX) {
@@ -120,11 +150,15 @@ fun PlayerScreen(
                         dragDistance = 0f
                         triggered = false
                         swipeDrag.floatValue = 0f
+                        swiping = false
+                        showSwipeHint()
                     },
                     onDragCancel = {
                         dragDistance = 0f
                         triggered = false
                         swipeDrag.floatValue = 0f
+                        swiping = false
+                        showSwipeHint()
                     },
                     onDrag = { change, dragAmount ->
                         change.consume()
@@ -133,6 +167,7 @@ fun PlayerScreen(
                         if (!triggered && abs(dragDistance) > SWIPE_THRESHOLD_PX) {
                             triggered = true
                             viewModel.onInput(if (dragDistance < 0) DisplayInput.Next else DisplayInput.Previous)
+                            showSwipeHint()
                         }
                     },
                 )
@@ -381,9 +416,8 @@ fun PlayerScreen(
             }
         }
 
-        // Tap-Hinweis, blendet von selbst aus: dezentes Slide-Icon unten mittig (zwischen Uhr und
-        // EXIF frei), Settings-Zahnrad oben links — unten rechts würde es mit dem EXIF kollidieren.
-        // Das Zahnrad bekommt einen eigenen Kreis-Scrim, damit es auch ohne obere Leiste lesbar ist.
+        // Settings-Zahnrad oben links, nur solange die Controls sichtbar sind.
+        // Es bekommt einen eigenen Kreis-Scrim, damit es auch ohne obere Leiste lesbar ist.
         AnimatedVisibility(
             visible = state.showControls,
             enter = controlsEnterTransition,
@@ -413,6 +447,18 @@ fun PlayerScreen(
                         )
                     }
                 }
+            }
+        }
+
+        // Swipe-Hinweis unten mittig, unabhängig von den Controls: bleibt während
+        // der Geste und SWIPE_HINT_LINGER_MS nach dem letzten Wisch stehen.
+        AnimatedVisibility(
+            visible = swipeHintVisible,
+            enter = controlsEnterTransition,
+            exit = controlsExitTransition,
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            Box(Modifier.fillMaxSize()) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
