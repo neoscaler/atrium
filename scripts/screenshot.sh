@@ -7,8 +7,8 @@ set -euo pipefail
 
 OUT="${1:-screenshots}"
 COUNT="${2:-6}"
-PKG="app.atrium"
-ACTIVITY="$PKG/.MainActivity"
+PKG="io.github.neoscaler.atrium"
+ACTIVITY="$PKG/app.atrium.MainActivity"
 APK="app/build/outputs/apk/debug/app-debug.apk"
 
 mkdir -p "$OUT"

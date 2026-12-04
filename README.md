@@ -53,8 +53,21 @@ both with clock, weather and location/EXIF overlays. Sample photos from
 
 - **Obtainium** (recommended, gets updates automatically): use the badge or
   direct link above, or add `https://github.com/neoscaler/atrium` manually.
+- **F-Droid repository**: add the project's own repository in Neo Store,
+  Droid-ify or F-Droid —
+  `https://neoscaler.github.io/atrium/repo?fingerprint=9ab14cf2ab4fd0df0d22a51ebcf51743b34e77e01d489fd8906265585e3989a6`
 - **APK**: download `atrium-<version>.apk` from
   [Releases](https://github.com/neoscaler/atrium/releases) and install it.
+
+All three channels ship the same APK, signed with the project's release key, so
+they update each other. The build is reproducible: given the tagged commit,
+
+```sh
+./gradlew :app:assembleRelease -PversionName=<x.y.z> -PversionCode=<xyzz>
+```
+
+produces the same binary that the release workflow publishes and the F-Droid
+repository indexes.
 
 Requirements:
 

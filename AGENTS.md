@@ -151,6 +151,17 @@ scripts/dev.sh                # build + tests + adb install + launch app
   `keystore.properties` both fall back to the debug key. Never commit the keystore or the properties.
   CI/release workflows write `keystore.properties` from repo secrets: `ATRIUM_KEYSTORE_BASE64`
   (keystore as base64), `ATRIUM_KEYSTORE_PASSWORD`, `ATRIUM_KEY_ALIAS`, `ATRIUM_KEY_PASSWORD`.
+- Distribution: applicationId `io.github.neoscaler.atrium` (namespace stays `app.atrium`; component
+  names therefore use the namespace, `adb` and intents the applicationId). The release workflow
+  publishes every APK unchanged to the own F-Droid repo on the `gh-pages` branch
+  (`https://neoscaler.github.io/atrium/repo`), so Obtainium, that repo and every later F-Droid
+  listing share one signature. Repo index key lives in `~/.android/atrium-fdroid.keystore`
+  (password in `~/.android/atrium-fdroid-credentials.txt`), CI secrets `FDIROID_KEYSTORE_BASE64`
+  and `FDIROID_KEYSTORE_PASSWORD`. Never regenerate it: the repo fingerprint in the README
+  depends on it. `versionCode` is derived from the tag (`0.12.0` → `1200`); the literals in
+  `app/build.gradle.kts` are the fallback F-Droid reads. Builds must stay reproducible:
+  `dependenciesInfo` stays off, and the release command keeps `-PversionName/-PversionCode`.
+  Store metadata lives in `fastlane/metadata/android/en-US/`.
 - Demo mode (debug only): `atrium://demo?interval=3&weather=1&exif=1` or button in setup —
   `FakeImmichRepository` serves sample photos from `app/src/debug/res/drawable-nodpi` as
   `android.resource://` URIs, no Immich/network. Headless screenshots (JVM, no emulator, Roborazzi):

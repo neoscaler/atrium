@@ -21,7 +21,7 @@ class FakeImmichRepositoryTest {
     fun `searchAssets liefert Demo-Assets mit resource-URIs`() = runBlocking {
         val page = repo.searchAssets()
         assertTrue(page.items.size >= 5)
-        assertTrue(page.items.all { it.thumbnailUrl.startsWith("android.resource://app.atrium/") })
+        assertTrue(page.items.all { it.thumbnailUrl.startsWith("android.resource://io.github.neoscaler.atrium/") })
         assertTrue(page.items.all { it.thumbnailUrl.substringAfterLast('/').toIntOrNull() != null })
         assertTrue(page.items.any { it.isPortrait })
         assertTrue(page.items.any { !it.isPortrait })

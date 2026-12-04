@@ -25,13 +25,20 @@ android {
     buildFeatures { buildConfig = true }
     testOptions { unitTests.isIncludeAndroidResources = true }
     defaultConfig {
-        applicationId = "app.atrium"
+        applicationId = "io.github.neoscaler.atrium"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
         ndk { abiFilters += setOf("arm64-v8a", "armeabi-v7a") }
-        // Version aus CI-Properties (Tag), lokal Fallback
-        versionCode = (findProperty("versionCode") as String?)?.toIntOrNull() ?: 1
-        versionName = (findProperty("versionName") as String?) ?: "0.1.0"
+        // Version from the release tag (CI passes -P); the literals are the fallback
+        // and what F-Droid's update checker reads statically. Bump both together.
+        versionName = (findProperty("versionName") as String?) ?: "0.11.2"
+        versionCode = (findProperty("versionCode") as String?)?.toIntOrNull() ?: 1102
+    }
+    // Byte-identical rebuilds: the dependency blob is signed by Google and would
+    // otherwise make every build unique (breaks F-Droid reproducible verification).
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
     }
     signingConfigs {
         if (signingProps.isNotEmpty()) {

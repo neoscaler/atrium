@@ -1,0 +1,10 @@
+First release under the new application ID io.github.neoscaler.atrium, so atrium can be
+distributed through the project's own F-Droid repository and every F-Droid client
+(Neo Store, Droid-ify, F-Droid) instead of only as a direct APK.
+
+Because the ID changed, this build installs next to an older 0.11.x install -
+uninstall the old version once to get rid of the second icon.
+
+New in this release: the screensaver opens the app through its launcher intent,
+and the dependency metadata blob is left out of the APK so the build is
+reproducible and byte-identical to the one published in the repository.

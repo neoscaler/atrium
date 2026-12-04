@@ -1,0 +1,28 @@
+atrium turns a docked Android tablet into a fullscreen photo frame and a native screensaver for your own Immich library.
+
+Photos and videos come straight from your Immich server via API key: no WebView, no middleware, no extra container.
+
+Features:
+
+* Fullscreen slideshow, plus a real Android screensaver (DreamService) that starts automatically while docked or charging
+* Photos and videos: videos play muted to the end, then the slideshow continues
+* Crossfade and a slow Ken Burns zoom on stills, adjustable interval
+* Sources: whole library, albums, people, tags or favorites; every filter narrows the same pool
+* Memories ("on this day") mixed in by a configurable share
+* Clock and date overlay
+* Location, EXIF capture date and "N years ago" memory badge
+* Weather for the tablet's location, no API key needed (Open-Meteo)
+* Face-aware crop keeps faces in frame; landscape screens pair two portraits side by side
+* API key stored encrypted with the Android Keystore, never logged
+* Setup by LAN discovery, manual entry, QR scan or deep link
+* Demo mode with bundled sample photos, no Immich server required
+* Built for 24/7 operation: capped caches, one video player, ID-only state
+
+Requirements:
+
+* Android 9 or newer; designed for a tablet in a dock
+* An Immich server v3.x reachable from the tablet (a LAN is enough)
+* An Immich API key with the scopes asset.read, asset.view, asset.download, album.read, person.read, memory.read
+
+atrium is free software under the MIT license and is developed in the open:
+https://github.com/neoscaler/atrium

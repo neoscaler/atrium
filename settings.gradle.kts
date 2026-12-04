@@ -1,11 +1,12 @@
-// Maven Central antwortet auf gemeinsam genutzten CI-Egress-IPs sporadisch mit 429.
-// Der Google-Spiegel liefert dieselben Artefakte; mavenCentral() bleibt als Fallback,
-// falls ein brandneues Artefakt im Spiegel noch fehlt (404 -> naechstes Repository).
+// Maven Central first: F-Droid's scanner only trusts the well-known repositories and
+// rejects builds that resolve artifacts elsewhere. The Google mirror stays as a fallback
+// because Maven Central answers with 429 on shared CI egress IPs; it serves the same
+// artifacts, and a brand-new one missing there (404) falls through to the next repository.
 pluginManagement {
     repositories {
         google()
-        maven(url = "https://maven-central.storage-download.googleapis.com/maven2/")
         mavenCentral()
+        maven(url = "https://maven-central.storage-download.googleapis.com/maven2/")
         gradlePluginPortal()
     }
 }
@@ -13,8 +14,8 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         google()
-        maven(url = "https://maven-central.storage-download.googleapis.com/maven2/")
         mavenCentral()
+        maven(url = "https://maven-central.storage-download.googleapis.com/maven2/")
     }
 }
 rootProject.name = "atrium"

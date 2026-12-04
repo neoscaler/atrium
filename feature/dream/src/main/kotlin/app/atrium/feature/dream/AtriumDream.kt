@@ -90,7 +90,9 @@ class AtriumDream : DreamService() {
                     PlayerScreen(
                         onOpenSettings = {
                             startActivity(
-                                Intent().setClassName(packageName, "$packageName.MainActivity")
+                                Intent(Intent.ACTION_MAIN)
+                                    .addCategory(Intent.CATEGORY_LAUNCHER)
+                                    .setPackage(packageName)
                                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                             )
                         },
