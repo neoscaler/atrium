@@ -190,11 +190,11 @@ so the commit format is a contract, not a preference:
 - `<type>(<scope>): <summary>` — lowercase type and scope, imperative mood, no trailing
   period, subject ≤ 72 characters. Body separated by a blank line, wraps at 72.
 - Types: `feat` (user-visible behaviour), `fix`, `perf`, `refactor`, `build`, `ci`,
-  `docs`, `test`, `chore`. Anything else (or a free-form subject) lands in *Other* in
-  the notes and counts as a patch.
+  `docs`, `test`, `style`, `chore`. Anything else (or a free-form subject) lands in
+  *Other* in the notes and counts as a patch.
 - Version impact: `feat` → minor, `fix`/`perf`/`refactor`/`build`/`ci`/`docs`/`test`/
-  `chore` → patch, breaking (`type!:` or `BREAKING CHANGE:` at the start of a body line)
-  → major — also before `1.0`.
+  `style`/`chore` → patch, breaking (`type!:` or `BREAKING CHANGE:` at the start of a
+  body line) → major — also before `1.0`.
 - Scope names the domain, not the layer: `player`, `dream`, `settings`, `weather`,
   `design`, `dist`, `release`, `deps`, `readme`, `codegen`, …
 - Release notes group by type: *Features* (`feat`), *Fixes* (`fix`), *Performance*
