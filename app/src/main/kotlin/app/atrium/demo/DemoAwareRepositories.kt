@@ -41,6 +41,9 @@ class DemoAwareImmichRepository @Inject constructor(
     override suspend fun searchAssets(query: AssetQuery): AssetPage =
         if (demoActive()) fake.searchAssets(query) else real.searchAssets(query)
 
+    override suspend fun randomAssets(query: AssetQuery): List<MediaAsset> =
+        if (demoActive()) fake.randomAssets(query) else real.randomAssets(query)
+
     override suspend fun facesFor(assetId: String): List<FaceBox> =
         if (demoActive()) fake.facesFor(assetId) else real.facesFor(assetId)
 

@@ -18,6 +18,7 @@ import app.atrium.core.model.AssetQuery
 import app.atrium.core.model.FaceBox
 import app.atrium.core.model.MediaAsset
 import app.atrium.core.model.MediaKind
+import app.atrium.core.model.PoolMix
 import app.atrium.core.model.WeatherNow
 import app.atrium.demo.FakeImmichRepository
 import app.atrium.domain.AppSettingsRepository
@@ -213,7 +214,14 @@ class PlayerFrameTest {
             override suspend fun searchAssets(query: AssetQuery) = AssetPage(assets, null)
             override suspend fun facesFor(assetId: String) = faces
         }
-        val settingsFlow = MutableStateFlow(AppSettings(displayIntervalSeconds = 3600, showVideos = false, memoryTypes = emptySet()))
+        val settingsFlow = MutableStateFlow(
+            AppSettings(
+                displayIntervalSeconds = 3600,
+                showVideos = false,
+                memoryTypes = emptySet(),
+                poolMix = PoolMix.RECENT,
+            ),
+        )
         val settingsRepo = object : AppSettingsRepository {
             override val settings: Flow<AppSettings> = settingsFlow
             override suspend fun update(transform: (AppSettings) -> AppSettings) {

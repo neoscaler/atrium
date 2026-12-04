@@ -39,6 +39,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -71,6 +74,7 @@ import app.atrium.core.model.Album
 import app.atrium.core.model.AppSettings
 import app.atrium.core.model.MemoryKind
 import app.atrium.core.model.Person
+import app.atrium.core.model.PoolMix
 import app.atrium.core.model.Tag
 import app.atrium.core.model.withMemoryKindToggled
 import com.composables.icons.lucide.R as LucideR
@@ -276,6 +280,26 @@ private fun SettingsContent(
                     valueRange = 5f..120f,
                     steps = 22,
                     modifier = Modifier.fillMaxWidth(),
+                )
+                Text(
+                    stringResource(R.string.settings_pool_mix_title),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                    PoolMix.entries.forEachIndexed { index, mix ->
+                        SegmentedButton(
+                            selected = settings.poolMix == mix,
+                            onClick = { onUpdate { s -> s.copy(poolMix = mix) } },
+                            shape = SegmentedButtonDefaults.itemShape(index = index, count = PoolMix.entries.size),
+                        ) {
+                            Text(stringResource(mix.labelRes()))
+                        }
+                    }
+                }
+                Text(
+                    text = stringResource(R.string.settings_pool_mix_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 ToggleRow(stringResource(R.string.settings_shuffle), settings.shuffle) { onUpdate { s -> s.copy(shuffle = it) } }
                 ToggleRow(stringResource(R.string.settings_crossfade), settings.crossfadeEnabled) { onUpdate { s -> s.copy(crossfadeEnabled = it) } }
@@ -489,6 +513,12 @@ private fun ToggleRow(
         Text(label, style = MaterialTheme.typography.bodyLarge)
         Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
     }
+}
+
+private fun PoolMix.labelRes(): Int = when (this) {
+    PoolMix.RECENT -> R.string.settings_pool_mix_recent
+    PoolMix.BALANCED -> R.string.settings_pool_mix_balanced
+    PoolMix.RANDOM -> R.string.settings_pool_mix_random
 }
 
 private enum class PickerTarget(val titleRes: Int, val catalogKind: CatalogKind?) {

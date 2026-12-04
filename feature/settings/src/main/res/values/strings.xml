@@ -34,6 +34,11 @@
     <string name="settings_display_section">Display</string>
     <string name="settings_interval">Interval: %1$d s</string>
     <string name="settings_shuffle">Shuffle</string>
+    <string name="settings_pool_mix_title">Photo mix</string>
+    <string name="settings_pool_mix_recent">Recent</string>
+    <string name="settings_pool_mix_balanced">Balanced</string>
+    <string name="settings_pool_mix_random">Random</string>
+    <string name="settings_pool_mix_hint">Recent keeps the newest photos. Balanced mixes in older photos from the whole library. Random draws evenly from the whole library, so the count per year follows your library. Shuffle applies to Recent only.</string>
     <string name="settings_crossfade">Slide transition</string>
     <string name="settings_ken_burns">Ken Burns effect</string>
     <string name="settings_videos_section">Videos</string>

@@ -55,6 +55,9 @@ feature/dream   DreamsService (phase 5)
   **v3 only**. Regenerate: see `codegen/README.md`.
 - **Android TV later** (after stable tablet); `core:input` + size classes stay TV-compatible.
 - Video: **play to end, then next asset** (muted), auto-loop only configurable.
+- Slideshow pool: `AppSettings.poolMix` — `RECENT` (newest 1000), `BALANCED` (default: newest 1000
+  plus 500 random per media kind), `RANDOM` (random only). Sampling uses Immich `/search/random`
+  (`asset.read`, v3.2+); if it fails, the feed falls back to the recent pool.
 - Setup: LAN auto-discovery → manual fields → QR (`atrium://setup?server=…&key=…` or JSON);
   key goes into EncryptedSharedPreferences right after `validateToken`, never logged.
 - API key scopes: `asset.read`, `asset.view`, `asset.download`, `album.read`, `person.read`, `memory.read` (+ optional `tag.read`, `asset.statistics`).

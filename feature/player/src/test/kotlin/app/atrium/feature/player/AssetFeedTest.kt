@@ -11,6 +11,7 @@ import app.atrium.core.model.MediaKind
 import app.atrium.core.model.MediaSourceKind
 import app.atrium.core.model.MemoryKind
 import app.atrium.core.model.Person
+import app.atrium.core.model.PoolMix
 import app.atrium.core.model.Tag
 import app.atrium.domain.ImmichRepository
 import kotlin.random.Random
@@ -24,8 +25,10 @@ class AssetFeedTest {
 
     private class FakeRepo(
         val queries: MutableList<AssetQuery> = mutableListOf(),
+        val randomQueries: MutableList<AssetQuery> = mutableListOf(),
         val catalogs: MutableList<String> = mutableListOf(),
         val search: (AssetQuery) -> List<MediaAsset> = { emptyList() },
+        val random: (AssetQuery) -> List<MediaAsset> = { emptyList() },
         val memories: List<MediaAsset> = emptyList(),
         val albumCatalog: List<Album> = emptyList(),
         val personCatalog: List<Person> = emptyList(),
@@ -49,6 +52,11 @@ class AssetFeedTest {
         override suspend fun searchAssets(query: AssetQuery): AssetPage {
             queries += query
             return AssetPage(search(query), null)
+        }
+
+        override suspend fun randomAssets(query: AssetQuery): List<MediaAsset> {
+            randomQueries += query
+            return random(query)
         }
 
         override suspend fun facesFor(assetId: String): List<FaceBox> = emptyList()
@@ -220,6 +228,62 @@ class AssetFeedTest {
     }
 
     @Test
+    fun `Standard mischt Zufallsfunde aus der Bibliothek bei`() = runBlocking {
+        val repo = FakeRepo(
+            search = { query ->
+                if (query.mediaKind == MediaKind.VIDEO) emptyList() else (1..6).map { asset("i$it") }
+            },
+            random = { query ->
+                if (query.mediaKind == MediaKind.VIDEO) emptyList() else (1..2).map { asset("r$it") }
+            },
+        )
+        val result = feed(repo).load(AppSettings(), Random(1)).getOrThrow()
+
+        assertEquals(PoolMix.BALANCED, AppSettings().poolMix)
+        assertEquals(listOf(MediaKind.IMAGE, MediaKind.VIDEO), repo.queries.map { it.mediaKind })
+        assertEquals(listOf(MediaKind.IMAGE, MediaKind.VIDEO), repo.randomQueries.map { it.mediaKind })
+        assertEquals(AssetFeed.QUERY_SIZE, repo.queries.first().size)
+        assertEquals(AssetFeed.RANDOM_SIZE, repo.randomQueries.first().size)
+        assertEquals(8, result.size)
+        assertTrue(result.any { it.id == "r1" })
+    }
+
+    @Test
+    fun `PoolMix RANDOM fragt nur die Zufallsauswahl ab`() = runBlocking {
+        val repo = FakeRepo(
+            search = { listOf(asset("i1")) },
+            random = { query ->
+                if (query.mediaKind == MediaKind.VIDEO) emptyList() else listOf(asset("r1"))
+            },
+        )
+        val result = feed(repo)
+            .load(AppSettings(poolMix = PoolMix.RANDOM, showVideos = false), Random(1))
+            .getOrThrow()
+
+        assertTrue(repo.queries.isEmpty())
+        assertEquals(listOf(MediaKind.IMAGE), repo.randomQueries.map { it.mediaKind })
+        assertEquals(listOf("r1"), result.map { it.id })
+    }
+
+    @Test
+    fun `BALANCED bevorzugt den neuesten Treffer bei Duplikaten`() = runBlocking {
+        val repo = FakeRepo(
+            search = { query ->
+                if (query.mediaKind == MediaKind.VIDEO) emptyList() else listOf(asset("a"), asset("b"))
+            },
+            random = { query ->
+                if (query.mediaKind == MediaKind.VIDEO) emptyList() else listOf(asset("b"), asset("c"))
+            },
+        )
+        val result = feed(repo)
+            .load(AppSettings(showVideos = false, memoryTypes = emptySet()), Random(1))
+            .getOrThrow()
+
+        assertEquals(3, result.size)
+        assertEquals(setOf("a", "b", "c"), result.map { it.id }.toSet())
+    }
+
+    @Test
     fun `Shuffle aus sortiert chronologisch mit leeren Werten zuletzt`() = runBlocking {
         val repo = FakeRepo(
             search = { query ->
@@ -232,7 +296,7 @@ class AssetFeedTest {
             },
         )
         val result = feed(repo)
-            .load(AppSettings(shuffle = false, memorySharePercent = 0), Random(1))
+            .load(AppSettings(shuffle = false, memorySharePercent = 0, poolMix = PoolMix.RECENT), Random(1))
             .getOrThrow()
 
         assertEquals(listOf("new", "old", "none"), result.map { it.id })
@@ -247,7 +311,12 @@ class AssetFeedTest {
                 (1..6).map { asset("i$it") }
             }
         })
-        val settings = AppSettings(shuffle = false, showVideos = true, videoSharePercent = 50)
+        val settings = AppSettings(
+            shuffle = false,
+            showVideos = true,
+            videoSharePercent = 50,
+            poolMix = PoolMix.RECENT,
+        )
         val result = feed(repo).load(settings, Random(1)).getOrThrow()
 
         assertEquals(8, result.size)

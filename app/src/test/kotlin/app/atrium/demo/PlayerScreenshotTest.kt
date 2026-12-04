@@ -13,6 +13,7 @@ import app.atrium.core.model.AssetPage
 import app.atrium.core.model.AssetQuery
 import app.atrium.core.model.MediaAsset
 import app.atrium.core.model.MemoryKind
+import app.atrium.core.model.PoolMix
 import app.atrium.core.model.WeatherNow
 import app.atrium.domain.AppSettingsRepository
 import app.atrium.domain.ImmichRepository
@@ -92,6 +93,7 @@ class PlayerScreenshotTest {
                 showWeather = true,
                 showExif = true,
                 showMemoryBadge = true,
+                poolMix = PoolMix.RECENT,
             ),
         )
         val settingsRepo = object : AppSettingsRepository {

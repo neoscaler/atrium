@@ -34,6 +34,11 @@
     <string name="settings_display_section">Anzeige</string>
     <string name="settings_interval">Intervall: %1$d s</string>
     <string name="settings_shuffle">Zufallsreihenfolge</string>
+    <string name="settings_pool_mix_title">Fotomischung</string>
+    <string name="settings_pool_mix_recent">Aktuell</string>
+    <string name="settings_pool_mix_balanced">Ausgewogen</string>
+    <string name="settings_pool_mix_random">Zufällig</string>
+    <string name="settings_pool_mix_hint">Aktuell zeigt nur die neuesten Fotos. Ausgewogen mischt ältere Fotos aus der ganzen Bibliothek dazu. Zufällig zieht gleichmäßig aus der ganzen Bibliothek, die Anzahl pro Jahr folgt also deiner Bibliothek. Die Zufallsreihenfolge gilt nur für Aktuell.</string>
     <string name="settings_crossfade">Slide-Übergang</string>
     <string name="settings_ken_burns">Ken-Burns-Effekt</string>
     <string name="settings_videos_section">Videos</string>

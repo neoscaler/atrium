@@ -20,6 +20,7 @@ apiClientGenerator {
             allowedPaths = listOf(
                 "/auth/validateToken",
                 "/search/metadata",
+                "/search/random",
                 "/albums",
                 "/albums/{id}/assets",
                 "/memories",

@@ -1,7 +1,9 @@
 package app.atrium.`data`.immich.api.client
 
 import app.atrium.`data`.immich.api.client.ClientConfiguration.Companion.defaultClientConfiguration
+import app.atrium.`data`.immich.api.model.AssetResponseDto
 import app.atrium.`data`.immich.api.model.MetadataSearchDto
+import app.atrium.`data`.immich.api.model.RandomSearchDto
 import app.atrium.`data`.immich.api.model.SearchResponseDto
 import io.ktor.client.call.body
 import io.ktor.client.request.post
@@ -11,6 +13,7 @@ import io.ktor.http.Headers
 import io.ktor.http.contentType
 import kotlin.Int
 import kotlin.String
+import kotlin.collections.List
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -24,6 +27,11 @@ public interface SearchClient {
     key: String? = null,
     slug: String? = null,
   ): SearchAssetsResponse
+
+  /**
+   * Search random assets
+   */
+  public suspend fun searchRandom(request: RandomSearchDto): SearchRandomResponse
 
   @Serializable
   public sealed class SearchAssetsResponse : OperationResponse<SearchResponseDto> {
@@ -44,6 +52,27 @@ public interface SearchClient {
     @Transient
     override val headers: Headers = Headers.Empty,
   ) : SearchAssetsResponse(),
+      OperationResponseUnknownFailure
+
+  @Serializable
+  public sealed class SearchRandomResponse : OperationResponse<List<AssetResponseDto>> {
+    abstract override val headers: Headers
+  }
+
+  @Serializable
+  public data class SearchRandomResponseSuccess(
+    override val body: List<AssetResponseDto>,
+    @Transient
+    override val headers: Headers = Headers.Empty,
+  ) : SearchRandomResponse(),
+      OperationResponseSuccess<List<AssetResponseDto>>
+
+  @Serializable
+  public data class SearchRandomResponseUnknownFailure(
+    override val statusCode: Int,
+    @Transient
+    override val headers: Headers = Headers.Empty,
+  ) : SearchRandomResponse(),
       OperationResponseUnknownFailure
 }
 
@@ -81,6 +110,26 @@ public class DefaultSearchClient(
     catch(e: Exception) {
       configuration.exceptionLogger(e)
       return SearchClient.SearchAssetsResponseUnknownFailure(500)
+    }
+  }
+
+  override suspend fun searchRandom(request: RandomSearchDto): SearchClient.SearchRandomResponse {
+    try {
+      val response = configuration.client.post("search/random") {
+        setBody(request)
+        contentType(ContentType.Application.Json)
+      }
+      return when (response.status.value) {
+        200 -> SearchClient.SearchRandomResponseSuccess(response.body<List<AssetResponseDto>>(), response.headers)
+        else -> SearchClient.SearchRandomResponseUnknownFailure(response.status.value, response.headers)
+      }
+    }
+    catch(e: CancellationException) {
+      throw e
+    }
+    catch(e: Exception) {
+      configuration.exceptionLogger(e)
+      return SearchClient.SearchRandomResponseUnknownFailure(500)
     }
   }
 }

@@ -12,6 +12,7 @@ import app.atrium.core.model.Person
 import app.atrium.core.model.Tag
 import app.atrium.data.immich.api.client.OperationResponse
 import app.atrium.data.immich.api.client.OperationResponseSuccess
+import app.atrium.data.immich.api.model.AssetOrder
 import app.atrium.data.immich.api.model.AssetTypeEnum
 import app.atrium.data.immich.api.model.AssetVisibility
 import app.atrium.data.immich.api.model.BoolFilter
@@ -21,7 +22,10 @@ import app.atrium.data.immich.api.model.EnumFilterAssetVisibility
 import app.atrium.data.immich.api.model.IdsFilter
 import app.atrium.data.immich.api.model.MemoryType
 import app.atrium.data.immich.api.model.MetadataSearchDto
+import app.atrium.data.immich.api.model.RandomSearchDto
 import app.atrium.data.immich.api.model.SearchFilter
+import app.atrium.data.immich.api.model.SearchOrder
+import app.atrium.data.immich.api.model.SearchOrderField
 import app.atrium.domain.ImmichRepository
 import javax.inject.Inject
 import kotlinx.coroutines.withContext
@@ -49,31 +53,9 @@ class ImmichRepositoryImpl @Inject constructor(
 
     override suspend fun searchAssets(query: AssetQuery): AssetPage = withContext(dispatchers.io) {
         val c = clients.current()
-        val filter = SearchFilter(
-            albumIds = query.albumIds?.let { IdsFilter(any = it) },
-            personIds = query.personIds?.let { IdsFilter(any = it) },
-            tagIds = query.tagIds?.let { IdsFilter(any = it) },
-            hasAlbums = query.hasAlbums?.let { BoolFilter(eq = it) },
-            hasPeople = query.hasPeople?.let { BoolFilter(eq = it) },
-            hasTags = query.hasTags?.let { BoolFilter(eq = it) },
-            type = query.mediaKind?.let { kind ->
-                EnumFilterAssetType(
-                    eq = when (kind) {
-                        MediaKind.IMAGE -> AssetTypeEnum.IMAGE
-                        MediaKind.VIDEO -> AssetTypeEnum.VIDEO
-                    },
-                )
-            },
-            isFavorite = query.isFavorite?.let { BoolFilter(eq = it) },
-            visibility = EnumFilterAssetVisibility(eq = AssetVisibility.TIMELINE),
-            takenAt = if (query.takenAfter != null || query.takenBefore != null) {
-                DateFilter(gte = query.takenAfter, lt = query.takenBefore)
-            } else {
-                null
-            },
-        )
         val request = MetadataSearchDto(
-            filter = filter,
+            filter = query.toSearchFilter(),
+            orderBy = SearchOrder(field = SearchOrderField.LOCAL_DATE_TIME, direction = AssetOrder.DESC),
             size = query.size,
             cursor = query.cursor,
             withExif = true,
@@ -85,6 +67,42 @@ class ImmichRepositoryImpl @Inject constructor(
             nextCursor = body.assets.nextCursor,
         )
     }
+
+    override suspend fun randomAssets(query: AssetQuery): List<MediaAsset> = withContext(dispatchers.io) {
+        val c = clients.current()
+        val request = RandomSearchDto(
+            filter = query.toSearchFilter(),
+            size = query.size,
+            withExif = true,
+            withPeople = true,
+        )
+        c.search.searchRandom(request).unwrap()
+            .mapNotNull { AssetMapper.toMediaAsset(it, c.baseUrl) }
+    }
+
+    private fun AssetQuery.toSearchFilter(): SearchFilter = SearchFilter(
+        albumIds = albumIds?.let { IdsFilter(any = it) },
+        personIds = personIds?.let { IdsFilter(any = it) },
+        tagIds = tagIds?.let { IdsFilter(any = it) },
+        hasAlbums = hasAlbums?.let { BoolFilter(eq = it) },
+        hasPeople = hasPeople?.let { BoolFilter(eq = it) },
+        hasTags = hasTags?.let { BoolFilter(eq = it) },
+        type = mediaKind?.let { kind ->
+            EnumFilterAssetType(
+                eq = when (kind) {
+                    MediaKind.IMAGE -> AssetTypeEnum.IMAGE
+                    MediaKind.VIDEO -> AssetTypeEnum.VIDEO
+                },
+            )
+        },
+        isFavorite = isFavorite?.let { BoolFilter(eq = it) },
+        visibility = EnumFilterAssetVisibility(eq = AssetVisibility.TIMELINE),
+        takenAt = if (takenAfter != null || takenBefore != null) {
+            DateFilter(gte = takenAfter, lt = takenBefore)
+        } else {
+            null
+        },
+    )
 
     override suspend fun facesFor(assetId: String): List<FaceBox> = withContext(dispatchers.io) {
         clients.current().faces.getFaces(assetId).unwrap().mapNotNull(AssetMapper::toFaceBox)

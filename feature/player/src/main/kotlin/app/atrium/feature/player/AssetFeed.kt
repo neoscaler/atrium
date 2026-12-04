@@ -1,6 +1,7 @@
 package app.atrium.feature.player
 
 import app.atrium.core.common.AppDispatchers
+import app.atrium.core.common.AppLogger
 import app.atrium.core.model.AppSettings
 import app.atrium.core.model.AssetQuery
 import app.atrium.core.model.MediaAsset
@@ -8,8 +9,10 @@ import app.atrium.core.model.MediaKind
 import app.atrium.core.model.MediaSource
 import app.atrium.core.model.MediaSourceKind
 import app.atrium.core.model.MediaFilter
+import app.atrium.core.model.PoolMix
 import app.atrium.domain.ImmichRepository
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.roundToInt
 import kotlin.random.Random
 import kotlinx.coroutines.withContext
@@ -31,19 +34,17 @@ class AssetFeed @Inject constructor(
         }
 
     private suspend fun fetch(settings: AppSettings): List<MediaAsset> {
-        val filter = settings.filter
         val videoOnly = settings.showVideos && settings.videoSharePercent >= VIDEO_ONLY_PERCENT
 
         val images = if (videoOnly) {
             emptyList()
         } else {
             val source = imageSource(settings)
-            repository.searchAssets(filter.query(MediaKind.IMAGE)).items
-                .map { it.copy(source = source) }
+            pool(settings, MediaKind.IMAGE).map { it.copy(source = source) }
         }
 
         val videos = if (settings.showVideos && settings.videoSharePercent > 0) {
-            repository.searchAssets(filter.query(MediaKind.VIDEO)).items
+            pool(settings, MediaKind.VIDEO)
                 .map { it.copy(source = MediaSource(MediaSourceKind.VIDEO)) }
         } else {
             emptyList()
@@ -58,6 +59,30 @@ class AssetFeed @Inject constructor(
 
         // Memories first: the badge is the more specific information on a duplicate.
         return (memories + images + videos).distinctBy { it.id }
+    }
+
+    /**
+     * Bilderpool einer Medienart nach eingestellter Reichweite. [PoolMix.BALANCED]
+     * nimmt die neuesten Assets und ergänzt Zufallsfunde aus der ganzen Bibliothek;
+     * Duplikate der Zufallsprobe fallen über die ID weg.
+     */
+    private suspend fun pool(settings: AppSettings, kind: MediaKind): List<MediaAsset> {
+        val query = settings.filter.query(kind)
+        suspend fun recent() = repository.searchAssets(query).items
+        suspend fun sampled(): List<MediaAsset> = try {
+            repository.randomAssets(query.copy(size = RANDOM_SIZE))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            AppLogger.e("AssetFeed", "random sample failed, using the recent pool", e)
+            emptyList()
+        }
+        return when (settings.poolMix) {
+            PoolMix.RECENT -> recent()
+            // Ohne Random-Endpoint (Immich < 3.2) bleibt die neueste Auswahl statt eines leeren Pools.
+            PoolMix.RANDOM -> sampled().ifEmpty { recent() }
+            PoolMix.BALANCED -> (recent() + sampled()).distinctBy { it.id }
+        }
     }
 
     private suspend fun imageSource(settings: AppSettings): MediaSource {
@@ -94,10 +119,10 @@ class AssetFeed @Inject constructor(
             return videos.shuffled(random)
         }
 
-        val ordered = if (settings.shuffle) {
-            base.shuffled(random)
-        } else {
+        val ordered = if (settings.poolMix == PoolMix.RECENT && !settings.shuffle) {
             base.sortedByDescending { it.takenAt }
+        } else {
+            base.shuffled(random)
         }
         val withVideos = insert(ordered, videos, settings.videoSharePercent, random)
         return insert(withVideos, memories, settings.memorySharePercent, random)
@@ -141,7 +166,8 @@ class AssetFeed @Inject constructor(
     )
 
     companion object {
-        const val QUERY_SIZE = 250L
+        const val QUERY_SIZE = 1000L
+        const val RANDOM_SIZE = 500L
         const val MAX_ASSETS = 2000
         const val VIDEO_ONLY_PERCENT = 100
     }

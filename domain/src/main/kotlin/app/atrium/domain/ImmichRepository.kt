@@ -18,6 +18,9 @@ interface ImmichRepository {
 
     suspend fun searchAssets(query: AssetQuery = AssetQuery()): AssetPage
 
+    /** Zufallsauswahl aus der ganzen Bibliothek, gleiche Filter wie [searchAssets]. */
+    suspend fun randomAssets(query: AssetQuery = AssetQuery()): List<MediaAsset>
+
     /** Face boxes of an asset (normalized 0..1), for smart cropping. */
     suspend fun facesFor(assetId: String): List<FaceBox>
 

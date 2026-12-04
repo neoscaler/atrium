@@ -12,6 +12,7 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import app.atrium.core.model.AppSettings
 import app.atrium.core.model.MemoryKind
+import app.atrium.core.model.PoolMix
 import app.atrium.core.model.ThemeMode
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
@@ -54,6 +55,9 @@ class SettingsStore @Inject constructor(
             .toSet(),
         videoSharePercent = (this[Keys.VIDEO_SHARE_PERCENT] ?: 5).coerceIn(0, 100),
         memorySharePercent = (this[Keys.MEMORY_SHARE_PERCENT] ?: 10).coerceIn(0, 100),
+        poolMix = this[Keys.POOL_MIX]
+            ?.let { runCatching { PoolMix.valueOf(it) }.getOrNull() }
+            ?: PoolMix.BALANCED,
         themeMode = this[Keys.THEME_MODE]
             ?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
             ?: ThemeMode.SYSTEM,
@@ -77,6 +81,7 @@ class SettingsStore @Inject constructor(
         prefs[Keys.MEMORY_TYPES] = memoryTypes.map { it.name }.toSet()
         prefs[Keys.VIDEO_SHARE_PERCENT] = videoSharePercent
         prefs[Keys.MEMORY_SHARE_PERCENT] = memorySharePercent
+        prefs[Keys.POOL_MIX] = poolMix.name
         prefs[Keys.THEME_MODE] = themeMode.name
         prefs[Keys.DEMO_MODE] = demoMode
     }
@@ -98,6 +103,7 @@ class SettingsStore @Inject constructor(
         val MEMORY_TYPES = stringSetPreferencesKey("memory_types")
         val VIDEO_SHARE_PERCENT = intPreferencesKey("video_share_percent")
         val MEMORY_SHARE_PERCENT = intPreferencesKey("memory_share_percent")
+        val POOL_MIX = stringPreferencesKey("pool_mix")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val DEMO_MODE = booleanPreferencesKey("demo_mode")
     }

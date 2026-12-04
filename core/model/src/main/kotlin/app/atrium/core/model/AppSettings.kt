@@ -12,6 +12,17 @@ enum class MemoryKind {
 }
 
 /**
+ * Auswahl des Bilderpools. [RECENT] nimmt nur die neuesten Assets, [BALANCED]
+ * mischt Zufallsfunde aus der ganzen Bibliothek bei, [RANDOM] zieht den Pool
+ * komplett zufällig.
+ */
+enum class PoolMix {
+    RECENT,
+    BALANCED,
+    RANDOM,
+}
+
+/**
  * Einschränkung des Pools. Leer heißt: die gesamte Bibliothek.
  * Mehrere aktive Filter werden geschnitten (UND), nicht gemischt.
  */
@@ -45,6 +56,8 @@ data class AppSettings(
     val videoSharePercent: Int = 5,
     /** Anteil Memories, die dem Zufallspool beigemischt werden. */
     val memorySharePercent: Int = 10,
+    /** Reichweite des Bilderpools: nur neueste Assets oder mit älteren gemischt. */
+    val poolMix: PoolMix = PoolMix.BALANCED,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     /** Nur in Debug-Builds nutzbar: serviert lokale Beispieldaten statt Immich. */
     val demoMode: Boolean = false,

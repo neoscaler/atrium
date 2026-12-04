@@ -121,6 +121,9 @@ class FakeImmichRepository @Inject constructor(
         return AssetPage(items = items, nextCursor = null)
     }
 
+    override suspend fun randomAssets(query: AssetQuery): List<MediaAsset> =
+        searchAssets(query).items.shuffled().take(query.size.toInt())
+
     override suspend fun facesFor(assetId: String): List<FaceBox> =
         assets.firstOrNull { it.id == assetId }?.faces ?: emptyList()
 
