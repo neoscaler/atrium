@@ -31,6 +31,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -237,7 +238,9 @@ fun ExifOverlay(
             MetadataLine(
                 icon = LucideR.drawable.lucide_ic_map_pin,
                 text = location,
-                style = (if (compact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge).onPhoto(),
+                style = (if (compact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge)
+                    .copy(fontWeight = FontWeight.Normal)
+                    .onPhoto(),
                 color = Color.White,
                 iconSize = if (compact) 16.dp else 18.dp,
             )
@@ -246,7 +249,9 @@ fun ExifOverlay(
             MetadataLine(
                 icon = LucideR.drawable.lucide_ic_calendar_days,
                 text = date,
-                style = (if (compact) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium).onPhoto(),
+                style = (if (compact) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium)
+                    .copy(fontWeight = FontWeight.Normal)
+                    .onPhoto(),
                 color = Color.White.copy(alpha = 0.8f),
                 iconSize = if (compact) 16.dp else 18.dp,
             )
