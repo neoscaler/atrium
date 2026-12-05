@@ -1,9 +1,14 @@
-# atrium: Immich on your Android tablet
+# atrium: a native Immich photo frame and Android screensaver
 
-Turns an Android tablet into a full-screen photo frame for your Immich library.
-Photos and videos come straight from your Immich server via API key: no
-WebView, no middleware, no extra container. Runs as a normal app and as a native
-Android screensaver (`DreamsService`) while docked or charging.
+Turns an Android tablet into a full-screen display for your Immich library.
+atrium is a native Android app (Kotlin + Jetpack Compose) that talks directly
+to Immich over its v3 API with an API key: no WebView, no embedded browser, no
+companion server, no container, no middleware.
+
+The same player runs two ways: as a normal app, and as a real Android
+screensaver (`DreamService`) that Android starts when the tablet is docked or
+charging. That is what turns a tablet into a photo frame instead of a browser
+window that happens to be full-screen.
 
 <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/neoscaler/atrium">
   <img src="assets/obtainium-badge.png" alt="Get it on Obtainium" height="56">
@@ -18,10 +23,29 @@ Android screensaver (`DreamsService`) while docked or charging.
 
 > [!WARNING]
 > atrium is in an early stage of development and is changing quickly. Screens,
-> settings and the setup flow may move or break between releases, and there is no
-> stable API or configuration format yet. Expect fixes and new features at a fast
+> settings and the setup flow may move or break between releases, and the
+> configuration format is not stable yet. Expect fixes and new features at a fast
 > pace, and check the [Releases](https://github.com/neoscaler/atrium/releases)
 > notes before updating.
+
+## Why atrium
+
+- **Native, not a wrapped web app.** Kotlin + Compose, direct HTTP calls to
+  Immich. No WebView, no embedded browser, no kiosk shell around a website.
+- **A real Android screensaver.** atrium registers a `DreamService`, so Android
+  starts it when the tablet is docked or charging and the system treats it as a
+  screensaver. It is not a foreground activity that pretends to be one.
+- **One player for app and dream.** Sources, timing, layouts, overlays and
+  gestures behave the same in both modes.
+- **No server component.** No Docker container, no reverse proxy, no companion
+  service to install or maintain. The tablet talks to Immich, nothing else.
+- **Built for 24/7.** Capped image caches, one video player, ID-only state,
+  burn-in protection and a sleep window with a dim clock.
+- **Native tablet layouts.** Landscape screens pair two portrait photos instead
+  of pillarboxing one; portrait screens show the whole photo on a blurred fill.
+  Face detection keeps the subject in frame.
+- **Read-only by design.** atrium never writes, uploads or deletes. The API key
+  only needs read scopes.
 
 ## Screenshots
 
@@ -85,25 +109,47 @@ repository indexes.
 Requirements:
 
 - Android 9 (API 28) or newer; designed for a tablet in a dock
-- Immich server v3.x reachable from the tablet (LAN is enough)
-- Immich API key with the scopes `asset.read`, `asset.view`, `asset.download`,
-  `album.read`, `person.read`, `memory.read` (optionally `tag.read`,
-  `asset.statistics`)
+- Immich v3.x reachable from the tablet (LAN is enough)
+- An Immich API key with the read-only scopes below; no admin account and no
+  password
+
+### Immich API key
+
+Create the key in Immich under *Account settings → API keys → New API key*.
+Immich shows the secret once, so copy it before closing the dialog.
+
+| Scope | Needed for |
+| --- | --- |
+| `asset.read` | Searching and sampling the photo pool |
+| `asset.view` | Thumbnails and full-size media in the player |
+| `asset.download` | Original files |
+| `album.read` | Album picker and album contents |
+| `person.read` | People picker and names on photos |
+| `memory.read` | “On this day” and birthday memories |
+
+Optional:
+
+| Scope | Needed for |
+| --- | --- |
+| `tag.read` | Tag picker and tag exclusions |
+| `asset.statistics` | Library statistics |
+
+The key is validated against Immich when you connect, stored encrypted in the
+Android Keystore, sent only to the configured Immich host and never written to
+logs. It is read-only in practice: atrium only reads assets, albums, people,
+tags, memories and faces.
 
 ## Setup
 
 1. Start atrium. It scans your LAN for Immich on port 2283.
 2. Enter the server URL and API key, or scan the QR code
-   (`atrium://setup?server=…&key=…` or a JSON QR). The key is validated and then
-   stored encrypted.
+   (`atrium://setup?server=…&key=…` or a JSON QR). Create the key first as
+   described above. The key is validated and then stored encrypted.
 3. Pick sources, interval and overlays in Settings.
 4. Optional: set it as the system screensaver (*Android Settings → Display →
    Screensaver → atrium*). It then starts automatically while docked or charging.
 5. Optional: enable Weather in Settings and allow location access (only asked
    when you switch it on).
-
-The API key is read-only in practice: atrium only reads assets, albums, people,
-memories and faces.
 
 ## Partner libraries
 
