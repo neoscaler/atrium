@@ -25,6 +25,7 @@
     <string name="source_badge_tag">Tag</string>
     <string name="source_badge_video">Video</string>
     <string name="source_badge_recent">Aktuelles</string>
+    <string name="player_people_more">+%1$d</string>
     <plurals name="memory_years_ago">
         <item quantity="one">vor %d Jahr</item>
         <item quantity="other">vor %d Jahren</item>

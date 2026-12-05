@@ -211,6 +211,28 @@ class AssetFeedTest {
     }
 
     @Test
+    fun `People und Metadaten werden nur bei Bedarf angefordert`() = runBlocking {
+        val people = imagesOnly(asset("a1"))
+        feed(people).firstPage(AppSettings(showPeople = true, showVideos = false))
+        assertTrue(people.queries.single().withPeople)
+
+        listOf(
+            AppSettings(showCamera = true),
+            AppSettings(showDescription = true),
+            AppSettings(minRating = 3),
+        ).forEach { settings ->
+            val repo = imagesOnly(asset("a1"))
+            feed(repo).firstPage(settings.copy(showVideos = false))
+            assertTrue("EXIF fehlt für $settings", repo.queries.single().withExif)
+        }
+
+        val plain = imagesOnly(asset("a1"))
+        feed(plain).firstPage(AppSettings())
+        assertFalse(plain.queries.first().withPeople)
+        assertFalse(plain.queries.first().withExif)
+    }
+
+    @Test
     fun `Memory gewinnt Dedup und behaelt Badge`() = runBlocking {
         val repo = FakeRepo(
             search = { query ->

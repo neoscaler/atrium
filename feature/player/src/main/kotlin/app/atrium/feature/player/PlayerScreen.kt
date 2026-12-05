@@ -311,9 +311,11 @@ fun PlayerScreen(
             listOf(visibleBadge(current))
         }
         val showTopBar = badges.any { it != null }
+        val details = state.settings.showExif || state.settings.showPeople ||
+            state.settings.showCamera || state.settings.showDescription
         val showBottomBar = state.settings.showClock ||
             (state.settings.showWeather && weather != null) ||
-            (state.settings.showExif && current != null) ||
+            (details && current != null) ||
             state.showControls
         if (showTopBar) {
             Box(
@@ -418,11 +420,15 @@ fun PlayerScreen(
                                     clockFormat = state.settings.clockFormat,
                                 )
                             }
-                            if (state.settings.showExif) {
+                            if (details) {
                                 Spacer(Modifier.weight(1f))
                                 ExifOverlay(
                                     asset = duoPair.first,
                                     size = overlaySize,
+                                    showLocationDate = state.settings.showExif,
+                                    showPeople = state.settings.showPeople,
+                                    showCamera = state.settings.showCamera,
+                                    showDescription = state.settings.showDescription,
                                     modifier = Modifier.padding(end = horizontalInset),
                                 )
                             }
@@ -430,10 +436,14 @@ fun PlayerScreen(
                     }
                     Spacer(Modifier.width(PAIR_GAP))
                     Box(Modifier.weight(1f)) {
-                        if (state.settings.showExif) {
+                        if (details) {
                             ExifOverlay(
                                 asset = duoPair.second,
                                 size = overlaySize,
+                                showLocationDate = state.settings.showExif,
+                                showPeople = state.settings.showPeople,
+                                showCamera = state.settings.showCamera,
+                                showDescription = state.settings.showDescription,
                                 modifier = Modifier.align(Alignment.BottomEnd),
                             )
                         }
@@ -448,9 +458,16 @@ fun PlayerScreen(
                             clockFormat = state.settings.clockFormat,
                         )
                     }
-                    if (state.settings.showExif && current != null) {
+                    if (details && current != null) {
                         Spacer(Modifier.weight(1f))
-                        ExifOverlay(asset = current, size = overlaySize)
+                        ExifOverlay(
+                            asset = current,
+                            size = overlaySize,
+                            showLocationDate = state.settings.showExif,
+                            showPeople = state.settings.showPeople,
+                            showCamera = state.settings.showCamera,
+                            showDescription = state.settings.showDescription,
+                        )
                     }
                 }
             }

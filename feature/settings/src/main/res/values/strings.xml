@@ -87,7 +87,14 @@
     <string name="settings_clock_format_24h">24h</string>
     <string name="settings_clock_format_12h">12h</string>
     <string name="settings_clock_format_auto_hint">Automatic follows the device\'s 24-hour setting.</string>
-    <string name="settings_exif">Location &amp; EXIF</string>
+    <string name="settings_overlay_details">Photo details</string>
+    <string name="settings_overlay_location_date">Location and date</string>
+    <string name="settings_overlay_people">People</string>
+    <string name="settings_overlay_people_hint">Names from Immich face recognition.</string>
+    <string name="settings_overlay_camera">Camera</string>
+    <string name="settings_overlay_description">Description</string>
+    <string name="settings_overlay_badges">Badges</string>
+    <string name="settings_overlay_weather">Weather</string>
     <string name="settings_memory_badge">Memory badge</string>
     <string name="settings_recent_badge">Recent badge (last 4 weeks)</string>
     <string name="settings_weather">Weather</string>

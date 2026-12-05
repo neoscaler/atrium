@@ -6,6 +6,7 @@ import app.atrium.data.immich.api.model.AssetResponseDto
 import app.atrium.data.immich.api.model.AssetTypeEnum
 import app.atrium.data.immich.api.model.AssetVisibility
 import app.atrium.data.immich.api.model.ExifResponseDto
+import app.atrium.data.immich.api.model.PersonResponseDto
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -75,6 +76,59 @@ class AssetMapperTest {
         val noExif = AssetMapper.toMediaAsset(dto().copy(exifInfo = null), "http://x")!!
         assertNull(noExif.rating)
     }
+
+    @Test
+    fun mapsDescriptionAndPeopleWithoutBlankDuplicates() {
+        val asset = AssetMapper.toMediaAsset(
+            dto().copy(
+                exifInfo = ExifResponseDto(description = "  Am See  "),
+                people = listOf(
+                    person("p1", "Anna"),
+                    person("p2", "Anna "),
+                    person("p3", "   "),
+                    person("p4", null),
+                ),
+            ),
+            "http://x",
+        )!!
+
+        assertEquals("Am See", asset.description)
+        assertEquals(listOf("Anna"), asset.personNames)
+    }
+
+    @Test
+    fun mapsCameraNameWithoutDuplicatingTheMake() {
+        val asset = AssetMapper.toMediaAsset(
+            dto().copy(exifInfo = ExifResponseDto(make = "Apple", model = "Apple iPhone 15 Pro")),
+            "http://x",
+        )!!
+
+        assertEquals("Apple iPhone 15 Pro", asset.camera)
+        assertNull(AssetMapper.cameraName(null, null))
+        assertEquals("Canon", AssetMapper.cameraName("Canon", null))
+        assertEquals("X100V", AssetMapper.cameraName("  ", " X100V "))
+        assertEquals("Canon EOS R6", AssetMapper.cameraName("Canon", "EOS R6"))
+        assertEquals("Canon EOS R6", AssetMapper.cameraName("Canon", "EOS  R6"))
+    }
+
+    @Test
+    fun mapsAbsentMetadataToNulls() {
+        val asset = AssetMapper.toMediaAsset(dto().copy(exifInfo = null, people = null), "http://x")!!
+
+        assertNull(asset.rating)
+        assertNull(asset.description)
+        assertNull(asset.camera)
+        assertTrue(asset.personNames.isEmpty())
+    }
+
+    private fun person(id: String, name: String?) = PersonResponseDto(
+        id = id,
+        isHidden = false,
+        name = name,
+        otherPeople = emptyList(),
+        sharedBy = emptyList(),
+        sharedWith = emptyList(),
+    )
 
     @Test
     fun skipsTrashedAsset() {

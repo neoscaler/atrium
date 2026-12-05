@@ -86,18 +86,17 @@ class PlayerScreenshotTest {
         context: Context,
         // Coil does not load android.resource:// reliably under Robolectric — rewrite to file://
         repository: ImmichRepository = FakeImmichRepository(context).withFileUrls(context),
+        settings: AppSettings = AppSettings(
+            displayIntervalSeconds = 3600,
+            showVideos = false,
+            showClock = true,
+            showWeather = true,
+            showExif = true,
+            showMemoryBadge = true,
+            poolMix = PoolMix.RECENT,
+        ),
     ): PlayerViewModel {
-        val settingsFlow = MutableStateFlow(
-            AppSettings(
-                displayIntervalSeconds = 3600,
-                showVideos = false,
-                showClock = true,
-                showWeather = true,
-                showExif = true,
-                showMemoryBadge = true,
-                poolMix = PoolMix.RECENT,
-            ),
-        )
+        val settingsFlow = MutableStateFlow(settings)
         val settingsRepo = object : AppSettingsRepository {
             override val settings: Flow<AppSettings> = settingsFlow
             override suspend fun update(transform: (AppSettings) -> AppSettings) {
@@ -215,6 +214,54 @@ class PlayerScreenshotTest {
         )
         val viewModel = makeViewModel(context, repository)
         snap("player/tablet_landscape.png") { render(viewModel, ImageLoader.Builder(context).build(), noopExoPlayer())() }
+    }
+
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp-160dpi")
+    fun `metadata overlays tablet`() {
+        val imageLoader = ImageLoader.Builder(context).build()
+        val exoPlayer = noopExoPlayer()
+        val details = AppSettings(
+            displayIntervalSeconds = 3600,
+            showVideos = false,
+            showClock = false,
+            showWeather = false,
+            showExif = true,
+            showPeople = true,
+            showCamera = true,
+            showDescription = true,
+            poolMix = PoolMix.RECENT,
+        )
+
+        val on = makeViewModel(context, settings = details)
+        snap("player/metadata_tablet_all_on.png") { render(on, imageLoader, exoPlayer)() }
+
+        val off = makeViewModel(
+            context,
+            settings = details.copy(showExif = false, showPeople = false, showCamera = false, showDescription = false),
+        )
+        snap("player/metadata_tablet_all_off.png") { render(off, imageLoader, exoPlayer)() }
+    }
+
+    @Test
+    fun `metadata overlay compact`() {
+        val imageLoader = ImageLoader.Builder(context).build()
+        val exoPlayer = noopExoPlayer()
+        val viewModel = makeViewModel(
+            context,
+            settings = AppSettings(
+                displayIntervalSeconds = 3600,
+                showVideos = false,
+                showClock = false,
+                showWeather = false,
+                showExif = true,
+                showPeople = true,
+                showCamera = true,
+                showDescription = true,
+                poolMix = PoolMix.RECENT,
+            ),
+        )
+        snap("player/metadata_phone_compact.png") { render(viewModel, imageLoader, exoPlayer)() }
     }
 
     /** Status cards: feed errors and the empty feed — the black-screen states. */

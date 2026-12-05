@@ -320,9 +320,24 @@ internal fun OverlaysSection(
                 )
             }
         }
-        ToggleRow(stringResource(R.string.settings_exif), settings.showExif) { onUpdate { s -> s.copy(showExif = it) } }
+        SectionLabel(stringResource(R.string.settings_overlay_details))
+        ToggleRow(stringResource(R.string.settings_overlay_location_date), settings.showExif) { onUpdate { s -> s.copy(showExif = it) } }
+        ToggleRow(stringResource(R.string.settings_overlay_people), settings.showPeople) { onUpdate { s -> s.copy(showPeople = it) } }
+        if (settings.showPeople) {
+            Text(
+                text = stringResource(R.string.settings_overlay_people_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        ToggleRow(stringResource(R.string.settings_overlay_camera), settings.showCamera) { onUpdate { s -> s.copy(showCamera = it) } }
+        ToggleRow(stringResource(R.string.settings_overlay_description), settings.showDescription) { onUpdate { s -> s.copy(showDescription = it) } }
+
+        SectionLabel(stringResource(R.string.settings_overlay_badges))
         ToggleRow(stringResource(R.string.settings_memory_badge), settings.showMemoryBadge) { onUpdate { s -> s.copy(showMemoryBadge = it) } }
         ToggleRow(stringResource(R.string.settings_recent_badge), settings.showRecentBadge) { onUpdate { s -> s.copy(showRecentBadge = it) } }
+
+        SectionLabel(stringResource(R.string.settings_overlay_weather))
         ToggleRow(stringResource(R.string.settings_weather), settings.showWeather, onCheckedChange = onWeatherChecked)
         if (settings.showWeather) {
             Text(

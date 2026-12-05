@@ -315,6 +315,10 @@ private fun MediaSourceKind.badgeIcon(): Int = when (this) {
 fun ExifOverlay(
     asset: MediaAsset,
     size: OverlaySize,
+    showLocationDate: Boolean = true,
+    showPeople: Boolean = false,
+    showCamera: Boolean = false,
+    showDescription: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     // Kompakt nur die Stadt: "Stadt, Land" würde in der halben Spaltenbreite mittendrin ellipsisieren
@@ -328,7 +332,54 @@ fun ExifOverlay(
             LocalDate.parse(raw).format(DateTimeFormatter.ofPattern("d. MMM yyyy", Locale.getDefault()))
         }.getOrDefault(raw)
     }
-    if (location.isBlank() && date == null) return
+    val people = asset.personNames.takeIf { it.isNotEmpty() }?.let { names ->
+        if (names.size <= MAX_PEOPLE_NAMES) {
+            names.joinToString(", ")
+        } else {
+            names.take(MAX_PEOPLE_NAMES).joinToString(", ") +
+                " " + stringResource(R.string.player_people_more, names.size - MAX_PEOPLE_NAMES)
+        }
+    }
+    // Beschreibung gewinnt gegen die Kamera; beide teilen sich eine Zeile.
+    val description = asset.description
+    val camera = asset.camera
+    val detail = if (showDescription && description != null) {
+        description
+    } else if (showCamera) {
+        camera
+    } else {
+        null
+    }
+    val detailIcon = if (showDescription && description != null) {
+        LucideR.drawable.lucide_ic_text_quote
+    } else {
+        LucideR.drawable.lucide_ic_camera
+    }
+    val lines = buildList {
+        if (showLocationDate && location.isNotBlank()) {
+            add(OverlayLine(LucideR.drawable.lucide_ic_map_pin, location))
+        }
+        if (showLocationDate && date != null) {
+            add(OverlayLine(LucideR.drawable.lucide_ic_calendar_days, date))
+        }
+        if (size == OverlaySize.Compact) {
+            // Duo-Zellen und Phone: höchstens eine Zusatzzeile.
+            val extra = when {
+                detail != null -> OverlayLine(detailIcon, detail)
+                showPeople -> people?.let { OverlayLine(LucideR.drawable.lucide_ic_user, it) }
+                else -> null
+            }
+            if (extra != null) add(extra)
+        } else {
+            if (showPeople && people != null) {
+                add(OverlayLine(LucideR.drawable.lucide_ic_user, people))
+            }
+            if (detail != null) {
+                add(OverlayLine(detailIcon, detail))
+            }
+        }
+    }
+    if (lines.isEmpty()) return
     // Ort und Datum teilen sich Stil und Deckkraft: keine Zeile wirkt durch
     // Größe oder volles Weiß kräftiger als die andere. Gleiches Maß wie die
     // Uhr-Datumszeile, damit beide Blöcke unten auf derselben Linie enden.
@@ -339,19 +390,10 @@ fun ExifOverlay(
         verticalArrangement = Arrangement.spacedBy(4.dp),
         horizontalAlignment = Alignment.End,
     ) {
-        if (location.isNotBlank()) {
+        lines.forEach { line ->
             MetadataLine(
-                icon = LucideR.drawable.lucide_ic_map_pin,
-                text = location,
-                style = metaStyle,
-                color = metaColor,
-                iconSize = size.metaIconSize,
-            )
-        }
-        if (date != null) {
-            MetadataLine(
-                icon = LucideR.drawable.lucide_ic_calendar_days,
-                text = date,
+                icon = line.icon,
+                text = line.text,
                 style = metaStyle,
                 color = metaColor,
                 iconSize = size.metaIconSize,
@@ -359,6 +401,10 @@ fun ExifOverlay(
         }
     }
 }
+
+private data class OverlayLine(val icon: Int, val text: String)
+
+private const val MAX_PEOPLE_NAMES = 3
 
 @Composable
 private fun MetadataLine(
