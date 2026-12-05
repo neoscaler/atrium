@@ -299,11 +299,14 @@ fun PlayerScreen(
         // Expanded, aber mit ~400 dp Höhe zu flach für die größte Stufe.
         val largeCanvas = widthSizeClass != WindowWidthSizeClass.Compact &&
             configuration.screenHeightDp >= 600
-        val overlaySize = when {
-            duo || compact -> OverlaySize.Compact
+        // Badges und EXIF bleiben im Paar kompakt, die Uhr nicht: sie soll dieselbe
+        // Größe tragen wie auf einem Einzelbild derselben Fläche.
+        val scenicOverlaySize = when {
+            compact -> OverlaySize.Compact
             largeCanvas -> OverlaySize.Large
             else -> OverlaySize.Regular
         }
+        val overlaySize = if (duo) OverlaySize.Compact else scenicOverlaySize
         val horizontalInset = when (overlaySize) {
             OverlaySize.Compact -> 16.dp
             OverlaySize.Regular -> 28.dp
@@ -430,7 +433,7 @@ fun PlayerScreen(
                         ) {
                             if (state.settings.showClock || clockWeather != null) {
                                 ClockOverlay(
-                                    size = overlaySize,
+                                    size = scenicOverlaySize,
                                     weather = clockWeather,
                                     showClock = state.settings.showClock,
                                     temperatureUnit = temperatureUnit,
