@@ -1,13 +1,62 @@
 {
   "repo": {
-    "timestamp": 1796422032000
+    "timestamp": 1796457273000
   },
   "packages": {
     "io.github.neoscaler.atrium": {
       "metadata": {
-        "lastUpdated": 1796422029000
+        "lastUpdated": 1796457270000
       },
       "versions": {
+        "f78b057a1164edd0fed55d10a99416b1e6fdea625f01759f05afd93e1e50867d": null,
+        "bc7f1f657d174cc6e5f7f549498267d34d1b49d9fdcd7a50978f4b49f93cfa0b": {
+          "added": 1796457270000,
+          "file": {
+            "name": "/atrium-0.15.0.apk",
+            "sha256": "bc7f1f657d174cc6e5f7f549498267d34d1b49d9fdcd7a50978f4b49f93cfa0b",
+            "size": 6494774
+          },
+          "manifest": {
+            "nativecode": [
+              "arm64-v8a",
+              "armeabi-v7a"
+            ],
+            "versionName": "0.15.0",
+            "versionCode": 1500,
+            "usesSdk": {
+              "minSdkVersion": 28,
+              "targetSdkVersion": 36
+            },
+            "signer": {
+              "sha256": [
+                "cca35ce9afcd150bd17dc9925b260d8c761bc81fc22959a71b515ab57c723ac3"
+              ]
+            },
+            "usesPermission": [
+              {
+                "name": "android.permission.INTERNET"
+              },
+              {
+                "name": "android.permission.ACCESS_NETWORK_STATE"
+              },
+              {
+                "name": "android.permission.CAMERA"
+              },
+              {
+                "name": "android.permission.ACCESS_FINE_LOCATION"
+              },
+              {
+                "name": "android.permission.ACCESS_COARSE_LOCATION"
+              },
+              {
+                "name": "android.permission.WAKE_LOCK"
+              },
+              {
+                "name": "io.github.neoscaler.atrium.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+              }
+            ]
+          }
+        },
         "d6ac3bea3b826cf5fca51d2c30419ccf15bdcf51a1d63a75dca5531913891f17": {
           "added": 1796422029000,
           "file": {
