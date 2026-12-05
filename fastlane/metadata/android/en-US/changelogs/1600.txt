@@ -1,0 +1,11 @@
+New: settings: Make the mix calm and cadence-based
+New: settings: Show catalog counts in the server card
+New: settings: Show optional Immich library statistics
+New: design: Give the light scheme clearer surfaces and amber selections
+New: settings: Order exclusions and mix by importance
+New: dream: Add sleep window and burn-in protection
+New: player: Show people, camera and description in photo overlays
+New: settings: Consolidate pool exclusions and add rating filter
+Fixed: settings: Keep photo detail lines independently switchable
+Maintenance: readme: Clarify Immich API key and native screensaver focus
+Maintenance: settings: Cover the dark slate theme in screenshots
