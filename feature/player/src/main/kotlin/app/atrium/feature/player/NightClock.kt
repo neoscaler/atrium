@@ -1,4 +1,4 @@
-package app.atrium.feature.dream
+package app.atrium.feature.player
 
 import android.text.format.DateFormat as AndroidDateFormat
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -17,7 +17,6 @@ import androidx.compose.ui.platform.LocalContext
 import app.atrium.core.model.ClockFormat
 import app.atrium.core.model.clockTimePattern
 import app.atrium.core.model.resolvesTo24Hour
-import app.atrium.feature.player.LocalClock
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.delay

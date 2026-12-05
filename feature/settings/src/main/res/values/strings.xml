@@ -77,6 +77,14 @@
     <string name="settings_night_dim">Dim when dark</string>
     <string name="settings_night_dim_hint">In the screensaver, a dark room switches to a black screen with a dim clock and pauses the slideshow.</string>
     <string name="settings_night_dim_no_sensor">No ambient light sensor on this device.</string>
+    <string name="settings_sleep_window">Sleep window</string>
+    <string name="settings_sleep_window_value">%1$s – %2$s</string>
+    <string name="settings_sleep_window_hint">Black screen with a dim clock between these times.</string>
+    <string name="settings_sleep_start">Starts</string>
+    <string name="settings_sleep_end">Ends</string>
+    <string name="settings_sleep_confirm">Set</string>
+    <string name="settings_burn_in">Burn-in protection</string>
+    <string name="settings_burn_in_hint">Moves clock and overlays a few pixels every few minutes.</string>
     <string name="settings_videos_toggle">Show and play videos</string>
     <string name="settings_video_share">Video share: %1$d %%</string>
     <string name="settings_video_only_hint">Only videos are shown.</string>

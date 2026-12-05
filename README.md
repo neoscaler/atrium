@@ -42,13 +42,15 @@ both with clock, weather and location/EXIF overlays. Sample photos from
 - 🎞️ **Slide transition & Ken Burns**: crossfade between slides, slow zoom on stills
 - ⏱️ **Interval**: 5 s to 10 min per slide
 - 📚 **Pick a source**: whole library, favorites, albums, people or tags — several per group, chosen in one picker
-- 📅 **Year cutoff**: hide everything older than a chosen year (e.g. only photos from 2008 on)
+- 🚫 **Exclusions**: hide albums, people or tags, plus an optional year cutoff and minimum star rating
 - 🧠 **Memories**: “On this day” and birthdays, mixed in by a configurable share
 - 🎥 **Video share**: mix videos into the rotation, or show videos only at 100 %
 - 🕒 **Clock & date overlay**
-- 📍 **Location & EXIF**: city/country and capture date, also on memory slides
+- 📍 **Photo details**: location, date, people, camera and description — each toggleable, also on memory slides
 - 🏷️ **Memory badge**: “N years ago” on memory slides
 - 🌦️ **Weather**: current conditions for the tablet’s location (Open-Meteo, no API key)
+- 🌙 **Sleep window**: a black stage with a dim clock between set hours, tap wakes for 30 s
+- 🛡️ **Burn-in protection**: moves the clock and overlays a few pixels every few minutes
 - 🙂 **Face-aware crop**: keeps the largest face in frame; landscape screens pair two portraits side by side, portrait screens fit the whole photo on a blurred fill
 - 🔒 **API key encrypted**: stored in Android Keystore, never logged
 - 📶 **Quick setup**: LAN auto-discovery, manual fields with autofill, QR scan or deep link
@@ -117,7 +119,10 @@ normal media search.
 - Videos are always muted and play once; the slideshow continues afterwards.
 - Archived and trashed assets are never shown.
 - Memories are your own; partner memories are not exposed by the Immich API.
-- Faces are only used to improve cropping, never uploaded anywhere.
+- A minimum rating also hides unrated photos; memories are filtered by rating as well,
+  but album, person and tag exclusions only apply to the normal pool.
+- Burn-in protection moves only the overlays, never the photo or its Ken Burns motion.
+- Faces are used to improve cropping and to show names on the photo, never uploaded anywhere.
 - Weather uses the tablet’s current location; only those coordinates are sent to
   Open-Meteo. Nothing else leaves the device.
 - No writing, uploading or deleting: atrium is display-only.

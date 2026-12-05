@@ -208,6 +208,23 @@ class SettingsScreenshotTest {
     }
 
     @Test
+    @Config(qualifiers = "w1920dp-h1440dp-xlarge-mdpi")
+    fun `night settings`() {
+        snap("settings/settings_07_night.png") {
+            render(
+                makeViewModel(
+                    AppSettings(
+                        sleepWindowEnabled = true,
+                        sleepStartMinute = 22 * 60,
+                        sleepEndMinute = 7 * 60,
+                        burnInProtectionEnabled = true,
+                    ),
+                ),
+            )()
+        }
+    }
+
+    @Test
     fun `source picker`() {
         snap("settings/settings_05_settings_state.png") {
             render(

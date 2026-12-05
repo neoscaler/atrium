@@ -40,6 +40,7 @@ import java.io.File
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import java.time.LocalDateTime
+import java.time.LocalTime
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -262,6 +263,29 @@ class PlayerScreenshotTest {
             ),
         )
         snap("player/metadata_phone_compact.png") { render(viewModel, imageLoader, exoPlayer)() }
+    }
+
+    @Test
+    fun `sleep overlay`() {
+        val now = LocalTime.now()
+        val minute = now.hour * 60 + now.minute
+        val viewModel = makeViewModel(
+            context,
+            settings = AppSettings(
+                displayIntervalSeconds = 3600,
+                showVideos = false,
+                showClock = false,
+                showWeather = false,
+                showExif = false,
+                poolMix = PoolMix.RECENT,
+                sleepWindowEnabled = true,
+                sleepStartMinute = (minute - 5 + 24 * 60) % (24 * 60),
+                sleepEndMinute = (minute + 5) % (24 * 60),
+            ),
+        )
+        snap("player/sleep_overlay.png") {
+            render(viewModel, ImageLoader.Builder(context).build(), noopExoPlayer())()
+        }
     }
 
     /** Status cards: feed errors and the empty feed — the black-screen states. */

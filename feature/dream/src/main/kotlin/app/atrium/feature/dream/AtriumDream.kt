@@ -41,7 +41,9 @@ import app.atrium.domain.ImmichRepository
 import app.atrium.domain.LocationRepository
 import app.atrium.domain.WeatherRepository
 import app.atrium.feature.player.AssetFeed
+import app.atrium.feature.player.NightClock
 import app.atrium.feature.player.PlayerScreen
+import app.atrium.feature.player.burnInDrift
 import app.atrium.feature.player.PlayerViewModel
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -114,9 +116,11 @@ class AtriumDream : DreamService() {
                 AtriumTheme(darkTheme = true) {
                     val settings by settingsRepository.settings.collectAsState(initial = null)
                     val dark by nightWatcher.isDim.collectAsState()
+                    val playerState by playerViewModel.state.collectAsState()
                     // Antippen weckt für 30 s: hell, Fotos laufen weiter, dann zurück in die Nacht.
                     var forceAwake by remember { mutableStateOf(false) }
-                    val nightMode = settings?.nightDimEnabled == true && dark && !forceAwake
+                    val sleeping = playerState.sleeping
+                    val nightMode = ((settings?.nightDimEnabled == true && dark) || sleeping) && !forceAwake
 
                     LaunchedEffect(dark) { if (!dark) forceAwake = false }
                     LaunchedEffect(forceAwake) {
@@ -143,6 +147,8 @@ class AtriumDream : DreamService() {
                             imageLoader = mediaFactory.imageLoader,
                             exoPlayer = exoPlayer,
                             viewModel = playerViewModel,
+                            // Der Dream zeichnet seine eigene Uhr über schwarzem Grund.
+                            sleepOverlay = false,
                         )
                         AnimatedVisibility(
                             visible = nightMode,
@@ -159,7 +165,12 @@ class AtriumDream : DreamService() {
                                     },
                                 contentAlignment = Alignment.Center,
                             ) {
-                                NightClock(clockFormat = settings?.clockFormat ?: ClockFormat.AUTO)
+                                NightClock(
+                                    clockFormat = settings?.clockFormat ?: ClockFormat.AUTO,
+                                    modifier = Modifier.burnInDrift(
+                                        settings?.burnInProtectionEnabled == true,
+                                    ),
+                                )
                             }
                         }
                     }

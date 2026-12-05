@@ -1,5 +1,6 @@
 package app.atrium.feature.settings
 
+import android.text.format.DateFormat as AndroidDateFormat
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -29,6 +31,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,6 +48,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.atrium.core.model.AppSettings
+import app.atrium.core.model.MINUTES_PER_DAY
 import app.atrium.core.model.ClockFormat
 import app.atrium.core.model.MemoryKind
 import app.atrium.core.model.PoolMix
@@ -54,6 +58,7 @@ import app.atrium.core.model.resetMix
 import app.atrium.core.model.resolve
 import app.atrium.core.model.withMemoryKindToggled
 import com.composables.icons.lucide.R as LucideR
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -226,6 +231,7 @@ internal fun ScreensaverNightSection(
     hasLightSensor: Boolean,
     onUpdate: ((AppSettings) -> AppSettings) -> Unit,
 ) {
+    var editingTime by remember { mutableStateOf<SleepTime?>(null) }
     SectionCard(stringResource(R.string.settings_night_section)) {
         ScreensaverRow(state = screensaverState)
         ToggleRow(
@@ -244,7 +250,142 @@ internal fun ScreensaverNightSection(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+
+        ToggleRow(
+            label = stringResource(R.string.settings_sleep_window),
+            checked = settings.sleepWindowEnabled,
+        ) { onUpdate { s -> s.copy(sleepWindowEnabled = it) } }
+        if (settings.sleepWindowEnabled) {
+            Text(
+                text = stringResource(
+                    R.string.settings_sleep_window_value,
+                    formatMinuteOfDay(settings.sleepStartMinute),
+                    formatMinuteOfDay(settings.sleepEndMinute),
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        SleepTimeRow(
+            label = stringResource(R.string.settings_sleep_start),
+            minute = settings.sleepStartMinute,
+            enabled = settings.sleepWindowEnabled,
+            onClick = { editingTime = SleepTime.START },
+        )
+        SleepTimeRow(
+            label = stringResource(R.string.settings_sleep_end),
+            minute = settings.sleepEndMinute,
+            enabled = settings.sleepWindowEnabled,
+            onClick = { editingTime = SleepTime.END },
+        )
+        Text(
+            text = stringResource(R.string.settings_sleep_window_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
+        ToggleRow(
+            label = stringResource(R.string.settings_burn_in),
+            checked = settings.burnInProtectionEnabled,
+        ) { onUpdate { s -> s.copy(burnInProtectionEnabled = it) } }
+        Text(
+            text = stringResource(R.string.settings_burn_in_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
+        editingTime?.let { which ->
+            SleepTimeDialog(
+                initialMinute = if (which == SleepTime.START) settings.sleepStartMinute else settings.sleepEndMinute,
+                onDismiss = { editingTime = null },
+                onConfirm = { minute ->
+                    onUpdate { s ->
+                        if (which == SleepTime.START) {
+                            s.copy(sleepStartMinute = minute)
+                        } else {
+                            s.copy(sleepEndMinute = minute)
+                        }
+                    }
+                    editingTime = null
+                },
+            )
+        }
     }
+}
+
+private enum class SleepTime { START, END }
+
+@Composable
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+private fun SleepTimeRow(
+    label: String,
+    minute: Int,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .heightIn(min = 48.dp)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) {}
+            .padding(horizontal = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge,
+            color = if (enabled) {
+                MaterialTheme.colorScheme.onSurface
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+        )
+        Text(
+            text = formatMinuteOfDay(minute),
+            style = MaterialTheme.typography.bodyLarge,
+            color = if (enabled) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+        )
+    }
+}
+
+@Composable
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+private fun SleepTimeDialog(
+    initialMinute: Int,
+    onDismiss: () -> Unit,
+    onConfirm: (Int) -> Unit,
+) {
+    val context = LocalContext.current
+    val state = androidx.compose.material3.rememberTimePickerState(
+        initialHour = initialMinute.coerceIn(0, MINUTES_PER_DAY - 1) / 60,
+        initialMinute = initialMinute.coerceIn(0, MINUTES_PER_DAY - 1) % 60,
+        is24Hour = AndroidDateFormat.is24HourFormat(context),
+    )
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.settings_sleep_window)) },
+        text = { TimePicker(state = state) },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(state.hour * 60 + state.minute) }) {
+                Text(stringResource(R.string.settings_sleep_confirm))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_cancel)) }
+        },
+    )
+}
+
+private fun formatMinuteOfDay(minute: Int): String {
+    val safe = minute.coerceIn(0, MINUTES_PER_DAY - 1)
+    return String.format(Locale.getDefault(), "%02d:%02d", safe / 60, safe % 60)
 }
 
 @Composable

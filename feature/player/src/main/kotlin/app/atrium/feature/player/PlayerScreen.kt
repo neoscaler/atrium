@@ -3,6 +3,9 @@ package app.atrium.feature.player
 import android.content.Context
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -85,14 +88,26 @@ private const val SWIPE_HINT_LINGER_MS = 3_000L
 /** Sichtbare Naht zwischen den beiden Bildern eines Querformat-Paars. */
 private val PAIR_GAP = 2.dp
 
+private const val SLEEP_WAKE_MS = 30_000L
+
 @Composable
 fun PlayerScreen(
     onOpenSettings: () -> Unit,
     imageLoader: coil3.ImageLoader,
     exoPlayer: ExoPlayer,
     viewModel: PlayerViewModel = hiltViewModel(),
+    sleepOverlay: Boolean = true,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    // Antippen weckt aus dem Schlafffenster für 30 s, danach wieder schwarz.
+    var sleepAwake by remember { mutableStateOf(false) }
+    LaunchedEffect(state.sleeping) { if (!state.sleeping) sleepAwake = false }
+    LaunchedEffect(sleepAwake) {
+        if (sleepAwake) {
+            delay(SLEEP_WAKE_MS)
+            sleepAwake = false
+        }
+    }
 
     LaunchedEffect(state.showControls) {
         if (state.showControls) {
@@ -263,7 +278,7 @@ fun PlayerScreen(
                         exoPlayer = exoPlayer,
                         onEnded = { viewModel.onVideoEnded(asset.id) },
                         onSkipped = { viewModel.onVideoFailed(asset.id) },
-                        paused = state.nightDim,
+                        paused = state.nightDim || state.sleeping,
                     )
                 }
             }
@@ -362,7 +377,8 @@ fun PlayerScreen(
                     .align(Alignment.TopStart)
                     .fillMaxWidth()
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical))
-                    .padding(horizontal = horizontalInset, vertical = verticalInset),
+                    .padding(horizontal = horizontalInset, vertical = verticalInset)
+                    .burnInDrift(state.settings.burnInProtectionEnabled),
                 horizontalArrangement = Arrangement.spacedBy(PAIR_GAP),
             ) {
                 badges.forEachIndexed { index, asset ->
@@ -399,7 +415,8 @@ fun PlayerScreen(
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical))
-                    .padding(horizontal = horizontalInset, vertical = verticalInset),
+                    .padding(horizontal = horizontalInset, vertical = verticalInset)
+                    .burnInDrift(state.settings.burnInProtectionEnabled),
                 verticalAlignment = Alignment.Bottom,
             ) {
                 if (duoPair != null) {
@@ -473,12 +490,35 @@ fun PlayerScreen(
             }
         }
 
+        val showSleepOverlay = state.sleeping && sleepOverlay && !sleepAwake
+        AnimatedVisibility(
+            visible = showSleepOverlay,
+            enter = fadeIn(tween(1_200)),
+            exit = fadeOut(tween(800)),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black)
+                    .pointerInput(Unit) {
+                        detectTapGestures { sleepAwake = true }
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                NightClock(
+                    clockFormat = state.settings.clockFormat,
+                    modifier = Modifier.burnInDrift(state.settings.burnInProtectionEnabled),
+                )
+            }
+        }
+
         // Settings-Zahnrad oben links, nur solange die Controls sichtbar sind.
         // Es bekommt einen eigenen Kreis-Scrim, damit es auch ohne obere Leiste lesbar ist.
         // Nur vertikale Safe-Insets, damit das Zahnrad an derselben 28-dp-Kante sitzt wie
         // Chips und Uhr — horizontale Cutout-Insets würden es nach rechts schieben.
         AnimatedVisibility(
-            visible = state.showControls,
+            visible = state.showControls && !state.sleeping,
             enter = controlsEnterTransition,
             exit = controlsExitTransition,
             modifier = Modifier.fillMaxSize(),
@@ -512,7 +552,7 @@ fun PlayerScreen(
         // Swipe-Hinweis unten mittig, unabhängig von den Controls: bleibt während
         // der Geste und SWIPE_HINT_LINGER_MS nach dem letzten Wisch stehen.
         AnimatedVisibility(
-            visible = swipeHintVisible,
+            visible = swipeHintVisible && !state.sleeping,
             enter = controlsEnterTransition,
             exit = controlsExitTransition,
             modifier = Modifier.fillMaxSize(),

@@ -77,6 +77,14 @@
     <string name="settings_night_dim">Bei Dunkelheit dimmen</string>
     <string name="settings_night_dim_hint">Im Bildschirmschoner wechselt ein dunkler Raum auf einen schwarzen Bildschirm mit gedimmter Uhr und hält die Diashow an.</string>
     <string name="settings_night_dim_no_sensor">Dieses Gerät hat keinen Umgebungslichtsensor.</string>
+    <string name="settings_sleep_window">Schlafffenster</string>
+    <string name="settings_sleep_window_value">%1$s – %2$s</string>
+    <string name="settings_sleep_window_hint">Schwarzer Bildschirm mit gedimmter Uhr zwischen diesen Zeiten.</string>
+    <string name="settings_sleep_start">Beginnt</string>
+    <string name="settings_sleep_end">Endet</string>
+    <string name="settings_sleep_confirm">Übernehmen</string>
+    <string name="settings_burn_in">Einbrennschutz</string>
+    <string name="settings_burn_in_hint">Verschiebt Uhr und Overlays alle paar Minuten um wenige Pixel.</string>
     <string name="settings_videos_toggle">Videos anzeigen und abspielen</string>
     <string name="settings_video_share">Video-Anteil: %1$d %%</string>
     <string name="settings_video_only_hint">Es werden nur Videos gezeigt.</string>

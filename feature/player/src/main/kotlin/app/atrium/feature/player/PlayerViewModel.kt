@@ -11,11 +11,13 @@ import app.atrium.core.model.FaceBox
 import app.atrium.core.model.MediaAsset
 import app.atrium.core.model.MediaKind
 import app.atrium.core.model.WeatherNow
+import app.atrium.core.model.isSleepMinute
 import app.atrium.domain.WeatherRepository
 import app.atrium.domain.AppSettingsRepository
 import app.atrium.domain.ImmichRepository
 import app.atrium.domain.LocationRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.LocalTime
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Job
@@ -45,6 +47,8 @@ class PlayerViewModel @Inject constructor(
         val isPlaying: Boolean = true,
         /** Bildschirmschoner im Nachtmodus: Slideshow steht, bis es wieder hell wird. */
         val nightDim: Boolean = false,
+        /** Schlafffenster aktiv: schwarze Bühne mit gedimmter Uhr. */
+        val sleeping: Boolean = false,
         val showControls: Boolean = false,
         // Faces pro Asset-ID: bleiben beim Advance stabil, damit das ausgleitende Bild
         // mitten in der Slide-Transition nicht den Fokus wechselt
@@ -77,6 +81,7 @@ class PlayerViewModel @Inject constructor(
         const val ERROR_RETRY_MS = 30_000L
         /** Next page is requested this many slides before the end of the list. */
         const val APPEND_THRESHOLD = 20
+        const val SLEEP_CHECK_MS = 15_000L
     }
 
     init {
@@ -103,14 +108,33 @@ class PlayerViewModel @Inject constructor(
                         delay(ERROR_RETRY_MS)
                         if (_state.value.error != null && !_state.value.loading) reload()
                     }
-                    s.isPlaying && !s.nightDim && current != null && current.kind == MediaKind.IMAGE -> {
+                    s.isPlaying && !s.nightDim && !s.sleeping &&
+                        current != null && current.kind == MediaKind.IMAGE -> {
                         delay(s.settings.displayIntervalSeconds * 1000L)
-                        if (_state.value.isPlaying && _state.value.current?.id == current.id) {
+                        if (_state.value.isPlaying && !_state.value.sleeping &&
+                            _state.value.current?.id == current.id
+                        ) {
                             advance()
                         }
                     }
                     else -> delay(500)
                 }
+            }
+        }
+        viewModelScope.launch {
+            // Eigener Takt, damit das Fenster auch während einer langen Anzeigedauer greift.
+            while (true) {
+                val settings = _state.value.settings
+                val now = LocalTime.now()
+                val sleeping = settings.sleepWindowEnabled && isSleepMinute(
+                    minuteOfDay = now.hour * 60 + now.minute,
+                    startMinute = settings.sleepStartMinute,
+                    endMinute = settings.sleepEndMinute,
+                )
+                if (sleeping != _state.value.sleeping) {
+                    _state.update { it.copy(sleeping = sleeping) }
+                }
+                delay(SLEEP_CHECK_MS)
             }
         }
         viewModelScope.launch {
@@ -215,8 +239,8 @@ class PlayerViewModel @Inject constructor(
     private fun advance(respectNightDim: Boolean) {
         val state = _state.value
         if (state.pages.isEmpty()) return
-        // Im Nachtmodus bleibt das aktuelle Bild stehen.
-        if (respectNightDim && state.nightDim) return
+        // Im Nachtmodus und im Schlafffenster bleibt das aktuelle Bild stehen.
+        if (respectNightDim && (state.nightDim || state.sleeping)) return
         val appendAt = (state.pages.size - 1 - APPEND_THRESHOLD).coerceAtLeast(0)
         if (state.index >= appendAt) requestNextPage()
         _state.update { s ->
