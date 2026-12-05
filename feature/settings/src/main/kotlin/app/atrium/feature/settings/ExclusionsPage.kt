@@ -77,26 +77,6 @@ internal fun ExclusionsPage(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        item(key = "time-label") { SectionLabel(stringResource(R.string.settings_exclusions_time)) }
-        item(key = "year") {
-            YearCutoffRow(
-                year = settings.takenFromYear,
-                onYearChange = { year -> onUpdate { s -> s.copy(takenFromYear = year) } },
-            )
-        }
-        item(key = "rating") {
-            RatingRow(
-                rating = settings.minRating,
-                onRatingChange = { rating -> onUpdate { s -> s.copy(minRating = rating) } },
-            )
-            Text(
-                text = stringResource(R.string.settings_exclusions_rating_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(bottom = 8.dp),
-            )
-        }
-        item(key = "divider") { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
         item(key = "sources-label") {
             SectionLabel(stringResource(R.string.settings_exclusions_sources))
         }
@@ -170,6 +150,29 @@ internal fun ExclusionsPage(
                     SourceStatusText(stringResource(R.string.picker_no_entries))
                 }
             }
+        }
+
+        item(key = "divider") { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
+        item(key = "filters-label") {
+            SectionLabel(stringResource(R.string.settings_exclusions_filters))
+        }
+        item(key = "rating") {
+            RatingRow(
+                rating = settings.minRating,
+                onRatingChange = { rating -> onUpdate { s -> s.copy(minRating = rating) } },
+            )
+            Text(
+                text = stringResource(R.string.settings_exclusions_rating_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
+        }
+        item(key = "year") {
+            YearCutoffRow(
+                year = settings.takenFromYear,
+                onYearChange = { year -> onUpdate { s -> s.copy(takenFromYear = year) } },
+            )
         }
 
         if (settings.hasActiveExclusions) {

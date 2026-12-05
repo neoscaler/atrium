@@ -20,12 +20,13 @@
     <string name="settings_mix">Mix</string>
     <string name="settings_mix_hint">Videos, memories, recent share</string>
     <string name="settings_mix_reset">Reset mix</string>
+    <string name="settings_mix_order">Order</string>
     <string name="settings_timing_section">Timing &amp; motion</string>
     <string name="settings_night_section">Screensaver &amp; night</string>
     <string name="settings_exclusions_title">Exclusions</string>
     <string name="settings_exclusions_hint">Hide photos by year, rating, albums, people or tags</string>
-    <string name="settings_exclusions_time">Time</string>
     <string name="settings_exclusions_sources">Sources to hide</string>
+    <string name="settings_exclusions_filters">Filters</string>
     <string name="settings_exclusions_rating">Minimum rating</string>
     <string name="settings_exclusions_rating_value">%1$d stars and up</string>
     <string name="settings_exclusions_rating_hint">Unrated photos are hidden when a minimum is set.</string>

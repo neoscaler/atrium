@@ -20,12 +20,13 @@
     <string name="settings_mix">Mischung</string>
     <string name="settings_mix_hint">Videos, Erinnerungen, Anteil neuer Fotos</string>
     <string name="settings_mix_reset">Mischung zurücksetzen</string>
+    <string name="settings_mix_order">Reihenfolge</string>
     <string name="settings_timing_section">Zeit &amp; Bewegung</string>
     <string name="settings_night_section">Bildschirmschoner &amp; Nacht</string>
     <string name="settings_exclusions_title">Ausschlüsse</string>
     <string name="settings_exclusions_hint">Fotos nach Jahr, Bewertung, Alben, Personen oder Tags ausblenden</string>
-    <string name="settings_exclusions_time">Zeit</string>
     <string name="settings_exclusions_sources">Ausgeblendete Quellen</string>
+    <string name="settings_exclusions_filters">Filter</string>
     <string name="settings_exclusions_rating">Mindestbewertung</string>
     <string name="settings_exclusions_rating_value">%1$d Sterne und mehr</string>
     <string name="settings_exclusions_rating_hint">Unbewertete Fotos bleiben verborgen, sobald ein Minimum gesetzt ist.</string>

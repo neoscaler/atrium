@@ -611,13 +611,14 @@ internal fun MixPage(
         modifier = modifier.verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        PreferRecentRow(settings, onUpdate)
-
-        HorizontalDivider()
-
         SectionLabel(stringResource(R.string.settings_also_included))
         VideosBlock(settings, onUpdate)
         MemoriesBlock(settings, onUpdate)
+
+        HorizontalDivider()
+
+        SectionLabel(stringResource(R.string.settings_mix_order))
+        PreferRecentRow(settings, onUpdate)
 
         TextButton(
             onClick = { onUpdate { s -> s.resetMix() } },
