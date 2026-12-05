@@ -20,6 +20,7 @@ import app.atrium.core.model.Tag
 import app.atrium.core.model.VideoMix
 import app.atrium.core.model.yearStartIso
 import app.atrium.domain.ImmichRepository
+import app.atrium.domain.ShowHistoryRepository
 import java.time.LocalDateTime
 import kotlin.random.Random
 import kotlinx.coroutines.runBlocking
@@ -80,6 +81,21 @@ class AssetFeedTest {
             LibraryStats(total = 0, images = 0, videos = 0, poolTotal = 0)
     }
 
+    private class FakeHistory(initial: Set<String> = emptySet()) : ShowHistoryRepository {
+        val ids = LinkedHashSet(initial)
+        val recorded = mutableListOf<String>()
+
+        override suspend fun recentAssets(): Set<String> = ids.toSet()
+
+        override suspend fun recordShown(assetIds: Collection<String>) {
+            recorded += assetIds
+            assetIds.forEach { id ->
+                ids.remove(id)
+                ids.add(id)
+            }
+        }
+    }
+
     private fun asset(
         id: String,
         takenAt: String? = null,
@@ -103,7 +119,10 @@ class AssetFeedTest {
         videoUrl = if (kind == MediaKind.VIDEO) "v" else null,
     )
 
-    private fun feed(repo: ImmichRepository) = AssetFeed(repo, AppDispatchers())
+    private fun feed(
+        repo: ImmichRepository,
+        history: FakeHistory = FakeHistory(),
+    ) = AssetFeed(repo, AppDispatchers(), history)
 
     private suspend fun AssetFeed.firstPage(
         settings: AppSettings,
@@ -582,6 +601,55 @@ class AssetFeedTest {
         assertEquals(3, only.size)
         assertTrue(only.all { it.kind == MediaKind.VIDEO })
         assertEquals(listOf(MediaKind.VIDEO), repo.queries.map { it.mediaKind })
+    }
+
+    @Test
+    fun `Historie ueberspringt zuletzt gezeigte Fotos`() = runBlocking {
+        val repo = FakeRepo(search = { (1..6).map { asset("p$it") } })
+        val history = FakeHistory(setOf("p1", "p2", "p3"))
+        val result = feed(repo, history).firstPage(
+            quietVideos().copy(poolMix = PoolMix.RECENT, memoryTypes = emptySet()),
+        )
+
+        assertEquals(setOf("p4", "p5", "p6"), result.map { it.id }.toSet())
+    }
+
+    @Test
+    fun `Gezeigte Fotos landen in der Historie`() = runBlocking {
+        val repo = FakeRepo(search = { listOf(asset("p1"), asset("p2")) })
+        val history = FakeHistory()
+        feed(repo, history).firstPage(
+            quietVideos().copy(poolMix = PoolMix.RECENT, memoryTypes = emptySet()),
+        )
+
+        assertEquals(setOf("p1", "p2"), history.recorded.toSet())
+    }
+
+    @Test
+    fun `Deckt die Historie den Pool, startet die Sitzung ohne Historie`() = runBlocking {
+        val repo = FakeRepo(search = { listOf(asset("p1"), asset("p2"), asset("p3")) })
+        val history = FakeHistory(setOf("p1", "p2", "p3"))
+        val result = feed(repo, history).firstPage(
+            quietVideos().copy(poolMix = PoolMix.RECENT, memoryTypes = emptySet()),
+        )
+
+        assertEquals(setOf("p1", "p2", "p3"), result.map { it.id }.toSet())
+    }
+
+    @Test
+    fun `Random-Wiederholungen beenden die Sitzung`() = runBlocking {
+        val repo = FakeRepo(
+            search = { listOf(asset("i1")) },
+            random = { listOf(asset("i1"), asset("i2")) },
+        )
+        val session = feed(repo).session(quietVideos().copy(memoryTypes = emptySet()))
+
+        val first = session.nextPage().getOrThrow()
+        val second = session.nextPage().getOrThrow()
+
+        assertEquals(setOf("i1", "i2"), first.assets.map { it.id }.toSet())
+        assertFalse(second.hasMore)
+        assertTrue(second.assets.isEmpty())
     }
 
     private fun List<Int>.groupByConsecutive(): List<Int> {

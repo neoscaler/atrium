@@ -16,6 +16,7 @@ import app.atrium.core.model.captureInstant
 import app.atrium.core.model.toAssetQuery
 import app.atrium.core.model.yearStartInstant
 import app.atrium.domain.ImmichRepository
+import app.atrium.domain.ShowHistoryRepository
 import java.time.LocalDateTime
 import java.time.OffsetDateTime
 import javax.inject.Inject
@@ -38,10 +39,15 @@ data class FeedPage(
  * Assets are loaded in small pages on demand ([Session.nextPage]) instead of
  * fetching the whole pool at once, so only the metadata close to the slideshow
  * is transferred. Callers must invoke [Session.nextPage] sequentially.
+ *
+ * Assets from the last [ShowHistoryRepository] window are skipped, so a new
+ * session continues behind what was already on screen instead of restarting at
+ * the newest photos.
  */
 class AssetFeed @Inject constructor(
     private val repository: ImmichRepository,
     private val dispatchers: AppDispatchers,
+    private val showHistory: ShowHistoryRepository,
 ) {
     fun session(
         settings: AppSettings,
@@ -55,11 +61,15 @@ class AssetFeed @Inject constructor(
         private val now: LocalDateTime,
     ) {
         private val seen = HashSet<String>()
+        private var recent: Set<String> = emptySet()
+        private var historyLoaded = false
+        private var ignoreHistory = false
         private var imageCursor: String? = null
         private var videoCursor: String? = null
         private var imagesExhausted = false
         private var videosExhausted = false
         private var randomUnavailable = false
+        private var randomExhausted = false
         private var imageLabel: MediaSource? = null
         private var memoriesLoaded = false
         private var memoryPool: List<MediaAsset> = emptyList()
@@ -69,13 +79,21 @@ class AssetFeed @Inject constructor(
 
         suspend fun nextPage(): Result<FeedPage> = withContext(dispatchers.io) {
             try {
+                loadHistory()
                 var page: List<MediaAsset> = emptyList()
                 var attempt = 0
                 while (attempt < MAX_PAGE_ATTEMPTS) {
-                    page = buildPage()
+                    page = buildPage(respectHistory = !ignoreHistory)
                     if (page.isNotEmpty() || !hasMore()) break
                     attempt++
                 }
+                if (page.isEmpty() && imagesExhausted && !ignoreHistory && recent.isNotEmpty()) {
+                    // Historie deckt den sichtbaren Bereich: einmal ohne Sichtfenster neu scannen.
+                    ignoreHistory = true
+                    resetCursors()
+                    page = buildPage(respectHistory = false)
+                }
+                if (page.isEmpty() && isPoolExhausted()) randomExhausted = true
                 Result.success(FeedPage(page, hasMore = page.isNotEmpty() && hasMore()))
             } catch (e: CancellationException) {
                 throw e
@@ -84,17 +102,17 @@ class AssetFeed @Inject constructor(
             }
         }
 
-        private suspend fun buildPage(): List<MediaAsset> {
+        private suspend fun buildPage(respectHistory: Boolean): List<MediaAsset> {
             val ordered = if (settings.videoMix.videoOnly) {
-                takeVideos(baseCount = 0)
+                takeVideos(baseCount = 0, respectHistory = respectHistory)
                     .shuffled(random)
                     .map { it.copy(source = MediaSource(MediaSourceKind.VIDEO)) }
             } else {
                 val source = imageSource()
-                val images = fetchImages()
+                val images = fetchImages(respectHistory)
                     .shuffled(random)
                     .map { it.copy(source = source) }
-                val videos = takeVideos(images.size)
+                val videos = takeVideos(images.size, respectHistory)
                     .shuffled(random)
                     .map { it.copy(source = MediaSource(MediaSourceKind.VIDEO)) }
                 scheduleMemoryBlocks(mergeVideos(images, videos))
@@ -104,25 +122,55 @@ class AssetFeed @Inject constructor(
                 .filter { it.source?.kind == MediaSourceKind.MEMORY }
                 .map { it.id }
                 .toSet()
-            return ordered
+            val emitted = ordered
                 .filter { asset ->
-                    if (asset.source?.kind != MediaSourceKind.MEMORY && asset.id in memoryIds) {
-                        false
-                    } else {
-                        seen.add(asset.id)
+                    when {
+                        asset.source?.kind != MediaSourceKind.MEMORY && asset.id in memoryIds -> false
+                        asset.id in seen -> false
+                        respectHistory && asset.id in recent -> false
+                        else -> {
+                            seen.add(asset.id)
+                            true
+                        }
                     }
                 }
                 .map { it.withFreshness(now) }
+            rememberShown(emitted.map { it.id })
+            return emitted
         }
 
-        private suspend fun fetchImages(): List<MediaAsset> {
+        private suspend fun loadHistory() {
+            if (historyLoaded) return
+            historyLoaded = true
+            recent = try {
+                showHistory.recentAssets()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                AppLogger.e("AssetFeed", "show history unavailable", e)
+                emptySet()
+            }
+        }
+
+        private suspend fun rememberShown(ids: List<String>) {
+            if (ids.isEmpty()) return
+            try {
+                showHistory.recordShown(ids)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                AppLogger.e("AssetFeed", "show history write failed", e)
+            }
+        }
+
+        private suspend fun fetchImages(respectHistory: Boolean): List<MediaAsset> {
             val recentPart = if (settings.poolMix == PoolMix.RECENT) PAGE_SIZE else RECENT_PART
             val sampled = suspend { randomAssets(MediaKind.IMAGE, RANDOM_PART) }
             return when (settings.poolMix) {
-                PoolMix.RECENT -> recentImages(recentPart)
+                PoolMix.RECENT -> recentImages(recentPart, respectHistory)
                 // Ohne Random-Endpoint (Immich < 3.2) bleibt die neueste Auswahl statt eines leeren Pools.
-                PoolMix.RANDOM -> sampled() ?: recentImages(PAGE_SIZE)
-                PoolMix.BALANCED -> recentImages(recentPart) + (sampled() ?: emptyList())
+                PoolMix.RANDOM -> sampled() ?: recentImages(PAGE_SIZE, respectHistory)
+                PoolMix.BALANCED -> recentImages(recentPart, respectHistory) + (sampled() ?: emptyList())
             }
         }
 
@@ -131,18 +179,28 @@ class AssetFeed @Inject constructor(
          * Videos wandert als Rest in die nächste Seite. Ein Video landet immer in
          * einer eigenen Lücke, damit nie zwei direkt hintereinander laufen.
          */
-        private suspend fun takeVideos(baseCount: Int): List<MediaAsset> {
+        private suspend fun takeVideos(baseCount: Int, respectHistory: Boolean): List<MediaAsset> {
             val mix = settings.videoMix
             if (!mix.videosEnabled) return emptyList()
-            if (mix.videoOnly) return fetchVideos(VIDEO_ONLY_PAGE_SIZE)
+            if (mix.videoOnly) return fetchVideos(VIDEO_ONLY_PAGE_SIZE, respectHistory)
 
             val count = nextVideoCount(baseCount)
             if (count <= 0) return emptyList()
-            if (videoQueue.isEmpty()) {
-                videoQueue.addAll(fetchVideos(maxOf(count, MIN_VIDEO_CHUNK)))
-            }
             val result = ArrayList<MediaAsset>(count)
-            while (result.size < count && videoQueue.isNotEmpty()) result += videoQueue.removeFirst()
+            var attempts = 0
+            while (result.size < count && attempts < MAX_VIDEO_FILL_ATTEMPTS) {
+                if (videoQueue.isEmpty()) {
+                    val fetched = fetchVideos(maxOf(count - result.size, MIN_VIDEO_CHUNK), respectHistory)
+                    if (fetched.isEmpty()) break
+                    videoQueue.addAll(fetched)
+                }
+                while (result.size < count && videoQueue.isNotEmpty()) {
+                    val video = videoQueue.removeFirst()
+                    if (video.id in seen || (respectHistory && video.id in recent)) continue
+                    result += video
+                }
+                attempts++
+            }
             if (result.size < count) videoCarry = 0.0
             return result
         }
@@ -156,15 +214,20 @@ class AssetFeed @Inject constructor(
             return count
         }
 
-        private suspend fun fetchVideos(size: Int): List<MediaAsset> {
+        private suspend fun fetchVideos(size: Int, respectHistory: Boolean): List<MediaAsset> {
             if (size <= 0) return emptyList()
             val recentPart = if (size == 1) 1 else (size * 2 / 3).coerceAtLeast(1)
             val randomPart = size - recentPart
             return when (settings.poolMix) {
-                PoolMix.RECENT -> recentVideos(size)
-                PoolMix.RANDOM -> randomAssets(MediaKind.VIDEO, size) ?: recentVideos(size)
-                PoolMix.BALANCED -> recentVideos(recentPart) +
-                    if (randomPart > 0) randomAssets(MediaKind.VIDEO, randomPart) ?: emptyList() else emptyList()
+                PoolMix.RECENT -> recentVideos(size, respectHistory)
+                PoolMix.RANDOM -> randomAssets(MediaKind.VIDEO, size)
+                    ?: recentVideos(size, respectHistory)
+                PoolMix.BALANCED -> recentVideos(recentPart, respectHistory) +
+                    if (randomPart > 0) {
+                        randomAssets(MediaKind.VIDEO, randomPart) ?: emptyList()
+                    } else {
+                        emptyList()
+                    }
             }
         }
 
@@ -235,6 +298,14 @@ class AssetFeed @Inject constructor(
                         settings.minRating?.let { (asset.rating ?: -1) >= it } ?: true
                     }
                     .distinctBy { it.id }
+                    .shuffled(random)
+                    .let { pool ->
+                        if (ignoreHistory) {
+                            pool
+                        } else {
+                            pool.filterNot { it.id in recent }.ifEmpty { pool }
+                        }
+                    }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -243,25 +314,36 @@ class AssetFeed @Inject constructor(
             }
         }
 
-        private suspend fun recentImages(size: Int): List<MediaAsset> {
-            if (imagesExhausted) return emptyList()
-            val page = repository.searchAssets(query(MediaKind.IMAGE, size, imageCursor))
-            imageCursor = page.nextCursor
-            if (page.nextCursor == null) imagesExhausted = true
-            return page.items
+        /** Blättert über Seiten, die nur bereits gezeigte Assets enthalten. */
+        private suspend fun recentImages(size: Int, respectHistory: Boolean): List<MediaAsset> {
+            var scanned = 0
+            while (!imagesExhausted && scanned < MAX_HISTORY_SKIP_PAGES) {
+                val page = repository.searchAssets(query(MediaKind.IMAGE, size, imageCursor))
+                imageCursor = page.nextCursor
+                if (page.nextCursor == null) imagesExhausted = true
+                val fresh = if (respectHistory) page.items.filterNot { it.id in recent } else page.items
+                if (fresh.isNotEmpty() || imagesExhausted) return fresh
+                scanned++
+            }
+            return emptyList()
         }
 
-        private suspend fun recentVideos(size: Int): List<MediaAsset> {
-            if (videosExhausted) return emptyList()
-            val page = repository.searchAssets(query(MediaKind.VIDEO, size, videoCursor))
-            videoCursor = page.nextCursor
-            if (page.nextCursor == null) videosExhausted = true
-            return page.items
+        private suspend fun recentVideos(size: Int, respectHistory: Boolean): List<MediaAsset> {
+            var scanned = 0
+            while (!videosExhausted && scanned < MAX_HISTORY_SKIP_PAGES) {
+                val page = repository.searchAssets(query(MediaKind.VIDEO, size, videoCursor))
+                videoCursor = page.nextCursor
+                if (page.nextCursor == null) videosExhausted = true
+                val fresh = if (respectHistory) page.items.filterNot { it.id in recent } else page.items
+                if (fresh.isNotEmpty() || videosExhausted) return fresh
+                scanned++
+            }
+            return emptyList()
         }
 
         /** `null` means the random endpoint is unavailable and the recent pool should take over. */
         private suspend fun randomAssets(kind: MediaKind, size: Int): List<MediaAsset>? {
-            if (randomUnavailable) return null
+            if (randomUnavailable || randomExhausted) return null
             return try {
                 repository.randomAssets(query(kind, size))
             } catch (e: CancellationException) {
@@ -276,6 +358,17 @@ class AssetFeed @Inject constructor(
         private suspend fun imageSource(): MediaSource =
             imageLabel ?: mediaSourceFor(settings).also { imageLabel = it }
 
+        private fun resetCursors() {
+            imageCursor = null
+            videoCursor = null
+            imagesExhausted = false
+            videosExhausted = false
+            videoQueue.clear()
+        }
+
+        private fun isPoolExhausted(): Boolean =
+            if (settings.videoMix.videoOnly) videosExhausted else imagesExhausted
+
         private fun hasMore(): Boolean {
             if (settings.videoMix.videoOnly) return !videosExhausted || randomEnabled()
             return when (settings.poolMix) {
@@ -286,7 +379,7 @@ class AssetFeed @Inject constructor(
         }
 
         private fun randomEnabled(): Boolean =
-            !randomUnavailable && settings.poolMix != PoolMix.RECENT
+            !randomUnavailable && !randomExhausted && settings.poolMix != PoolMix.RECENT
 
         private fun query(
             kind: MediaKind,
@@ -352,5 +445,7 @@ class AssetFeed @Inject constructor(
         /** Fenster für das Aktuelles-Badge. */
         const val RECENT_WEEKS = 4L
         private const val MAX_PAGE_ATTEMPTS = 2
+        private const val MAX_HISTORY_SKIP_PAGES = 10
+        private const val MAX_VIDEO_FILL_ATTEMPTS = 2
     }
 }

@@ -62,6 +62,15 @@ feature/dream   DreamsService (phase 5)
   the end; no bulk 1000/500 fetch. Sampling uses Immich `/search/random`
   (`asset.read`, v3.2+); if it fails, the feed falls back to the recent pool. Shuffle is gone —
   the feed always shuffles.
+- Show history: the last `SHOW_HISTORY_SIZE` (500, ~4 h at 30 s) shown asset ids live in
+  `ShowHistoryRepository` (SharedPreferences) and are skipped by every new session, so a session
+  resumes behind what was already on screen instead of restarting at the newest photos. When the
+  window covers the whole visible pool, the feed re-scans once without history (otherwise a small
+  library would starve). Sessions also shuffle the memory pool and skip remembered memories.
+  Random pages that only return seen assets end the session (`randomExhausted`) instead of letting
+  the deck circle forever. The player keeps the deck at `MAX_ASSETS` as a sliding window (old
+  slides drop from the front), so a large library is walked through, not truncated at the newest
+  2000.
 - Mix model: `VideoMix` (off, 1-in-100/50/20/10/4, only) replaces the old boolean+percent, and
   `MemoryCadence` (off, 30/60/120/240 min) replaces the memory percent. Defaults for fresh
   installs: 30 s photos, `ONE_IN_50`, `EVERY_60`. The video planner carries the fractional rate

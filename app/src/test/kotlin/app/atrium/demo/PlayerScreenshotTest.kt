@@ -22,6 +22,7 @@ import app.atrium.core.model.WeatherNow
 import app.atrium.domain.AppSettingsRepository
 import app.atrium.domain.ImmichRepository
 import app.atrium.domain.LocationRepository
+import app.atrium.domain.ShowHistoryRepository
 import app.atrium.domain.WeatherRepository
 import app.atrium.feature.player.AssetFeed
 import app.atrium.feature.player.LocalClock
@@ -116,7 +117,7 @@ class PlayerScreenshotTest {
         }
         val dispatchers = AppDispatchers()
         return PlayerViewModel(
-            feed = AssetFeed(repository, dispatchers),
+            feed = AssetFeed(repository, dispatchers, NoHistory),
             repository = repository,
             settingsRepository = settingsRepo,
             weatherRepository = weatherRepo,
@@ -374,4 +375,9 @@ class PlayerScreenshotTest {
                 }
         }
     }
+}
+
+private object NoHistory : ShowHistoryRepository {
+    override suspend fun recentAssets(): Set<String> = emptySet()
+    override suspend fun recordShown(assetIds: Collection<String>) = Unit
 }

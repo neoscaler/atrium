@@ -259,9 +259,7 @@ class PlayerViewModel @Inject constructor(
         }
         val after = _state.value
         // Liste durchlaufen und kein Nachladen mehr möglich -> neu starten (reshuffle)
-        if (after.index == 0 && after.assets.isNotEmpty() && after.isPlaying &&
-            (feedExhausted || after.assets.size >= AssetFeed.MAX_ASSETS)
-        ) {
+        if (after.index == 0 && after.assets.isNotEmpty() && after.isPlaying && feedExhausted) {
             reload()
         }
     }
@@ -321,7 +319,7 @@ class PlayerViewModel @Inject constructor(
 
     private fun requestNextPage() {
         val currentSession = session ?: return
-        if (feedExhausted || _state.value.assets.size >= AssetFeed.MAX_ASSETS) return
+        if (feedExhausted) return
         if (feedJob?.isActive == true) return
         val generation = feedGeneration
         feedJob = viewModelScope.launch(dispatchers.io) {
@@ -346,8 +344,14 @@ class PlayerViewModel @Inject constructor(
         if (page.assets.isEmpty()) return
         _state.update { st ->
             val currentId = st.current?.id
-            val assets = (st.assets + page.assets).take(AssetFeed.MAX_ASSETS)
-            if (assets.size == st.assets.size) return@update st
+            val combined = st.assets + page.assets
+            // Gleitendes Fenster: alte Slides fallen vorn heraus, der Speicher bleibt begrenzt
+            // und die Session endet nicht nach MAX_ASSETS.
+            val assets = if (combined.size > AssetFeed.MAX_ASSETS) {
+                combined.takeLast(AssetFeed.MAX_ASSETS)
+            } else {
+                combined
+            }
             val pages = PlayerPages.build(assets, st.windowLandscape)
             val index = pages.indexOfFirst { it.first.id == currentId }
                 .takeIf { it >= 0 }

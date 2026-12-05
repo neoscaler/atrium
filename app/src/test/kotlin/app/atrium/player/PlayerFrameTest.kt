@@ -25,6 +25,7 @@ import app.atrium.demo.FakeImmichRepository
 import app.atrium.domain.AppSettingsRepository
 import app.atrium.domain.ImmichRepository
 import app.atrium.domain.LocationRepository
+import app.atrium.domain.ShowHistoryRepository
 import app.atrium.domain.WeatherRepository
 import app.atrium.feature.player.AssetFeed
 import app.atrium.feature.player.PlayerScreen
@@ -239,7 +240,7 @@ class PlayerFrameTest {
         }
         val dispatchers = AppDispatchers()
         val viewModel = PlayerViewModel(
-            feed = AssetFeed(repository, dispatchers),
+            feed = AssetFeed(repository, dispatchers, NoHistory),
             repository = repository,
             settingsRepository = settingsRepo,
             weatherRepository = weatherRepo,
@@ -428,4 +429,9 @@ class PlayerFrameTest {
         assertNoBlackBands(name)
         assertTwoTiles(name)
     }
+}
+
+private object NoHistory : ShowHistoryRepository {
+    override suspend fun recentAssets(): Set<String> = emptySet()
+    override suspend fun recordShown(assetIds: Collection<String>) = Unit
 }
