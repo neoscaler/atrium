@@ -116,11 +116,20 @@ class AtriumDream : DreamService() {
                 AtriumTheme(darkTheme = true) {
                     val settings by settingsRepository.settings.collectAsState(initial = null)
                     val dark by nightWatcher.isDim.collectAsState()
+                    val bright by nightWatcher.isBright.collectAsState()
+                    val hasLightSensor = remember { nightWatcher.hasLightSensor }
                     val playerState by playerViewModel.state.collectAsState()
                     // Antippen weckt für 30 s: hell, Fotos laufen weiter, dann zurück in die Nacht.
                     var forceAwake by remember { mutableStateOf(false) }
                     val sleeping = playerState.sleeping
-                    val nightMode = ((settings?.nightDimEnabled == true && dark) || sleeping) && !forceAwake
+                    val nightMode = dreamNightMode(
+                        nightDimEnabled = settings?.nightDimEnabled == true,
+                        dark = dark,
+                        bright = bright,
+                        sleeping = sleeping,
+                        hasLightSensor = hasLightSensor,
+                        forceAwake = forceAwake,
+                    )
 
                     LaunchedEffect(dark) { if (!dark) forceAwake = false }
                     LaunchedEffect(forceAwake) {
@@ -129,8 +138,9 @@ class AtriumDream : DreamService() {
                             forceAwake = false
                         }
                     }
-                    LaunchedEffect(nightMode) {
+                    LaunchedEffect(nightMode, sleeping) {
                         playerViewModel.setNightDim(nightMode)
+                        playerViewModel.setSleepOverridden(sleeping && !nightMode)
                         setNightBrightness(nightMode)
                     }
 

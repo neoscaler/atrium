@@ -50,6 +50,8 @@ class PlayerViewModel @Inject constructor(
         val nightDim: Boolean = false,
         /** Schlafffenster aktiv: schwarze Bühne mit gedimmter Uhr. */
         val sleeping: Boolean = false,
+        /** Nachtmodus wurde durch Tippen oder Licht geweckt; das Fenster pausiert dann nicht. */
+        val sleepOverridden: Boolean = false,
         val showControls: Boolean = false,
         // Faces pro Asset-ID: bleiben beim Advance stabil, damit das ausgleitende Bild
         // mitten in der Slide-Transition nicht den Fokus wechselt
@@ -65,6 +67,7 @@ class PlayerViewModel @Inject constructor(
         val current: MediaAsset? get() = page?.first
         val partner: MediaAsset? get() = page?.second
         val previous: PlayerPage? get() = pages.getOrNull(index - 1)
+        val sleepActive: Boolean get() = sleeping && !sleepOverridden
     }
 
     private val _state = MutableStateFlow(UiState())
@@ -108,10 +111,10 @@ class PlayerViewModel @Inject constructor(
                         delay(ERROR_RETRY_MS)
                         if (_state.value.error != null && !_state.value.loading) reload()
                     }
-                    s.isPlaying && !s.nightDim && !s.sleeping &&
+                    s.isPlaying && !s.nightDim && !s.sleepActive &&
                         current != null && current.kind == MediaKind.IMAGE -> {
                         delay(s.settings.displayIntervalSeconds * 1000L)
-                        if (_state.value.isPlaying && !_state.value.sleeping &&
+                        if (_state.value.isPlaying && !_state.value.sleepActive &&
                             _state.value.current?.id == current.id
                         ) {
                             advance()
@@ -206,6 +209,10 @@ class PlayerViewModel @Inject constructor(
         if (s.nightDim == dim) s else s.copy(nightDim = dim)
     }
 
+    fun setSleepOverridden(overridden: Boolean) = _state.update { s ->
+        if (s.sleepOverridden == overridden) s else s.copy(sleepOverridden = overridden)
+    }
+
     fun hideControls() = _state.update { it.copy(showControls = false) }
 
     fun onVideoEnded(assetId: String) = advanceIfCurrent(assetId)
@@ -240,7 +247,7 @@ class PlayerViewModel @Inject constructor(
         val state = _state.value
         if (state.pages.isEmpty()) return
         // Im Nachtmodus und im Schlafffenster bleibt das aktuelle Bild stehen.
-        if (respectNightDim && (state.nightDim || state.sleeping)) return
+        if (respectNightDim && (state.nightDim || state.sleepActive)) return
         val appendAt = (state.pages.size - 1 - APPEND_THRESHOLD).coerceAtLeast(0)
         if (state.index >= appendAt) requestNextPage()
         _state.update { s ->

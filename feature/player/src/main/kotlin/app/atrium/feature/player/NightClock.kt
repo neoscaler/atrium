@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.isSpecified
 import app.atrium.core.model.ClockFormat
 import app.atrium.core.model.clockTimePattern
 import app.atrium.core.model.resolvesTo24Hour
@@ -22,6 +23,7 @@ import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.delay
 
 private const val NIGHT_CLOCK_ALPHA = 0.5f
+private const val NIGHT_CLOCK_SCALE = 1.6f
 
 /** Nur die Uhrzeit, stark gedimmt, mittig auf Schwarz (Nachtmodus des Screensavers). */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -41,9 +43,17 @@ fun NightClock(clockFormat: ClockFormat, modifier: Modifier = Modifier) {
             delay(1_000)
         }
     }
+    val baseStyle = MaterialTheme.typography.displayLargeEmphasized
     Text(
         text = now.format(formatter),
-        style = MaterialTheme.typography.displayLargeEmphasized,
+        style = baseStyle.copy(
+            fontSize = baseStyle.fontSize * NIGHT_CLOCK_SCALE,
+            lineHeight = if (baseStyle.lineHeight.isSpecified) {
+                baseStyle.lineHeight * NIGHT_CLOCK_SCALE
+            } else {
+                baseStyle.lineHeight
+            },
+        ),
         color = Color.White.copy(alpha = NIGHT_CLOCK_ALPHA),
         modifier = modifier,
     )

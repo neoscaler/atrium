@@ -101,7 +101,7 @@ fun PlayerScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     // Antippen weckt aus dem Schlafffenster für 30 s, danach wieder schwarz.
     var sleepAwake by remember { mutableStateOf(false) }
-    LaunchedEffect(state.sleeping) { if (!state.sleeping) sleepAwake = false }
+    LaunchedEffect(state.sleepActive) { if (!state.sleepActive) sleepAwake = false }
     LaunchedEffect(sleepAwake) {
         if (sleepAwake) {
             delay(SLEEP_WAKE_MS)
@@ -278,7 +278,7 @@ fun PlayerScreen(
                         exoPlayer = exoPlayer,
                         onEnded = { viewModel.onVideoEnded(asset.id) },
                         onSkipped = { viewModel.onVideoFailed(asset.id) },
-                        paused = state.nightDim || state.sleeping,
+                        paused = state.nightDim || state.sleepActive,
                     )
                 }
             }
@@ -490,7 +490,7 @@ fun PlayerScreen(
             }
         }
 
-        val showSleepOverlay = state.sleeping && sleepOverlay && !sleepAwake
+        val showSleepOverlay = state.sleepActive && sleepOverlay && !sleepAwake
         AnimatedVisibility(
             visible = showSleepOverlay,
             enter = fadeIn(tween(1_200)),
@@ -518,7 +518,7 @@ fun PlayerScreen(
         // Nur vertikale Safe-Insets, damit das Zahnrad an derselben 28-dp-Kante sitzt wie
         // Chips und Uhr — horizontale Cutout-Insets würden es nach rechts schieben.
         AnimatedVisibility(
-            visible = state.showControls && !state.sleeping,
+            visible = state.showControls && !state.sleepActive,
             enter = controlsEnterTransition,
             exit = controlsExitTransition,
             modifier = Modifier.fillMaxSize(),
@@ -552,7 +552,7 @@ fun PlayerScreen(
         // Swipe-Hinweis unten mittig, unabhängig von den Controls: bleibt während
         // der Geste und SWIPE_HINT_LINGER_MS nach dem letzten Wisch stehen.
         AnimatedVisibility(
-            visible = swipeHintVisible && !state.sleeping,
+            visible = swipeHintVisible && !state.sleepActive,
             enter = controlsEnterTransition,
             exit = controlsExitTransition,
             modifier = Modifier.fillMaxSize(),

@@ -48,4 +48,23 @@ class NightDimPolicyTest {
         assertTrue(policy.onLux(10f, 120_000))
         assertTrue(policy.onLux(4f, 180_000))
     }
+
+    @Test
+    fun brightOnlyAfterTheHoldTime() {
+        policy.onLux(25f, 0)
+        assertFalse(policy.isBright)
+        policy.onLux(25f, 9_999)
+        assertFalse(policy.isBright)
+        policy.onLux(25f, 10_000)
+        assertTrue(policy.isBright)
+    }
+
+    @Test
+    fun darknessClearsBrightImmediately() {
+        policy.onLux(25f, 0)
+        policy.onLux(25f, 10_000)
+        assertTrue(policy.isBright)
+        policy.onLux(2f, 11_000)
+        assertFalse(policy.isBright)
+    }
 }
