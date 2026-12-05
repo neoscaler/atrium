@@ -57,7 +57,6 @@ import app.atrium.core.model.MINUTES_PER_DAY
 import app.atrium.core.model.ClockFormat
 import app.atrium.core.model.MemoryCadence
 import app.atrium.core.model.MemoryKind
-import app.atrium.core.model.PhotoInfoMode
 import app.atrium.core.model.PoolMix
 import app.atrium.core.model.Preset
 import app.atrium.core.model.TemperatureUnit
@@ -526,27 +525,17 @@ internal fun OverlaysSection(
             }
         }
         SectionLabel(stringResource(R.string.settings_overlay_details))
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            PhotoInfoMode.entries.forEachIndexed { index, mode ->
-                SegmentedButton(
-                    selected = settings.photoInfo == mode,
-                    onClick = { onUpdate { s -> s.copy(photoInfo = mode) } },
-                    shape = SegmentedButtonDefaults.itemShape(
-                        index = index,
-                        count = PhotoInfoMode.entries.size,
-                    ),
-                    colors = selectedSegmentedButtonColors(),
-                ) {
-                    Text(stringResource(mode.labelRes()))
-                }
-            }
+        ToggleRow(stringResource(R.string.settings_photo_place_date), settings.photoInfo.placeDate) {
+            onUpdate { s -> s.copy(photoInfo = s.photoInfo.copy(placeDate = it)) }
         }
-        if (settings.photoInfo == PhotoInfoMode.FULL) {
-            Text(
-                text = stringResource(R.string.settings_photo_info_full_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        ToggleRow(stringResource(R.string.settings_photo_people), settings.photoInfo.people) {
+            onUpdate { s -> s.copy(photoInfo = s.photoInfo.copy(people = it)) }
+        }
+        ToggleRow(stringResource(R.string.settings_photo_camera), settings.photoInfo.camera) {
+            onUpdate { s -> s.copy(photoInfo = s.photoInfo.copy(camera = it)) }
+        }
+        ToggleRow(stringResource(R.string.settings_photo_description), settings.photoInfo.description) {
+            onUpdate { s -> s.copy(photoInfo = s.photoInfo.copy(description = it)) }
         }
 
         SectionLabel(stringResource(R.string.settings_overlay_badges))
@@ -915,12 +904,6 @@ internal fun ThemeMode.labelRes(): Int = when (this) {
     ThemeMode.SYSTEM -> R.string.settings_theme_system
     ThemeMode.DARK -> R.string.settings_theme_dark
     ThemeMode.LIGHT -> R.string.settings_theme_light
-}
-
-internal fun PhotoInfoMode.labelRes(): Int = when (this) {
-    PhotoInfoMode.OFF -> R.string.settings_photo_info_off
-    PhotoInfoMode.MINIMAL -> R.string.settings_photo_info_minimal
-    PhotoInfoMode.FULL -> R.string.settings_photo_info_full
 }
 
 private fun VideoMode.labelRes(): Int = when (this) {

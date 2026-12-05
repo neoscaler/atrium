@@ -21,14 +21,23 @@ fun legacyVideoMix(showVideos: Boolean, sharePercent: Int): VideoMix {
 fun legacyMemoryCadence(types: Set<MemoryKind>, sharePercent: Int): MemoryCadence =
     if (types.isEmpty() || sharePercent <= 0) MemoryCadence.OFF else MemoryCadence.EVERY_60
 
-/** Ein einzelnes Detail-Overlay wird auf die neue Stufe gehoben. */
+/** Einzelne Overlay-Schalter bleiben unabhängig; Ort+Datum ist die kleinste Stufe. */
 fun legacyPhotoInfo(
     showExif: Boolean,
     showPeople: Boolean,
     showCamera: Boolean,
     showDescription: Boolean,
-): PhotoInfoMode = when {
-    showPeople || showCamera || showDescription -> PhotoInfoMode.FULL
-    showExif -> PhotoInfoMode.MINIMAL
-    else -> PhotoInfoMode.OFF
+): PhotoInfo = PhotoInfo(
+    placeDate = showExif || showPeople || showCamera || showDescription,
+    people = showPeople,
+    camera = showCamera,
+    description = showDescription,
+)
+
+/** Liest die kurzlebige Enum-Stufe der Zwischenversion, falls vorhanden. */
+fun legacyPhotoInfoMode(name: String?): PhotoInfo? = when (name) {
+    "OFF" -> PhotoInfo.OFF
+    "MINIMAL" -> PhotoInfo.MINIMAL
+    "FULL" -> PhotoInfo(placeDate = true, people = true, camera = true, description = true)
+    else -> null
 }

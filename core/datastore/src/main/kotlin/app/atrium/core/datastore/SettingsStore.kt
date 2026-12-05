@@ -15,7 +15,7 @@ import app.atrium.core.model.ClockFormat
 import app.atrium.core.model.MIN_YEAR
 import app.atrium.core.model.MemoryCadence
 import app.atrium.core.model.MemoryKind
-import app.atrium.core.model.PhotoInfoMode
+import app.atrium.core.model.PhotoInfo
 import app.atrium.core.model.PoolMix
 import app.atrium.core.model.TemperatureUnit
 import app.atrium.core.model.ThemeMode
@@ -23,6 +23,7 @@ import app.atrium.core.model.VideoMix
 import app.atrium.core.model.collapseSources
 import app.atrium.core.model.legacyMemoryCadence
 import app.atrium.core.model.legacyPhotoInfo
+import app.atrium.core.model.legacyPhotoInfoMode
 import app.atrium.core.model.legacyVideoMix
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
@@ -77,14 +78,7 @@ class SettingsStore @Inject constructor(
         temperatureUnit = this[Keys.TEMPERATURE_UNIT]
             ?.let { runCatching { TemperatureUnit.valueOf(it) }.getOrNull() }
             ?: TemperatureUnit.AUTO,
-        photoInfo = this[Keys.PHOTO_INFO]
-            ?.let { runCatching { PhotoInfoMode.valueOf(it) }.getOrNull() }
-            ?: legacyPhotoInfo(
-                showExif = this[Keys.LEGACY_SHOW_EXIF] ?: false,
-                showPeople = this[Keys.LEGACY_SHOW_PEOPLE] ?: false,
-                showCamera = this[Keys.LEGACY_SHOW_CAMERA] ?: false,
-                showDescription = this[Keys.LEGACY_SHOW_DESCRIPTION] ?: false,
-            ),
+        photoInfo = photoInfo(),
         showMemoryBadge = this[Keys.SHOW_MEMORY_BADGE] ?: true,
         showRecentBadge = this[Keys.SHOW_RECENT_BADGE] ?: false,
         nightDimEnabled = this[Keys.NIGHT_DIM] ?: true,
@@ -126,6 +120,26 @@ class SettingsStore @Inject constructor(
             stored.mapNotNull { runCatching { MemoryKind.valueOf(it) }.getOrNull() }.toSet()
         } ?: setOf(MemoryKind.ON_THIS_DAY)
 
+    private fun Preferences.photoInfo(): PhotoInfo {
+        val hasFlags = this[Keys.PHOTO_PLACE_DATE] != null || this[Keys.PHOTO_PEOPLE] != null ||
+            this[Keys.PHOTO_CAMERA] != null || this[Keys.PHOTO_DESCRIPTION] != null
+        if (hasFlags) {
+            return PhotoInfo(
+                placeDate = this[Keys.PHOTO_PLACE_DATE] ?: false,
+                people = this[Keys.PHOTO_PEOPLE] ?: false,
+                camera = this[Keys.PHOTO_CAMERA] ?: false,
+                description = this[Keys.PHOTO_DESCRIPTION] ?: false,
+            )
+        }
+        legacyPhotoInfoMode(this[Keys.LEGACY_PHOTO_INFO])?.let { return it }
+        return legacyPhotoInfo(
+            showExif = this[Keys.LEGACY_SHOW_EXIF] ?: false,
+            showPeople = this[Keys.LEGACY_SHOW_PEOPLE] ?: false,
+            showCamera = this[Keys.LEGACY_SHOW_CAMERA] ?: false,
+            showDescription = this[Keys.LEGACY_SHOW_DESCRIPTION] ?: false,
+        )
+    }
+
     private fun AppSettings.writeTo(prefs: MutablePreferences) {
         prefs[Keys.INTERVAL_SECONDS] = displayIntervalSeconds
         prefs[Keys.KEN_BURNS] = kenBurnsEnabled
@@ -135,7 +149,10 @@ class SettingsStore @Inject constructor(
         prefs[Keys.CLOCK_FORMAT] = clockFormat.name
         prefs[Keys.SHOW_WEATHER] = showWeather
         prefs[Keys.TEMPERATURE_UNIT] = temperatureUnit.name
-        prefs[Keys.PHOTO_INFO] = photoInfo.name
+        prefs[Keys.PHOTO_PLACE_DATE] = photoInfo.placeDate
+        prefs[Keys.PHOTO_PEOPLE] = photoInfo.people
+        prefs[Keys.PHOTO_CAMERA] = photoInfo.camera
+        prefs[Keys.PHOTO_DESCRIPTION] = photoInfo.description
         prefs[Keys.SHOW_MEMORY_BADGE] = showMemoryBadge
         prefs[Keys.SHOW_RECENT_BADGE] = showRecentBadge
         prefs[Keys.NIGHT_DIM] = nightDimEnabled
@@ -169,7 +186,10 @@ class SettingsStore @Inject constructor(
         val CLOCK_FORMAT = stringPreferencesKey("clock_format")
         val SHOW_WEATHER = booleanPreferencesKey("show_weather")
         val TEMPERATURE_UNIT = stringPreferencesKey("temperature_unit")
-        val PHOTO_INFO = stringPreferencesKey("photo_info")
+        val PHOTO_PLACE_DATE = booleanPreferencesKey("photo_place_date")
+        val PHOTO_PEOPLE = booleanPreferencesKey("photo_people")
+        val PHOTO_CAMERA = booleanPreferencesKey("photo_camera")
+        val PHOTO_DESCRIPTION = booleanPreferencesKey("photo_description")
         val SHOW_MEMORY_BADGE = booleanPreferencesKey("show_memory_badge")
         val SHOW_RECENT_BADGE = booleanPreferencesKey("show_recent_badge")
         val NIGHT_DIM = booleanPreferencesKey("night_dim")
@@ -201,5 +221,6 @@ class SettingsStore @Inject constructor(
         val LEGACY_SHOW_PEOPLE = booleanPreferencesKey("show_people")
         val LEGACY_SHOW_CAMERA = booleanPreferencesKey("show_camera")
         val LEGACY_SHOW_DESCRIPTION = booleanPreferencesKey("show_description")
+        val LEGACY_PHOTO_INFO = stringPreferencesKey("photo_info")
     }
 }

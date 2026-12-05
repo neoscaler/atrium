@@ -15,7 +15,7 @@ import app.atrium.core.model.AssetPage
 import app.atrium.core.model.AssetQuery
 import app.atrium.core.model.MediaAsset
 import app.atrium.core.model.MemoryKind
-import app.atrium.core.model.PhotoInfoMode
+import app.atrium.core.model.PhotoInfo
 import app.atrium.core.model.PoolMix
 import app.atrium.core.model.VideoMix
 import app.atrium.core.model.WeatherNow
@@ -94,7 +94,7 @@ class PlayerScreenshotTest {
             videoMix = VideoMix.OFF,
             showClock = true,
             showWeather = true,
-            photoInfo = PhotoInfoMode.MINIMAL,
+            photoInfo = PhotoInfo.MINIMAL,
             showMemoryBadge = true,
             poolMix = PoolMix.RECENT,
         ),
@@ -229,7 +229,7 @@ class PlayerScreenshotTest {
             videoMix = VideoMix.OFF,
             showClock = false,
             showWeather = false,
-            photoInfo = PhotoInfoMode.FULL,
+            photoInfo = PhotoInfo(placeDate = true, people = true, camera = true, description = true),
             poolMix = PoolMix.RECENT,
         )
 
@@ -238,7 +238,7 @@ class PlayerScreenshotTest {
 
         val off = makeViewModel(
             context,
-            settings = details.copy(photoInfo = PhotoInfoMode.OFF),
+            settings = details.copy(photoInfo = PhotoInfo.OFF),
         )
         snap("player/metadata_tablet_all_off.png") { render(off, imageLoader, exoPlayer)() }
     }
@@ -254,7 +254,7 @@ class PlayerScreenshotTest {
                 videoMix = VideoMix.OFF,
                 showClock = false,
                 showWeather = false,
-                photoInfo = PhotoInfoMode.FULL,
+                photoInfo = PhotoInfo(placeDate = true, people = true, camera = true, description = true),
                 poolMix = PoolMix.RECENT,
             ),
         )

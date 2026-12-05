@@ -36,7 +36,7 @@ import app.atrium.core.designsystem.LocalWindowWidthSizeClass
 import app.atrium.core.designsystem.isDark
 import app.atrium.core.media.ImmichMediaFactory
 import app.atrium.core.model.AppSettings
-import app.atrium.core.model.PhotoInfoMode
+import app.atrium.core.model.PhotoInfo
 import app.atrium.domain.AppSettingsRepository
 import app.atrium.core.datastore.AppearanceHint
 import app.atrium.domain.SecureConfigRepository
@@ -177,8 +177,8 @@ class MainActivity : ComponentActivity() {
                             ?: s.displayIntervalSeconds,
                         showWeather = truthy(data.getQueryParameter("weather")) ?: s.showWeather,
                         photoInfo = when (exif) {
-                            true -> PhotoInfoMode.MINIMAL
-                            false -> PhotoInfoMode.OFF
+                            true -> PhotoInfo.MINIMAL
+                            false -> PhotoInfo.OFF
                             null -> s.photoInfo
                         },
                     )

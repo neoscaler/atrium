@@ -75,8 +75,8 @@ feature/dream   DreamsService (phase 5)
 - Face boxes: `/faces` → `AssetFaceResponseDto`, normalized to 0..1 (smart crop).
 - Memories: `searchMemories(type = ON_THIS_DAY)`, badge "N years ago"; shown as blocks, see above.
 - Features individually toggleable in Settings: Ken Burns, crossfade, clock, photo info
-  (`PhotoInfoMode`: off, place+date, full), memory badge, recent badge (default off), weather,
-  burn-in.
+  (place & date, people, camera, description, each independent), memory badge, recent badge
+  (default off), weather, burn-in.
 - Presets `Calm / Balanced / Lively` set only interval, video mix and memory cadence; sources,
   exclusions and night stay untouched.
 - Settings IA: six cards (`What plays`, `Timing & motion`, `Screensaver & night`, `Overlays`,
@@ -97,7 +97,8 @@ feature/dream   DreamsService (phase 5)
   Album/person/tag counts come from the already-loaded settings catalogs, so they need no extra scope.
 - Photo detail overlays request data only when needed: `withExif` for place/date, camera,
   description and rating; `withPeople` only for the people line. Compact surfaces (phone, duo cells)
-  show location, date and at most one extra line. `PhotoInfoMode.FULL` means all three extra lines.
+  show location, date and at most one extra line. `PhotoInfo` keeps every detail line
+  independently switchable; place & date is the minimal useful stage.
 - Sleep window: `isSleepMinute` (start inclusive, end exclusive, overnight wraps).
   `sleepWindowActive` is false when the toggle is on but start == end; the settings UI shows the
   duration and an inline warning instead of silently correcting it. The player ticks it every 15 s;
@@ -120,9 +121,10 @@ feature/dream   DreamsService (phase 5)
 - Settings keys added with the exclusions/night work: `excluded_album_ids`, `excluded_person_ids`,
   `excluded_tag_ids`, `min_rating` (absent = off, 1..5), `sleep_window_enabled`, `sleep_start_minute`
   (1320), `sleep_end_minute` (420), `burn_in_protection` (true). Mix work adds `video_mix`,
-  `memory_cadence_minutes`, `photo_info`; the old `show_videos`, `video_share_percent`,
-  `memory_share_percent`, `show_exif`, `show_people`, `show_camera`, `show_description` keys are
-  read-only migration input and never written again. Additive only, unknown keys ignored.
+  `memory_cadence_minutes`, `photo_place_date`, `photo_people`, `photo_camera`,
+  `photo_description`; the old `show_videos`, `video_share_percent`, `memory_share_percent`,
+  `show_exif`, `show_people`, `show_camera`, `show_description` keys are read-only migration input,
+  same as the short-lived `photo_info` enum key. Additive only, unknown keys ignored.
 
 ## Design system (M3 Expressive)
 

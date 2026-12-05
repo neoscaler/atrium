@@ -58,11 +58,19 @@ enum class MemoryCadence(val minutes: Int) {
     val enabled: Boolean get() = this != OFF
 }
 
-/** Detailtiefe der Foto-Overlays. */
-enum class PhotoInfoMode {
-    OFF,
-    MINIMAL,
-    FULL,
+/** Detailtiefe der Foto-Overlays; jede Zeile ist unabhängig wählbar. */
+data class PhotoInfo(
+    val placeDate: Boolean = false,
+    val people: Boolean = false,
+    val camera: Boolean = false,
+    val description: Boolean = false,
+) {
+    val isOff: Boolean get() = !placeDate && !people && !camera && !description
+
+    companion object {
+        val OFF = PhotoInfo()
+        val MINIMAL = PhotoInfo(placeDate = true)
+    }
 }
 
 /** Schnellstart für Intervall und Mischung; Quellen und Ausschlüsse bleiben unberührt. */
@@ -120,7 +128,7 @@ data class AppSettings(
     val clockFormat: ClockFormat = ClockFormat.AUTO,
     val showWeather: Boolean = false,
     val temperatureUnit: TemperatureUnit = TemperatureUnit.AUTO,
-    val photoInfo: PhotoInfoMode = PhotoInfoMode.OFF,
+    val photoInfo: PhotoInfo = PhotoInfo(),
     val showMemoryBadge: Boolean = true,
     /** Aktuelles-Badge für Aufnahmen der letzten vier Wochen. */
     val showRecentBadge: Boolean = false,
@@ -177,10 +185,10 @@ data class AppSettings(
             minRating = minRating,
         )
 
-    val showExif: Boolean get() = photoInfo != PhotoInfoMode.OFF
-    val showPeople: Boolean get() = photoInfo == PhotoInfoMode.FULL
-    val showCamera: Boolean get() = photoInfo == PhotoInfoMode.FULL
-    val showDescription: Boolean get() = photoInfo == PhotoInfoMode.FULL
+    val showExif: Boolean get() = photoInfo.placeDate
+    val showPeople: Boolean get() = photoInfo.people
+    val showCamera: Boolean get() = photoInfo.camera
+    val showDescription: Boolean get() = photoInfo.description
 
     /** Memories laufen nur mit aktivierter Kadenz und mindestens einem Typ. */
     val memoriesEnabled: Boolean get() = memoryCadence.enabled && memoryTypes.isNotEmpty()

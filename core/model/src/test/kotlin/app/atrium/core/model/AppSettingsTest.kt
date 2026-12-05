@@ -16,7 +16,7 @@ class AppSettingsTest {
         assertEquals(VideoMix.ONE_IN_50, settings.videoMix)
         assertEquals(30, settings.displayIntervalSeconds)
         assertEquals(MemoryCadence.EVERY_60, settings.memoryCadence)
-        assertEquals(PhotoInfoMode.OFF, settings.photoInfo)
+        assertEquals(PhotoInfo.OFF, settings.photoInfo)
         assertFalse(settings.showRecentBadge)
         assertEquals(setOf(MemoryKind.ON_THIS_DAY), settings.memoryTypes)
     }

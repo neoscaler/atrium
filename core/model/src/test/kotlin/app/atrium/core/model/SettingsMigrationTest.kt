@@ -29,9 +29,22 @@ class SettingsMigrationTest {
 
     @Test
     fun `einzelne Overlay-Schalter werden zur Stufe`() {
-        assertEquals(PhotoInfoMode.OFF, legacyPhotoInfo(false, false, false, false))
-        assertEquals(PhotoInfoMode.MINIMAL, legacyPhotoInfo(true, false, false, false))
-        assertEquals(PhotoInfoMode.FULL, legacyPhotoInfo(false, false, true, false))
-        assertEquals(PhotoInfoMode.FULL, legacyPhotoInfo(true, true, false, false))
+        assertEquals(PhotoInfo.OFF, legacyPhotoInfo(false, false, false, false))
+        assertEquals(PhotoInfo.MINIMAL, legacyPhotoInfo(true, false, false, false))
+        assertEquals(
+            PhotoInfo(placeDate = true, camera = true),
+            legacyPhotoInfo(false, false, true, false),
+        )
+        assertEquals(
+            PhotoInfo(placeDate = true, people = true),
+            legacyPhotoInfo(true, true, false, false),
+        )
+        assertEquals(PhotoInfo.OFF, legacyPhotoInfoMode("OFF"))
+        assertEquals(PhotoInfo.MINIMAL, legacyPhotoInfoMode("MINIMAL"))
+        assertEquals(
+            PhotoInfo(placeDate = true, people = true, camera = true, description = true),
+            legacyPhotoInfoMode("FULL"),
+        )
+        assertEquals(null, legacyPhotoInfoMode("UNKNOWN"))
     }
 }

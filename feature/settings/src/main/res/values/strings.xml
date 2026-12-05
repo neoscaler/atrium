@@ -134,10 +134,10 @@
     <string name="settings_clock_format_12h">12h</string>
     <string name="settings_clock_format_auto_hint">Automatic follows the device\'s 24-hour setting.</string>
     <string name="settings_overlay_details">Photo details</string>
-    <string name="settings_photo_info_off">Off</string>
-    <string name="settings_photo_info_minimal">Place &amp; date</string>
-    <string name="settings_photo_info_full">Full</string>
-    <string name="settings_photo_info_full_hint">Adds people, camera and description.</string>
+    <string name="settings_photo_place_date">Place &amp; date</string>
+    <string name="settings_photo_people">People</string>
+    <string name="settings_photo_camera">Camera</string>
+    <string name="settings_photo_description">Description</string>
     <string name="settings_overlay_badges">Badges</string>
     <string name="settings_overlay_weather">Weather</string>
     <string name="settings_memory_badge">Memory badge</string>

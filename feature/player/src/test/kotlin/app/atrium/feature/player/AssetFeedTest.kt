@@ -14,7 +14,7 @@ import app.atrium.core.model.MediaSourceKind
 import app.atrium.core.model.MemoryCadence
 import app.atrium.core.model.MemoryKind
 import app.atrium.core.model.Person
-import app.atrium.core.model.PhotoInfoMode
+import app.atrium.core.model.PhotoInfo
 import app.atrium.core.model.PoolMix
 import app.atrium.core.model.Tag
 import app.atrium.core.model.VideoMix
@@ -214,7 +214,7 @@ class AssetFeedTest {
     @Test
     fun `Poolabfragen laden weder Menschen noch EXIF ungefragt`() = runBlocking {
         val repo = imagesOnly(asset("a1"))
-        feed(repo).firstPage(AppSettings(photoInfo = PhotoInfoMode.OFF, videoMix = VideoMix.OFF))
+        feed(repo).firstPage(AppSettings(photoInfo = PhotoInfo.OFF, videoMix = VideoMix.OFF))
 
         val query = repo.queries.single()
         assertFalse(query.withPeople)
@@ -223,7 +223,7 @@ class AssetFeedTest {
 
         val withExif = imagesOnly(asset("a1"))
         feed(withExif).firstPage(
-            AppSettings(photoInfo = PhotoInfoMode.MINIMAL, videoMix = VideoMix.OFF),
+            AppSettings(photoInfo = PhotoInfo.MINIMAL, videoMix = VideoMix.OFF),
         )
         assertTrue(withExif.queries.single().withExif)
     }
@@ -232,7 +232,7 @@ class AssetFeedTest {
     fun `People und Metadaten werden nur bei Bedarf angefordert`() = runBlocking {
         val people = imagesOnly(asset("a1"))
         feed(people).firstPage(
-            AppSettings(photoInfo = PhotoInfoMode.FULL, videoMix = VideoMix.OFF),
+            AppSettings(photoInfo = PhotoInfo(placeDate = true, people = true, camera = true, description = true), videoMix = VideoMix.OFF),
         )
         assertTrue(people.queries.single().withPeople)
 
