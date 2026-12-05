@@ -7,12 +7,11 @@ import org.junit.Test
 class DreamNightModeTest {
 
     @Test
-    fun lightWakesNightDim() {
+    fun lightKeepsNightDimAwake() {
         assertFalse(
             dreamNightMode(
                 nightDimEnabled = true,
                 dark = false,
-                bright = true,
                 sleeping = false,
                 hasLightSensor = true,
                 forceAwake = false,
@@ -22,7 +21,6 @@ class DreamNightModeTest {
             dreamNightMode(
                 nightDimEnabled = true,
                 dark = true,
-                bright = false,
                 sleeping = false,
                 hasLightSensor = true,
                 forceAwake = false,
@@ -31,23 +29,21 @@ class DreamNightModeTest {
     }
 
     @Test
-    fun lightWakesSleepWindowWhenSensorExists() {
+    fun sleepWindowOnlyDimsWhenTheRoomIsDark() {
+        // Ein nur halb heller Raum ist kein "dunkel": der Tag bleibt sichtbar.
         assertFalse(
             dreamNightMode(
                 nightDimEnabled = false,
                 dark = false,
-                bright = true,
                 sleeping = true,
                 hasLightSensor = true,
                 forceAwake = false,
             ),
         )
-        // Nach dem Abdunkeln steht die Uhr sofort wieder, ohne auf die Haltezeit zu warten.
         assertTrue(
             dreamNightMode(
                 nightDimEnabled = false,
-                dark = false,
-                bright = false,
+                dark = true,
                 sleeping = true,
                 hasLightSensor = true,
                 forceAwake = false,
@@ -61,7 +57,6 @@ class DreamNightModeTest {
             dreamNightMode(
                 nightDimEnabled = false,
                 dark = false,
-                bright = true,
                 sleeping = true,
                 hasLightSensor = false,
                 forceAwake = false,
@@ -71,7 +66,6 @@ class DreamNightModeTest {
             dreamNightMode(
                 nightDimEnabled = true,
                 dark = false,
-                bright = true,
                 sleeping = false,
                 hasLightSensor = false,
                 forceAwake = false,
@@ -85,7 +79,6 @@ class DreamNightModeTest {
             dreamNightMode(
                 nightDimEnabled = true,
                 dark = true,
-                bright = false,
                 sleeping = true,
                 hasLightSensor = true,
                 forceAwake = true,

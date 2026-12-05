@@ -36,9 +36,6 @@ class NightWatcher(context: Context) : SensorEventListener {
     private val _isDim = MutableStateFlow(false)
     val isDim: StateFlow<Boolean> = _isDim.asStateFlow()
 
-    private val _isBright = MutableStateFlow(false)
-    val isBright: StateFlow<Boolean> = _isBright.asStateFlow()
-
     /** Ohne Sensor kann Licht den Nachtmodus nicht wecken. */
     val hasLightSensor: Boolean get() = sensor != null
 
@@ -54,7 +51,6 @@ class NightWatcher(context: Context) : SensorEventListener {
         lastLux = null
         policy.reset()
         _isDim.value = false
-        _isBright.value = false
     }
 
     override fun onSensorChanged(event: SensorEvent) {
@@ -66,9 +62,7 @@ class NightWatcher(context: Context) : SensorEventListener {
 
     private fun evaluate() {
         val lux = lastLux ?: return
-        val now = SystemClock.elapsedRealtime()
-        _isDim.value = policy.onLux(lux, now)
-        _isBright.value = policy.isBright
+        _isDim.value = policy.onLux(lux, SystemClock.elapsedRealtime())
     }
 
     private companion object {

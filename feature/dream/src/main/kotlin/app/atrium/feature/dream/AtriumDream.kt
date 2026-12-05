@@ -116,7 +116,6 @@ class AtriumDream : DreamService() {
                 AtriumTheme(darkTheme = true) {
                     val settings by settingsRepository.settings.collectAsState(initial = null)
                     val dark by nightWatcher.isDim.collectAsState()
-                    val bright by nightWatcher.isBright.collectAsState()
                     val hasLightSensor = remember { nightWatcher.hasLightSensor }
                     val playerState by playerViewModel.state.collectAsState()
                     // Antippen weckt für 30 s: hell, Fotos laufen weiter, dann zurück in die Nacht.
@@ -125,7 +124,6 @@ class AtriumDream : DreamService() {
                     val nightMode = dreamNightMode(
                         nightDimEnabled = settings?.nightDimEnabled == true,
                         dark = dark,
-                        bright = bright,
                         sleeping = sleeping,
                         hasLightSensor = hasLightSensor,
                         forceAwake = forceAwake,

@@ -13,19 +13,12 @@ class NightDimPolicy(
 ) {
     private var darkSince: Long? = null
     private var brightSince: Long? = null
-    private var litSince: Long? = null
 
     var isDim: Boolean = false
         private set
 
-    /** Hell genug für eine Weile: weckt das zeitgesteuerte Schlafffenster. */
-    var isBright: Boolean = false
-        private set
-
     /** Verarbeitet eine Messung und liefert den Zustand danach. */
     fun onLux(lux: Float, nowMs: Long): Boolean {
-        litSince = if (lux >= exitLux) litSince ?: nowMs else null
-        isBright = litSince?.let { nowMs - it >= exitHoldMs } == true
         if (!isDim) {
             darkSince = if (lux <= enterLux) darkSince ?: nowMs else null
             if (darkSince?.let { nowMs - it >= enterHoldMs } == true) {
@@ -48,25 +41,23 @@ class NightDimPolicy(
     fun reset() {
         darkSince = null
         brightSince = null
-        litSince = null
         isDim = false
-        isBright = false
     }
 }
 
 /**
- * Nachtmodus des Dreams: Licht hat Vorrang. Mit Lichtsensor weckt auch das
- * Schlafffenster bei hellem Raum; ohne Sensor bleibt es zeitgesteuert.
+ * Nachtmodus des Dreams: Licht hat Vorrang. Mit Sensor dimmt auch das
+ * Schlafffenster nur bei bestätigter Dunkelheit; ohne Sensor bleibt es
+ * zeitgesteuert. Bei Unsicherheit bleibt der Tag sichtbar, nie umgekehrt.
  */
 internal fun dreamNightMode(
     nightDimEnabled: Boolean,
     dark: Boolean,
-    bright: Boolean,
     sleeping: Boolean,
     hasLightSensor: Boolean,
     forceAwake: Boolean,
 ): Boolean {
     if (forceAwake) return false
-    if (sleeping && (!hasLightSensor || !bright)) return true
-    return nightDimEnabled && hasLightSensor && dark
+    if (!hasLightSensor) return sleeping
+    return (nightDimEnabled || sleeping) && dark
 }
