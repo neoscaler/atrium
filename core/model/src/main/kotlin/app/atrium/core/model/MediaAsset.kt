@@ -50,8 +50,14 @@ data class MediaAsset(
     val memoryYears: Int? = null,
     /** Aufnahme innerhalb des Aktuelles-Fensters (letzte 4 Wochen). */
     val isRecent: Boolean = false,
-    /** Erkannte Personen auf dem Foto (für Memory-Badge). */
+    /** Erkannte Personen auf dem Foto; Badge und People-Overlay. */
     val personNames: List<String> = emptyList(),
+    /** EXIF-Bewertung 1..5, -1 oder null = unbenotet. */
+    val rating: Int? = null,
+    /** EXIF-Beschreibung, getrimmt; null wenn leer. */
+    val description: String? = null,
+    /** Kamera als "Hersteller Modell" bzw. nur das Modell, wenn es den Hersteller schon enthält. */
+    val camera: String? = null,
     val thumbnailUrl: String,
     val originalUrl: String,
     val videoUrl: String?,

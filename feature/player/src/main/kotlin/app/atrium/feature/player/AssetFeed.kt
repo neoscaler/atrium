@@ -165,6 +165,10 @@ class AssetFeed @Inject constructor(
                             yearStart == null ||
                                 captureInstant(asset.takenAt)?.let { !it.isBefore(yearStart) } ?: true
                         }
+                        // Bewertung kommt ebenfalls nicht aus dem Memory-Endpoint; clientseitig filtern.
+                        .filter { asset ->
+                            settings.minRating?.let { (asset.rating ?: -1) >= it } ?: true
+                        }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -207,9 +211,8 @@ class AssetFeed @Inject constructor(
             cursor: String? = null,
         ): AssetQuery = settings.filter.query(kind, size = size.toLong()).copy(
             cursor = cursor,
-            withExif = settings.showExif,
-            // People are only needed for the memory badge; those assets come from the memories endpoint.
-            withPeople = false,
+            withExif = settings.needsExif,
+            withPeople = settings.showPeople,
         )
     }
 
@@ -295,6 +298,10 @@ class AssetFeed @Inject constructor(
     private val AppSettings.videosEnabled: Boolean
         get() = showVideos && videoSharePercent > 0
 
+    /** EXIF wird für Ort/Datum und für alle Metadaten-Zeilen gebraucht, auch für die Bewertung. */
+    private val AppSettings.needsExif: Boolean
+        get() = showExif || showCamera || showDescription || minRating != null
+
     private val AppSettings.videoOnly: Boolean
         get() = showVideos && videoSharePercent >= VIDEO_ONLY_PERCENT
 
@@ -306,6 +313,10 @@ class AssetFeed @Inject constructor(
         takenAfter = takenFromYear?.let { yearStartIso(it) },
         mediaKind = kind,
         size = size,
+        excludedAlbumIds = excludedAlbumIds,
+        excludedPersonIds = excludedPersonIds,
+        excludedTagIds = excludedTagIds,
+        minRating = minRating,
     )
 
     companion object {

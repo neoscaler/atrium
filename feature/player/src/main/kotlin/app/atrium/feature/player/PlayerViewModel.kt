@@ -84,7 +84,8 @@ class PlayerViewModel @Inject constructor(
             settingsRepository.settings.collect { settings ->
                 val key = "${settings.filter}|${settings.memoryTypes}|${settings.memorySharePercent}|" +
                     "${settings.videoSharePercent}|${settings.showVideos}|" +
-                    "${settings.poolMix}|${settings.showExif}"
+                    "${settings.poolMix}|${settings.showExif}|${settings.showPeople}|" +
+                    "${settings.showCamera}|${settings.showDescription}"
                 _state.update { it.copy(settings = settings) }
                 if (key != feedKey) {
                     feedKey = key

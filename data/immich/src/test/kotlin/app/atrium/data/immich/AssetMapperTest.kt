@@ -65,6 +65,18 @@ class AssetMapperTest {
     }
 
     @Test
+    fun mapsRatingFromExifAndNullWhenMissing() {
+        val rated = AssetMapper.toMediaAsset(
+            dto().copy(exifInfo = ExifResponseDto(rating = 4)),
+            "http://x",
+        )!!
+        assertEquals(4, rated.rating)
+
+        val noExif = AssetMapper.toMediaAsset(dto().copy(exifInfo = null), "http://x")!!
+        assertNull(noExif.rating)
+    }
+
+    @Test
     fun skipsTrashedAsset() {
         assertNull(AssetMapper.toMediaAsset(dto().copy(isTrashed = true), "http://x"))
     }

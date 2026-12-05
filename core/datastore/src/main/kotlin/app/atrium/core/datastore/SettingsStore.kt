@@ -63,14 +63,25 @@ class SettingsStore @Inject constructor(
             ?.let { runCatching { TemperatureUnit.valueOf(it) }.getOrNull() }
             ?: TemperatureUnit.AUTO,
         showExif = this[Keys.SHOW_EXIF] ?: false,
+        showPeople = this[Keys.SHOW_PEOPLE] ?: false,
+        showCamera = this[Keys.SHOW_CAMERA] ?: false,
+        showDescription = this[Keys.SHOW_DESCRIPTION] ?: false,
         showMemoryBadge = this[Keys.SHOW_MEMORY_BADGE] ?: true,
         showRecentBadge = this[Keys.SHOW_RECENT_BADGE] ?: true,
         nightDimEnabled = this[Keys.NIGHT_DIM] ?: true,
+        sleepWindowEnabled = this[Keys.SLEEP_WINDOW_ENABLED] ?: false,
+        sleepStartMinute = (this[Keys.SLEEP_START_MINUTE] ?: 22 * 60).coerceIn(0, 1439),
+        sleepEndMinute = (this[Keys.SLEEP_END_MINUTE] ?: 7 * 60).coerceIn(0, 1439),
+        burnInProtectionEnabled = this[Keys.BURN_IN_PROTECTION] ?: true,
         albumIds = this[Keys.ALBUM_IDS] ?: emptySet(),
         personIds = this[Keys.PERSON_IDS] ?: emptySet(),
         tagIds = this[Keys.TAG_IDS] ?: emptySet(),
         favoritesOnly = this[Keys.FAVORITES_ONLY] ?: false,
         takenFromYear = this[Keys.TAKEN_FROM_YEAR]?.takeIf { it >= MIN_YEAR },
+        excludedAlbumIds = this[Keys.EXCLUDED_ALBUM_IDS] ?: emptySet(),
+        excludedPersonIds = this[Keys.EXCLUDED_PERSON_IDS] ?: emptySet(),
+        excludedTagIds = this[Keys.EXCLUDED_TAG_IDS] ?: emptySet(),
+        minRating = this[Keys.MIN_RATING]?.takeIf { it in 1..5 },
         memoryTypes = (this[Keys.MEMORY_TYPES] ?: setOf(MemoryKind.ON_THIS_DAY.name))
             .mapNotNull { runCatching { MemoryKind.valueOf(it) }.getOrNull() }
             .toSet(),
@@ -99,14 +110,25 @@ class SettingsStore @Inject constructor(
         prefs[Keys.SHOW_WEATHER] = showWeather
         prefs[Keys.TEMPERATURE_UNIT] = temperatureUnit.name
         prefs[Keys.SHOW_EXIF] = showExif
+        prefs[Keys.SHOW_PEOPLE] = showPeople
+        prefs[Keys.SHOW_CAMERA] = showCamera
+        prefs[Keys.SHOW_DESCRIPTION] = showDescription
         prefs[Keys.SHOW_MEMORY_BADGE] = showMemoryBadge
         prefs[Keys.SHOW_RECENT_BADGE] = showRecentBadge
         prefs[Keys.NIGHT_DIM] = nightDimEnabled
+        prefs[Keys.SLEEP_WINDOW_ENABLED] = sleepWindowEnabled
+        prefs[Keys.SLEEP_START_MINUTE] = sleepStartMinute
+        prefs[Keys.SLEEP_END_MINUTE] = sleepEndMinute
+        prefs[Keys.BURN_IN_PROTECTION] = burnInProtectionEnabled
         prefs[Keys.ALBUM_IDS] = albumIds
         prefs[Keys.PERSON_IDS] = personIds
         prefs[Keys.TAG_IDS] = tagIds
         prefs[Keys.FAVORITES_ONLY] = favoritesOnly
         takenFromYear?.let { prefs[Keys.TAKEN_FROM_YEAR] = it } ?: prefs.remove(Keys.TAKEN_FROM_YEAR)
+        prefs[Keys.EXCLUDED_ALBUM_IDS] = excludedAlbumIds
+        prefs[Keys.EXCLUDED_PERSON_IDS] = excludedPersonIds
+        prefs[Keys.EXCLUDED_TAG_IDS] = excludedTagIds
+        minRating?.let { prefs[Keys.MIN_RATING] = it } ?: prefs.remove(Keys.MIN_RATING)
         prefs[Keys.MEMORY_TYPES] = memoryTypes.map { it.name }.toSet()
         prefs[Keys.VIDEO_SHARE_PERCENT] = videoSharePercent
         prefs[Keys.MEMORY_SHARE_PERCENT] = memorySharePercent
@@ -126,14 +148,25 @@ class SettingsStore @Inject constructor(
         val SHOW_WEATHER = booleanPreferencesKey("show_weather")
         val TEMPERATURE_UNIT = stringPreferencesKey("temperature_unit")
         val SHOW_EXIF = booleanPreferencesKey("show_exif")
+        val SHOW_PEOPLE = booleanPreferencesKey("show_people")
+        val SHOW_CAMERA = booleanPreferencesKey("show_camera")
+        val SHOW_DESCRIPTION = booleanPreferencesKey("show_description")
         val SHOW_MEMORY_BADGE = booleanPreferencesKey("show_memory_badge")
         val SHOW_RECENT_BADGE = booleanPreferencesKey("show_recent_badge")
         val NIGHT_DIM = booleanPreferencesKey("night_dim")
+        val SLEEP_WINDOW_ENABLED = booleanPreferencesKey("sleep_window_enabled")
+        val SLEEP_START_MINUTE = intPreferencesKey("sleep_start_minute")
+        val SLEEP_END_MINUTE = intPreferencesKey("sleep_end_minute")
+        val BURN_IN_PROTECTION = booleanPreferencesKey("burn_in_protection")
         val ALBUM_IDS = stringSetPreferencesKey("album_ids")
         val PERSON_IDS = stringSetPreferencesKey("person_ids")
         val TAG_IDS = stringSetPreferencesKey("tag_ids")
         val FAVORITES_ONLY = booleanPreferencesKey("favorites_only")
         val TAKEN_FROM_YEAR = intPreferencesKey("taken_from_year")
+        val EXCLUDED_ALBUM_IDS = stringSetPreferencesKey("excluded_album_ids")
+        val EXCLUDED_PERSON_IDS = stringSetPreferencesKey("excluded_person_ids")
+        val EXCLUDED_TAG_IDS = stringSetPreferencesKey("excluded_tag_ids")
+        val MIN_RATING = intPreferencesKey("min_rating")
         val MEMORY_TYPES = stringSetPreferencesKey("memory_types")
         val VIDEO_SHARE_PERCENT = intPreferencesKey("video_share_percent")
         val MEMORY_SHARE_PERCENT = intPreferencesKey("memory_share_percent")

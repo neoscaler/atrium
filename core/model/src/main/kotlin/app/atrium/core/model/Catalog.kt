@@ -33,6 +33,11 @@ data class AssetQuery(
     val withExif: Boolean = false,
     /** Request people per asset (only needed for the memory badge). */
     val withPeople: Boolean = false,
+    val excludedAlbumIds: Set<String> = emptySet(),
+    val excludedPersonIds: Set<String> = emptySet(),
+    val excludedTagIds: Set<String> = emptySet(),
+    /** Minimum EXIF rating; null = off. */
+    val minRating: Int? = null,
 )
 
 data class AssetPage(

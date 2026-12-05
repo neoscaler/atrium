@@ -6,24 +6,15 @@ import app.atrium.core.model.AssetPage
 import app.atrium.core.model.AssetQuery
 import app.atrium.core.model.FaceBox
 import app.atrium.core.model.MediaAsset
-import app.atrium.core.model.MediaKind
 import app.atrium.core.model.MemoryKind
 import app.atrium.core.model.Person
 import app.atrium.core.model.Tag
 import app.atrium.data.immich.api.client.OperationResponse
 import app.atrium.data.immich.api.client.OperationResponseSuccess
 import app.atrium.data.immich.api.model.AssetOrder
-import app.atrium.data.immich.api.model.AssetTypeEnum
-import app.atrium.data.immich.api.model.AssetVisibility
-import app.atrium.data.immich.api.model.BoolFilter
-import app.atrium.data.immich.api.model.DateFilter
-import app.atrium.data.immich.api.model.EnumFilterAssetType
-import app.atrium.data.immich.api.model.EnumFilterAssetVisibility
-import app.atrium.data.immich.api.model.IdsFilter
 import app.atrium.data.immich.api.model.MemoryType
 import app.atrium.data.immich.api.model.MetadataSearchDto
 import app.atrium.data.immich.api.model.RandomSearchDto
-import app.atrium.data.immich.api.model.SearchFilter
 import app.atrium.data.immich.api.model.SearchOrder
 import app.atrium.data.immich.api.model.SearchOrderField
 import app.atrium.domain.ImmichRepository
@@ -79,30 +70,6 @@ class ImmichRepositoryImpl @Inject constructor(
         c.search.searchRandom(request).unwrap()
             .mapNotNull { AssetMapper.toMediaAsset(it, c.baseUrl) }
     }
-
-    private fun AssetQuery.toSearchFilter(): SearchFilter = SearchFilter(
-        albumIds = albumIds?.let { IdsFilter(any = it) },
-        personIds = personIds?.let { IdsFilter(any = it) },
-        tagIds = tagIds?.let { IdsFilter(any = it) },
-        hasAlbums = hasAlbums?.let { BoolFilter(eq = it) },
-        hasPeople = hasPeople?.let { BoolFilter(eq = it) },
-        hasTags = hasTags?.let { BoolFilter(eq = it) },
-        type = mediaKind?.let { kind ->
-            EnumFilterAssetType(
-                eq = when (kind) {
-                    MediaKind.IMAGE -> AssetTypeEnum.IMAGE
-                    MediaKind.VIDEO -> AssetTypeEnum.VIDEO
-                },
-            )
-        },
-        isFavorite = isFavorite?.let { BoolFilter(eq = it) },
-        visibility = EnumFilterAssetVisibility(eq = AssetVisibility.TIMELINE),
-        takenAt = if (takenAfter != null || takenBefore != null) {
-            DateFilter(gte = takenAfter, lt = takenBefore)
-        } else {
-            null
-        },
-    )
 
     override suspend fun facesFor(assetId: String): List<FaceBox> = withContext(dispatchers.io) {
         clients.current().faces.getFaces(assetId).unwrap().mapNotNull(AssetMapper::toFaceBox)

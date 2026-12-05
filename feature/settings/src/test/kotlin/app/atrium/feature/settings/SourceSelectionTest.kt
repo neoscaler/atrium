@@ -86,4 +86,36 @@ class SourceSelectionTest {
         assertFalse(AppSettings(albumIds = setOf("a1")).hasNoSource)
         assertFalse(AppSettings(favoritesOnly = true).hasNoSource)
     }
+
+    @Test
+    fun `Ausschluss-Toggles sammeln und entfernen unabhaengig voneinander`() {
+        val settings = AppSettings(albumIds = setOf("keep"))
+            .toggleExcludedAlbum("a1", true)
+            .toggleExcludedPerson("p1", true)
+            .toggleExcludedTag("t1", true)
+
+        assertEquals(setOf("a1"), settings.excludedAlbumIds)
+        assertEquals(setOf("p1"), settings.excludedPersonIds)
+        assertEquals(setOf("t1"), settings.excludedTagIds)
+
+        val removed = settings
+            .toggleExcludedAlbum("a1", false)
+            .toggleExcludedPerson("p1", false)
+            .toggleExcludedTag("t1", false)
+
+        assertTrue(removed.excludedAlbumIds.isEmpty())
+        assertTrue(removed.excludedPersonIds.isEmpty())
+        assertTrue(removed.excludedTagIds.isEmpty())
+    }
+
+    @Test
+    fun `Ausschluss-Toggles lassen die gewaehlte Quelle unberuehrt`() {
+        val settings = AppSettings(albumIds = setOf("a1"), favoritesOnly = false)
+            .toggleExcludedPerson("p1", true)
+
+        assertEquals(setOf("a1"), settings.albumIds)
+        assertTrue(settings.personIds.isEmpty())
+        assertTrue(settings.tagIds.isEmpty())
+        assertFalse(settings.favoritesOnly)
+    }
 }

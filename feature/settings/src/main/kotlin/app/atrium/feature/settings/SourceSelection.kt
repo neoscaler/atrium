@@ -63,3 +63,13 @@ internal fun AppSettings.selectWholeLibrary(): AppSettings =
 /** Wahr, wenn keine Quelle gewählt ist. */
 internal val AppSettings.hasNoSource: Boolean
     get() = albumIds.isEmpty() && personIds.isEmpty() && tagIds.isEmpty() && !favoritesOnly
+
+/** Ausschlüsse sind unabhängig von der Quelle: kein collapseSources hier. */
+internal fun AppSettings.toggleExcludedAlbum(id: String, selected: Boolean): AppSettings =
+    copy(excludedAlbumIds = if (selected) excludedAlbumIds + id else excludedAlbumIds - id)
+
+internal fun AppSettings.toggleExcludedPerson(id: String, selected: Boolean): AppSettings =
+    copy(excludedPersonIds = if (selected) excludedPersonIds + id else excludedPersonIds - id)
+
+internal fun AppSettings.toggleExcludedTag(id: String, selected: Boolean): AppSettings =
+    copy(excludedTagIds = if (selected) excludedTagIds + id else excludedTagIds - id)

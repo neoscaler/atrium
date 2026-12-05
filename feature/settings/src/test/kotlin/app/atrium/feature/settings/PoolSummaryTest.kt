@@ -2,21 +2,22 @@ package app.atrium.feature.settings
 
 import app.atrium.core.model.AppSettings
 import app.atrium.core.model.MemoryKind
+import app.atrium.core.model.PoolMix
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PoolSummaryTest {
 
     @Test
-    fun `Standard zeigt Fotos, Videos und Erinnerungen`() {
+    fun `Standard zeigt Fotos, Videos, Erinnerungen und bevorzugt Neueres`() {
         val summary = AppSettings().poolSummary()
 
         assertEquals(PoolContent.PHOTOS_AND_VIDEOS, summary.content)
         assertTrue(summary.memories)
-        assertNull(summary.fromYear)
+        assertTrue(summary.preferRecent)
+        assertFalse(summary.videoOnly)
     }
 
     @Test
@@ -32,15 +33,15 @@ class PoolSummaryTest {
         val summary = AppSettings(videoSharePercent = 100).poolSummary()
 
         assertEquals(PoolContent.VIDEOS_ONLY, summary.content)
+        assertTrue(summary.videoOnly)
         assertFalse(summary.memories)
     }
 
     @Test
-    fun `ausgeschaltete Erinnerungen und Jahresgrenze landen in der Zusammenfassung`() {
-        val summary = AppSettings(memoryTypes = emptySet(), takenFromYear = 2008).poolSummary()
+    fun `ausgeschaltete Erinnerungen landen in der Zusammenfassung`() {
+        val summary = AppSettings(memoryTypes = emptySet()).poolSummary()
 
         assertFalse(summary.memories)
-        assertEquals(2008, summary.fromYear)
         assertEquals(PoolContent.PHOTOS_AND_VIDEOS, summary.content)
     }
 
@@ -49,5 +50,12 @@ class PoolSummaryTest {
         val summary = AppSettings(memoryTypes = setOf(MemoryKind.BIRTHDAY)).poolSummary()
 
         assertTrue(summary.memories)
+    }
+
+    @Test
+    fun `Zufallsmodus gilt nicht als neueres zuerst`() {
+        val summary = AppSettings(poolMix = PoolMix.RANDOM).poolSummary()
+
+        assertFalse(summary.preferRecent)
     }
 }

@@ -167,7 +167,7 @@ class SettingsScreenshotTest {
     }
 
     @Test
-    fun `fine tuning page`() {
+    fun `mix page`() {
         snap("settings/settings_04_settings_state.png") {
             render(
                 makeViewModel(
@@ -179,11 +179,32 @@ class SettingsScreenshotTest {
                 ),
             )()
         }
-        composeRule.onNodeWithText("Fine tuning", substring = true).performClick()
+        composeRule.onNodeWithText("Mix", substring = true).performClick()
         composeRule.mainClock.advanceTimeByFrame()
         composeRule.waitForIdle()
         composeRule.mainClock.advanceTimeByFrame()
-        composeRule.snapStable("settings/settings_04_fine_tuning.png")
+        composeRule.snapStable("settings/settings_04_mix.png")
+    }
+
+    @Test
+    fun `exclusions page`() {
+        snap("settings/settings_06_settings_state.png") {
+            render(
+                makeViewModel(
+                    AppSettings(
+                        takenFromYear = 2010,
+                        minRating = 4,
+                        excludedAlbumIds = setOf("demo-album-alpen"),
+                        excludedTagIds = setOf("demo-tag-urlaub"),
+                    ),
+                ),
+            )()
+        }
+        composeRule.onNodeWithText("Exclusions", substring = true).performClick()
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.waitForIdle()
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.snapStable("settings/settings_06_exclusions.png")
     }
 
     @Test

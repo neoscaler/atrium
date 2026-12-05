@@ -32,11 +32,33 @@ object AssetMapper {
             latitude = dto.exifInfo?.latitude,
             longitude = dto.exifInfo?.longitude,
             memoryYears = memoryYears,
-            personNames = dto.people?.mapNotNull { it.name }.orEmpty().distinct(),
+            personNames = dto.people
+                ?.mapNotNull { it.name?.trim()?.takeIf(String::isNotEmpty) }
+                ?.distinct()
+                .orEmpty(),
+            rating = dto.exifInfo?.rating?.toInt(),
+            description = dto.exifInfo?.description?.trim()?.takeIf { it.isNotEmpty() },
+            camera = cameraName(dto.exifInfo?.make, dto.exifInfo?.model),
             thumbnailUrl = "$api/thumbnail?size=preview",
             originalUrl = "$api/original",
             videoUrl = if (kind == MediaKind.VIDEO) "$api/video/playback" else null,
         )
+    }
+
+    /**
+     * "Hersteller Modell", aber ohne Doppelung, wenn das Modell den Hersteller
+     * schon enthält ("Apple iPhone 15", nicht "Apple Apple iPhone 15").
+     */
+    fun cameraName(make: String?, model: String?): String? {
+        val maker = make?.trim()?.takeIf { it.isNotEmpty() }
+        val body = model?.trim()?.takeIf { it.isNotEmpty() }
+        val combined = when {
+            maker == null -> body
+            body == null -> maker
+            body.startsWith(maker, ignoreCase = true) -> body
+            else -> "$maker $body"
+        }
+        return combined?.replace(Regex("\\s+"), " ")
     }
 
     fun toFaceBox(dto: AssetFaceResponseDto): FaceBox? {

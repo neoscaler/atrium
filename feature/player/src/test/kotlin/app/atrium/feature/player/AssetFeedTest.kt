@@ -282,6 +282,49 @@ class AssetFeedTest {
     }
 
     @Test
+    fun `Ausschluesse und Mindestbewertung gehen in die Abfrage`() = runBlocking {
+        val repo = imagesOnly(asset("a1"))
+        feed(repo).firstPage(
+            AppSettings(
+                showVideos = false,
+                excludedAlbumIds = setOf("a1"),
+                excludedPersonIds = setOf("p1"),
+                excludedTagIds = setOf("t1"),
+                minRating = 4,
+            ),
+        )
+
+        val query = repo.queries.single()
+        assertEquals(setOf("a1"), query.excludedAlbumIds)
+        assertEquals(setOf("p1"), query.excludedPersonIds)
+        assertEquals(setOf("t1"), query.excludedTagIds)
+        assertEquals(4, query.minRating)
+        assertTrue(query.withExif)
+    }
+
+    @Test
+    fun `Memories werden nach Mindestbewertung gefiltert`() = runBlocking {
+        val repo = FakeRepo(
+            search = { query -> if (query.mediaKind == MediaKind.VIDEO) emptyList() else listOf(asset("i1")) },
+            memories = listOf(
+                asset("unrated", badge = 3),
+                asset("low", badge = 4).copy(rating = 2),
+                asset("high", badge = 5).copy(rating = 5),
+            ),
+        )
+        val result = feed(repo).firstPage(
+            AppSettings(
+                showVideos = false,
+                memoryTypes = setOf(MemoryKind.ON_THIS_DAY),
+                minRating = 4,
+            ),
+        )
+
+        val memoryIds = result.filter { it.source?.kind == MediaSourceKind.MEMORY }.map { it.id }
+        assertEquals(listOf("high"), memoryIds)
+    }
+
+    @Test
     fun `Memories vor der Jahresgrenze entfallen`() = runBlocking {
         val repo = FakeRepo(
             search = { query -> if (query.mediaKind == MediaKind.VIDEO) emptyList() else listOf(asset("i1")) },

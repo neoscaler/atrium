@@ -45,6 +45,9 @@ class FakeImmichRepository @Inject constructor(
         faces: List<FaceBox> = emptyList(),
         memoryYears: Int? = null,
         personNames: List<String> = emptyList(),
+        rating: Int? = null,
+        description: String? = null,
+        camera: String? = null,
     ) = MediaAsset(
         id = id,
         kind = MediaKind.IMAGE,
@@ -59,6 +62,9 @@ class FakeImmichRepository @Inject constructor(
         faces = faces,
         memoryYears = memoryYears,
         personNames = personNames,
+        rating = rating,
+        description = description,
+        camera = camera,
         thumbnailUrl = res(drawable),
         originalUrl = res(drawable),
         videoUrl = null,
@@ -70,21 +76,24 @@ class FakeImmichRepository @Inject constructor(
             takenAt = "2023-08-14T17:32:00.000Z", favorite = true,
             city = "Berchtesgaden", country = "Deutschland", lat = 47.5548, lon = 12.9788,
             memoryYears = 3, personNames = listOf("Demo Person"),
+            rating = 5, description = "Alpenglühen am Watzmann",
         ),
         asset(
             id = "demo-2", drawable = "demo_2", width = 1920, height = 1080,
             takenAt = "2024-12-02T21:05:00.000Z", city = "Berlin", country = "Deutschland",
-            lat = 52.52, lon = 13.405,
+            lat = 52.52, lon = 13.405, camera = "Sony Alpha 7 IV",
         ),
         asset(
             id = "demo-3", drawable = "demo_3", width = 1920, height = 1080,
             takenAt = "2022-06-20T11:47:00.000Z", favorite = true,
             city = "Schwarzwald", country = "Deutschland", lat = 48.3, lon = 8.2,
+            rating = 3, description = "Wanderung im Schwarzwald",
         ),
         asset(
             id = "demo-4", drawable = "demo_4", width = 1920, height = 1080,
             takenAt = "2025-07-08T15:20:00.000Z",
             city = "Sylt", country = "Deutschland", lat = 54.9, lon = 8.3,
+            rating = 4, camera = "Apple iPhone 15 Pro",
         ),
         asset(
             id = "demo-5", drawable = "demo_5", width = 1080, height = 1920,
@@ -96,6 +105,7 @@ class FakeImmichRepository @Inject constructor(
             takenAt = "2022-10-01T16:40:00.000Z", favorite = true,
             city = "Hamburg", country = "Deutschland", lat = 53.5511, lon = 9.9937,
             faces = listOf(FaceBox(0.40f, 0.18f, 0.60f, 0.42f)),
+            rating = 5, camera = "Fujifilm X-T5",
         ),
     )
 
@@ -116,11 +126,14 @@ class FakeImmichRepository @Inject constructor(
 
     override suspend fun searchAssets(query: AssetQuery): AssetPage {
         val takenAfter = captureInstant(query.takenAfter)
+        // Ausschlüsse bleiben im Demo-Modus ohne Wirkung: die Beispieldaten haben keine
+        // Album-/Personen-/Tag-Zugehörigkeit. Die Mindestbewertung lässt sich zeigen.
         val items = assets.filter { asset ->
             val taken = captureInstant(asset.takenAt)
             (query.mediaKind == null || asset.kind == query.mediaKind) &&
                 (query.isFavorite == null || asset.isFavorite == query.isFavorite) &&
-                (takenAfter == null || (taken != null && !taken.isBefore(takenAfter)))
+                (takenAfter == null || (taken != null && !taken.isBefore(takenAfter))) &&
+                (query.minRating?.let { (asset.rating ?: -1) >= it } ?: true)
         }
         return AssetPage(items = items, nextCursor = null)
     }
