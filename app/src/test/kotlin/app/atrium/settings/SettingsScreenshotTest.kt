@@ -115,9 +115,9 @@ class SettingsScreenshotTest {
         }
     }
 
-    private fun render(viewModel: SettingsViewModel): @Composable () -> Unit = {
+    private fun render(viewModel: SettingsViewModel, darkTheme: Boolean = false): @Composable () -> Unit = {
         CompositionLocalProvider(LocalActivityResultRegistryOwner provides registryOwner) {
-            AtriumTheme {
+            AtriumTheme(darkTheme = darkTheme) {
                 // Wie im Host: die Breitenklasse kommt von oben, nicht von der Karte.
                 CompositionLocalProvider(
                     LocalWindowWidthSizeClass provides widthSizeClassOf(LocalConfiguration.current),
@@ -222,6 +222,35 @@ class SettingsScreenshotTest {
                 ),
             )()
         }
+    }
+
+    @Test
+    @Config(qualifiers = "w1920dp-h1440dp-xlarge-mdpi")
+    fun `dark theme`() {
+        val settings = AppSettings(
+            takenFromYear = 2010,
+            minRating = 4,
+            excludedAlbumIds = setOf("demo-album-alpen"),
+            sleepWindowEnabled = true,
+        )
+        snap("settings/settings_08_dark_tablet.png") {
+            render(makeViewModel(settings), darkTheme = true)()
+        }
+
+        composeRule.onNodeWithText("Exclusions", substring = true).performClick()
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.waitForIdle()
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.snapStable("settings/settings_08_dark_exclusions.png")
+
+        snap("settings/settings_08_dark_settings_state.png") {
+            render(makeViewModel(settings), darkTheme = true)()
+        }
+        composeRule.onNodeWithText("Mix", substring = true).performClick()
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.waitForIdle()
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.snapStable("settings/settings_08_dark_mix.png")
     }
 
     @Test
