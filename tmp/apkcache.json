@@ -269,6 +269,60 @@
     "signer": "cca35ce9afcd150bd17dc9925b260d8c761bc81fc22959a71b515ab57c723ac3",
     "size": 6679774,
     "apkName": "atrium-0.16.0.apk",
-    "added": 1796473529.98406
+    "added": 1796473529.0
+  },
+  "atrium-0.17.0.apk": {
+    "hash": "56c4318b94a0cb1497e8657c0c068d304cfdebbd846234fbbe3a530bf31c7cae",
+    "hashType": "sha256",
+    "uses-permission": [
+      [
+        "android.permission.INTERNET",
+        null
+      ],
+      [
+        "android.permission.ACCESS_NETWORK_STATE",
+        null
+      ],
+      [
+        "android.permission.CAMERA",
+        null
+      ],
+      [
+        "android.permission.ACCESS_FINE_LOCATION",
+        null
+      ],
+      [
+        "android.permission.ACCESS_COARSE_LOCATION",
+        null
+      ],
+      [
+        "android.permission.WAKE_LOCK",
+        null
+      ],
+      [
+        "io.github.neoscaler.atrium.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+        null
+      ]
+    ],
+    "uses-permission-sdk-23": [],
+    "features": [],
+    "icons_src": {},
+    "icons": {},
+    "antiFeatures": {},
+    "packageName": "io.github.neoscaler.atrium",
+    "versionCode": 1700,
+    "name": "atrium",
+    "versionName": "0.17.0",
+    "minSdkVersion": 28,
+    "targetSdkVersion": 36,
+    "nativecode": [
+      "arm64-v8a",
+      "armeabi-v7a"
+    ],
+    "sig": "a8bf5d587f8cdecbb4da0047a2c8e9d3",
+    "signer": "cca35ce9afcd150bd17dc9925b260d8c761bc81fc22959a71b515ab57c723ac3",
+    "size": 6679774,
+    "apkName": "atrium-0.17.0.apk",
+    "added": 1796507090.332741
   }
 }

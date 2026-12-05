@@ -8,16 +8,17 @@
     "--pretty"
   ],
   "disabled": [],
-  "endTimestamp": 1796473535543,
+  "endTimestamp": 1796507095598,
   "failedBuilds": {},
   "fdroiddata": {
-    "commitId": "91fa33fb10334f3085ea1b908eb366200afc3a1b",
+    "commitId": "f5bdddfa7b0df4d5524774fb1b6297c46ec4ca9c",
     "isDirty": false,
     "modifiedFiles": [],
     "untrackedFiles": [
-      "apk/atrium-0.16.0.apk",
+      "apk/atrium-0.17.0.apk",
       "repo/atrium-0.12.0.apk",
-      "repo/atrium-0.16.0.apk"
+      "repo/atrium-0.13.0.apk",
+      "repo/atrium-0.17.0.apk"
     ]
   },
   "jarsigner": "/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64/bin/jarsigner",
@@ -32,17 +33,17 @@
     "io.github.neoscaler.atrium"
   ],
   "stages": {
-    "archive_old_apks archive": 1796473529985,
-    "delete_disabled_builds": 1796473525282,
-    "index.make archive": 1796473529989,
-    "index.make repo": 1796473533224,
-    "prepare_apps archive": 1796473529988,
-    "prepare_apps repo": 1796473533223,
-    "process_apks": 1796473525282,
-    "read_added_date_from_all_apks": 1796473529985,
-    "remove_apks": 1796473529984,
-    "scan_repo_files": 1796473529984
+    "archive_old_apks archive": 1796507090334,
+    "delete_disabled_builds": 1796507086767,
+    "index.make archive": 1796507090340,
+    "index.make repo": 1796507093276,
+    "prepare_apps archive": 1796507090340,
+    "prepare_apps repo": 1796507093275,
+    "process_apks": 1796507086767,
+    "read_added_date_from_all_apks": 1796507090334,
+    "remove_apks": 1796507090333,
+    "scan_repo_files": 1796507090332
   },
-  "startTimestamp": 1796473524000,
+  "startTimestamp": 1796507086000,
   "subcommand": "update"
 }
