@@ -1,0 +1,1 @@
+New: dream: Dim to a night clock when the room is dark
