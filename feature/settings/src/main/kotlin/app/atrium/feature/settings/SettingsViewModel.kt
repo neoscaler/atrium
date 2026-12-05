@@ -3,9 +3,11 @@ package app.atrium.feature.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.atrium.core.common.AppDispatchers
+import app.atrium.core.common.AppLogger
 import app.atrium.core.model.Album
 import app.atrium.core.model.AppError
 import app.atrium.core.model.AppSettings
+import app.atrium.core.model.LibraryStats
 import app.atrium.core.model.Person
 import app.atrium.core.model.ServerConfig
 import app.atrium.core.model.Tag
@@ -15,10 +17,14 @@ import app.atrium.domain.SecureConfigRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.coroutines.cancellation.CancellationException
 
 enum class CatalogKind {
     ALBUMS,
@@ -47,6 +53,8 @@ class SettingsViewModel @Inject constructor(
         val people: List<Person> = emptyList(),
         val tags: List<Tag> = emptyList(),
         val catalogs: Map<CatalogKind, CatalogState> = emptyMap(),
+        /** null when the API key lacks `asset.statistics` or the server is unreachable. */
+        val libraryStats: LibraryStats? = null,
     ) {
         fun catalog(kind: CatalogKind): CatalogState = catalogs[kind] ?: CatalogState()
     }
@@ -64,6 +72,29 @@ class SettingsViewModel @Inject constructor(
             }
         }
         CatalogKind.entries.forEach(::reloadCatalog)
+        viewModelScope.launch {
+            combine(
+                settingsRepository.settings,
+                configRepository.serverConfig,
+            ) { settings, config -> config to settings.filter }
+                .distinctUntilChanged()
+                .collectLatest { (config, filter) ->
+                    if (config == null) {
+                        _state.update { it.copy(libraryStats = null) }
+                        return@collectLatest
+                    }
+                    try {
+                        val stats = immichRepository.statistics(filter)
+                        _state.update { it.copy(libraryStats = stats) }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        // Optional feature: a missing asset.statistics scope just hides the numbers.
+                        AppLogger.d("Settings", "library stats unavailable: ${e.message}")
+                        _state.update { it.copy(libraryStats = null) }
+                    }
+                }
+        }
     }
 
     fun reloadCatalog(kind: CatalogKind) {

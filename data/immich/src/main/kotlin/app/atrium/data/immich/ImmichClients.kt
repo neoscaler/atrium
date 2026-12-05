@@ -8,6 +8,7 @@ import app.atrium.core.model.ServerConfig
 import app.atrium.core.network.NetworkModule
 import app.atrium.core.network.toAppError
 import app.atrium.data.immich.api.client.AlbumsClient
+import app.atrium.data.immich.api.client.AssetsClient
 import app.atrium.data.immich.api.client.ClientConfiguration
 import app.atrium.data.immich.api.client.FacesClient
 import app.atrium.data.immich.api.client.MemoriesClient
@@ -41,6 +42,7 @@ class ImmichClients @Inject constructor(
     data class Clients(
         val baseUrl: String,
         val search: SearchClient,
+        val assets: AssetsClient,
         val albums: AlbumsClient,
         val memories: MemoriesClient,
         val faces: FacesClient,
@@ -105,6 +107,7 @@ class ImmichClients @Inject constructor(
         return Clients(
             baseUrl = config.baseUrl,
             search = SearchClient(configuration),
+            assets = AssetsClient(configuration),
             albums = AlbumsClient(configuration),
             memories = MemoriesClient(configuration),
             faces = FacesClient(configuration),

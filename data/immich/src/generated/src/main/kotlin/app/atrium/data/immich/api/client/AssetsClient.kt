@@ -2,6 +2,8 @@ package app.atrium.`data`.immich.api.client
 
 import app.atrium.`data`.immich.api.client.ClientConfiguration.Companion.defaultClientConfiguration
 import app.atrium.`data`.immich.api.model.AssetResponseDto
+import app.atrium.`data`.immich.api.model.AssetStatsResponseDto
+import app.atrium.`data`.immich.api.model.AssetVisibility
 import app.atrium.`data`.immich.api.model.UpdateAssetDto
 import io.ktor.client.call.body
 import io.ktor.client.request.`get`
@@ -11,6 +13,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.Headers
 import io.ktor.http.contentType
 import io.ktor.http.encodeURLPathPart
+import kotlin.Boolean
 import kotlin.Int
 import kotlin.String
 import kotlin.coroutines.cancellation.CancellationException
@@ -18,6 +21,15 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
 public interface AssetsClient {
+  /**
+   * Get asset statistics
+   */
+  public suspend fun getAssetStatistics(
+    isFavorite: Boolean? = null,
+    isTrashed: Boolean? = null,
+    visibility: AssetVisibility? = null,
+  ): GetAssetStatisticsResponse
+
   /**
    * Retrieve an asset
    */
@@ -31,6 +43,27 @@ public interface AssetsClient {
    * Update an asset
    */
   public suspend fun updateAsset(request: UpdateAssetDto, id: String): UpdateAssetResponse
+
+  @Serializable
+  public sealed class GetAssetStatisticsResponse : OperationResponse<AssetStatsResponseDto> {
+    abstract override val headers: Headers
+  }
+
+  @Serializable
+  public data class GetAssetStatisticsResponseSuccess(
+    override val body: AssetStatsResponseDto,
+    @Transient
+    override val headers: Headers = Headers.Empty,
+  ) : GetAssetStatisticsResponse(),
+      OperationResponseSuccess<AssetStatsResponseDto>
+
+  @Serializable
+  public data class GetAssetStatisticsResponseUnknownFailure(
+    override val statusCode: Int,
+    @Transient
+    override val headers: Headers = Headers.Empty,
+  ) : GetAssetStatisticsResponse(),
+      OperationResponseUnknownFailure
 
   @Serializable
   public sealed class GetAssetInfoResponse : OperationResponse<AssetResponseDto> {
@@ -80,6 +113,39 @@ public fun AssetsClient(configuration: ClientConfiguration = defaultClientConfig
 public class DefaultAssetsClient(
   private val configuration: ClientConfiguration = defaultClientConfiguration,
 ) : AssetsClient {
+  override suspend fun getAssetStatistics(
+    isFavorite: Boolean?,
+    isTrashed: Boolean?,
+    visibility: AssetVisibility?,
+  ): AssetsClient.GetAssetStatisticsResponse {
+    try {
+      val response = configuration.client.`get`("assets/statistics") {
+        url {
+          if (isFavorite != null) {
+            parameters.append("isFavorite", isFavorite.toString())
+          }
+          if (isTrashed != null) {
+            parameters.append("isTrashed", isTrashed.toString())
+          }
+          if (visibility != null) {
+            parameters.append("visibility", visibility.serialName())
+          }
+        }
+      }
+      return when (response.status.value) {
+        200 -> AssetsClient.GetAssetStatisticsResponseSuccess(response.body<AssetStatsResponseDto>(), response.headers)
+        else -> AssetsClient.GetAssetStatisticsResponseUnknownFailure(response.status.value, response.headers)
+      }
+    }
+    catch(e: CancellationException) {
+      throw e
+    }
+    catch(e: Exception) {
+      configuration.exceptionLogger(e)
+      return AssetsClient.GetAssetStatisticsResponseUnknownFailure(500)
+    }
+  }
+
   override suspend fun getAssetInfo(
     id: String,
     key: String?,

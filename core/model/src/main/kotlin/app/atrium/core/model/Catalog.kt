@@ -44,3 +44,16 @@ data class AssetPage(
     val items: List<MediaAsset>,
     val nextCursor: String?,
 )
+
+/** Gemeinsame Abbildung von Auswahl, Ausschlüssen und Jahr auf eine Abfrage. */
+fun MediaFilter.toAssetQuery(): AssetQuery = AssetQuery(
+    albumIds = albumIds.toList().takeIf { it.isNotEmpty() },
+    personIds = personIds.toList().takeIf { it.isNotEmpty() },
+    tagIds = tagIds.toList().takeIf { it.isNotEmpty() },
+    isFavorite = if (favoritesOnly) true else null,
+    takenAfter = takenFromYear?.let { yearStartIso(it) },
+    excludedAlbumIds = excludedAlbumIds,
+    excludedPersonIds = excludedPersonIds,
+    excludedTagIds = excludedTagIds,
+    minRating = minRating,
+)

@@ -5,7 +5,9 @@ import app.atrium.core.model.Album
 import app.atrium.core.model.AssetPage
 import app.atrium.core.model.AssetQuery
 import app.atrium.core.model.FaceBox
+import app.atrium.core.model.LibraryStats
 import app.atrium.core.model.MediaAsset
+import app.atrium.core.model.MediaFilter
 import app.atrium.core.model.MemoryKind
 import app.atrium.core.model.Person
 import app.atrium.core.model.Tag
@@ -49,6 +51,9 @@ class DemoAwareImmichRepository @Inject constructor(
 
     override suspend fun memories(types: Set<MemoryKind>): List<MediaAsset> =
         if (demoActive()) fake.memories(types) else real.memories(types)
+
+    override suspend fun statistics(filter: MediaFilter): LibraryStats =
+        if (demoActive()) fake.statistics(filter) else real.statistics(filter)
 }
 
 /** Gleiches Prinzip fürs Wetter: im Demo-Modus feste Beispieldaten statt Open-Meteo. */

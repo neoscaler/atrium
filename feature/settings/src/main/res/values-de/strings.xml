@@ -16,6 +16,8 @@
     <string name="settings_screensaver_not_selected">Noch nicht ausgewählt.</string>
     <string name="settings_screensaver_open">Bildschirmschoner-Einstellungen öffnen</string>
     <string name="settings_demo_mode">Demo-Modus (lokale Beispieldaten, ohne Immich)</string>
+    <string name="settings_stats_media">%1$s Fotos · %2$s Videos</string>
+    <string name="settings_stats_pool">%1$s von %2$s passen zur aktuellen Auswahl</string>
     <string name="settings_what_plays">Was läuft</string>
     <string name="settings_mix">Mischung</string>
     <string name="settings_mix_hint">Videos, Erinnerungen, Anteil neuer Fotos</string>

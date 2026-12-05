@@ -5,12 +5,15 @@ import app.atrium.core.model.Album
 import app.atrium.core.model.AssetPage
 import app.atrium.core.model.AssetQuery
 import app.atrium.core.model.FaceBox
+import app.atrium.core.model.LibraryStats
 import app.atrium.core.model.MediaAsset
+import app.atrium.core.model.MediaFilter
 import app.atrium.core.model.MediaKind
 import app.atrium.core.model.MemoryKind
 import app.atrium.core.model.Person
 import app.atrium.core.model.Tag
 import app.atrium.core.model.captureInstant
+import app.atrium.core.model.toAssetQuery
 import app.atrium.domain.ImmichRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -146,4 +149,14 @@ class FakeImmichRepository @Inject constructor(
 
     override suspend fun memories(types: Set<MemoryKind>): List<MediaAsset> =
         if (types.isEmpty()) emptyList() else assets.filter { it.memoryYears != null }
+
+    override suspend fun statistics(filter: MediaFilter): LibraryStats {
+        val pool = searchAssets(filter.toAssetQuery()).items
+        return LibraryStats(
+            total = assets.size.toLong(),
+            images = assets.count { it.kind == MediaKind.IMAGE }.toLong(),
+            videos = assets.count { it.kind == MediaKind.VIDEO }.toLong(),
+            poolTotal = pool.size.toLong(),
+        )
+    }
 }

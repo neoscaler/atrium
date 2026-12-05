@@ -6,7 +6,9 @@ import app.atrium.core.model.AppSettings
 import app.atrium.core.model.AssetPage
 import app.atrium.core.model.AssetQuery
 import app.atrium.core.model.FaceBox
+import app.atrium.core.model.LibraryStats
 import app.atrium.core.model.MediaAsset
+import app.atrium.core.model.MediaFilter
 import app.atrium.core.model.MediaKind
 import app.atrium.core.model.MediaSourceKind
 import app.atrium.core.model.MemoryKind
@@ -70,6 +72,9 @@ class AssetFeedTest {
             memoryCalls++
             return memories
         }
+
+        override suspend fun statistics(filter: MediaFilter): LibraryStats =
+            LibraryStats(total = 0, images = 0, videos = 0, poolTotal = 0)
     }
 
     private fun asset(

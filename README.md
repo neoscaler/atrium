@@ -73,6 +73,7 @@ both with clock, weather and location/EXIF overlays. Sample photos from
 - 📍 **Photo details**: location, date, people, camera and description — each toggleable, also on memory slides
 - 🏷️ **Memory badge**: “N years ago” on memory slides
 - 🌦️ **Weather**: current conditions for the tablet’s location (Open-Meteo, no API key)
+- 📊 **Library stats**: photo/video counts and how many assets match your current selection, shown when the API key has `asset.statistics`
 - 🌙 **Sleep window**: a black stage with a dim clock between set hours, tap wakes for 30 s
 - 🛡️ **Burn-in protection**: moves the clock and overlays a few pixels every few minutes
 - 🙂 **Face-aware crop**: keeps the largest face in frame; landscape screens pair two portraits side by side, portrait screens fit the whole photo on a blurred fill
@@ -168,6 +169,7 @@ normal media search.
 - A minimum rating also hides unrated photos; memories are filtered by rating as well,
   but album, person and tag exclusions only apply to the normal pool.
 - Burn-in protection moves only the overlays, never the photo or its Ken Burns motion.
+- Library stats are optional: without the `asset.statistics` scope the row stays hidden, everything else works.
 - Faces are used to improve cropping and to show names on the photo, never uploaded anywhere.
 - Weather uses the tablet’s current location; only those coordinates are sent to
   Open-Meteo. Nothing else leaves the device.

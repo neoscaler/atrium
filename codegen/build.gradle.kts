@@ -29,6 +29,8 @@ apiClientGenerator {
                 "/faces",
                 "/server/version",
                 "/assets/{id}",
+                "/assets/statistics",
+                "/search/statistics",
             )
         }
     }

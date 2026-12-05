@@ -16,6 +16,8 @@
     <string name="settings_screensaver_not_selected">Not selected yet.</string>
     <string name="settings_screensaver_open">Open screensaver settings</string>
     <string name="settings_demo_mode">Demo mode (local sample data, without Immich)</string>
+    <string name="settings_stats_media">%1$s photos · %2$s videos</string>
+    <string name="settings_stats_pool">%1$s of %2$s match your current selection</string>
     <string name="settings_what_plays">What plays</string>
     <string name="settings_mix">Mix</string>
     <string name="settings_mix_hint">Videos, memories, recent share</string>

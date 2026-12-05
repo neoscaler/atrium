@@ -49,6 +49,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.atrium.core.model.AppSettings
+import app.atrium.core.model.LibraryStats
 import app.atrium.core.model.MINUTES_PER_DAY
 import app.atrium.core.model.ClockFormat
 import app.atrium.core.model.MemoryKind
@@ -59,6 +60,7 @@ import app.atrium.core.model.resetMix
 import app.atrium.core.model.resolve
 import app.atrium.core.model.withMemoryKindToggled
 import com.composables.icons.lucide.R as LucideR
+import java.text.NumberFormat
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -567,6 +569,7 @@ internal fun AppearanceSection(
 @Composable
 internal fun ServerSection(
     serverUrl: String?,
+    libraryStats: LibraryStats?,
     settings: AppSettings,
     showDemoToggle: Boolean,
     onUpdate: ((AppSettings) -> AppSettings) -> Unit,
@@ -578,6 +581,29 @@ internal fun ServerSection(
             serverUrl ?: stringResource(R.string.settings_not_connected),
             style = MaterialTheme.typography.bodyLarge,
         )
+        if (libraryStats != null) {
+            val numberFormat = remember { NumberFormat.getIntegerInstance() }
+            Text(
+                text = stringResource(
+                    R.string.settings_stats_media,
+                    numberFormat.format(libraryStats.images),
+                    numberFormat.format(libraryStats.videos),
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (settings.filter.isActive) {
+                Text(
+                    text = stringResource(
+                        R.string.settings_stats_pool,
+                        numberFormat.format(libraryStats.poolTotal),
+                        numberFormat.format(libraryStats.total),
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(
                 onClick = onDisconnect,

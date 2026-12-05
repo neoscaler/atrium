@@ -80,6 +80,9 @@ feature/dream   DreamsService (phase 5)
   auto-fixed. Exclusions map to Immich `IdsFilter(any, none)` + `NumberFilterNullable(gte)`;
   memories have no album/tag/person membership, so only rating is filtered client-side (unrated
   counts as hidden once a minimum is set).
+- Library stats are optional: `/assets/statistics` (total/images/videos, timeline, not trashed) plus
+  `/search/statistics` with the current `MediaFilter` for the pool count. Both need
+  `asset.statistics`; a missing scope hides the numbers silently, it is never an error state.
 - Photo detail overlays request data only when needed: `withExif` for location/date, camera,
   description and rating; `withPeople` only for the people line. Compact surfaces (phone, duo cells)
   show location, date and at most one extra line.

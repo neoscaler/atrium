@@ -120,6 +120,30 @@ class ExclusionsTest {
     }
 
     @Test
+    fun `filter wird zur gleichnamigen Abfrage`() {
+        val settings = AppSettings(
+            albumIds = setOf("a1"),
+            favoritesOnly = false,
+            takenFromYear = 2008,
+            excludedAlbumIds = setOf("a2"),
+            excludedPersonIds = setOf("p1"),
+            excludedTagIds = setOf("t1"),
+            minRating = 4,
+        )
+
+        val query = settings.filter.toAssetQuery()
+
+        assertEquals(listOf("a1"), query.albumIds)
+        assertEquals(setOf("a2"), query.excludedAlbumIds)
+        assertEquals(setOf("p1"), query.excludedPersonIds)
+        assertEquals(setOf("t1"), query.excludedTagIds)
+        assertEquals(4, query.minRating)
+        assertEquals(yearStartIso(2008), query.takenAfter)
+        assertNull(query.mediaKind)
+        assertNull(query.isFavorite)
+    }
+
+    @Test
     fun `filter traegt Ausschluesse und Bewertung`() {
         val settings = AppSettings(
             excludedAlbumIds = setOf("a1"),

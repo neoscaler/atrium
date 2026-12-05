@@ -5,18 +5,23 @@ import app.atrium.core.model.Album
 import app.atrium.core.model.AssetPage
 import app.atrium.core.model.AssetQuery
 import app.atrium.core.model.FaceBox
+import app.atrium.core.model.LibraryStats
 import app.atrium.core.model.MediaAsset
+import app.atrium.core.model.MediaFilter
 import app.atrium.core.model.MemoryKind
 import app.atrium.core.model.Person
 import app.atrium.core.model.Tag
+import app.atrium.core.model.toAssetQuery
 import app.atrium.data.immich.api.client.OperationResponse
 import app.atrium.data.immich.api.client.OperationResponseSuccess
 import app.atrium.data.immich.api.model.AssetOrder
+import app.atrium.data.immich.api.model.AssetVisibility
 import app.atrium.data.immich.api.model.MemoryType
 import app.atrium.data.immich.api.model.MetadataSearchDto
 import app.atrium.data.immich.api.model.RandomSearchDto
 import app.atrium.data.immich.api.model.SearchOrder
 import app.atrium.data.immich.api.model.SearchOrderField
+import app.atrium.data.immich.api.model.StatisticsSearchDto
 import app.atrium.domain.ImmichRepository
 import javax.inject.Inject
 import kotlinx.coroutines.withContext
@@ -73,6 +78,23 @@ class ImmichRepositoryImpl @Inject constructor(
 
     override suspend fun facesFor(assetId: String): List<FaceBox> = withContext(dispatchers.io) {
         clients.current().faces.getFaces(assetId).unwrap().mapNotNull(AssetMapper::toFaceBox)
+    }
+
+    override suspend fun statistics(filter: MediaFilter): LibraryStats = withContext(dispatchers.io) {
+        val c = clients.current()
+        val assets = c.assets.getAssetStatistics(
+            isTrashed = false,
+            visibility = AssetVisibility.TIMELINE,
+        ).unwrap()
+        val pool = c.search.searchAssetStatistics(
+            StatisticsSearchDto(filter = filter.toAssetQuery().toSearchFilter()),
+        ).unwrap()
+        LibraryStats(
+            total = assets.total,
+            images = assets.images,
+            videos = assets.videos,
+            poolTotal = pool.total,
+        )
     }
 
     override suspend fun memories(types: Set<MemoryKind>): List<MediaAsset> = withContext(dispatchers.io) {

@@ -11,8 +11,8 @@ import app.atrium.core.model.MediaSource
 import app.atrium.core.model.MediaSourceKind
 import app.atrium.core.model.PoolMix
 import app.atrium.core.model.captureInstant
+import app.atrium.core.model.toAssetQuery
 import app.atrium.core.model.yearStartInstant
-import app.atrium.core.model.yearStartIso
 import app.atrium.domain.ImmichRepository
 import java.time.LocalDateTime
 import java.time.OffsetDateTime
@@ -305,19 +305,8 @@ class AssetFeed @Inject constructor(
     private val AppSettings.videoOnly: Boolean
         get() = showVideos && videoSharePercent >= VIDEO_ONLY_PERCENT
 
-    private fun MediaFilter.query(kind: MediaKind, size: Long): AssetQuery = AssetQuery(
-        albumIds = albumIds.toList().takeIf { it.isNotEmpty() },
-        personIds = personIds.toList().takeIf { it.isNotEmpty() },
-        tagIds = tagIds.toList().takeIf { it.isNotEmpty() },
-        isFavorite = if (favoritesOnly) true else null,
-        takenAfter = takenFromYear?.let { yearStartIso(it) },
-        mediaKind = kind,
-        size = size,
-        excludedAlbumIds = excludedAlbumIds,
-        excludedPersonIds = excludedPersonIds,
-        excludedTagIds = excludedTagIds,
-        minRating = minRating,
-    )
+    private fun MediaFilter.query(kind: MediaKind, size: Long): AssetQuery =
+        toAssetQuery().copy(mediaKind = kind, size = size)
 
     companion object {
         /** Metadata records per page; at 15 s roughly 25 minutes of slides. */

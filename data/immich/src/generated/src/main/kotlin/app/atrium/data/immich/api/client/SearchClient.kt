@@ -5,6 +5,8 @@ import app.atrium.`data`.immich.api.model.AssetResponseDto
 import app.atrium.`data`.immich.api.model.MetadataSearchDto
 import app.atrium.`data`.immich.api.model.RandomSearchDto
 import app.atrium.`data`.immich.api.model.SearchResponseDto
+import app.atrium.`data`.immich.api.model.SearchStatisticsResponseDto
+import app.atrium.`data`.immich.api.model.StatisticsSearchDto
 import io.ktor.client.call.body
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -32,6 +34,11 @@ public interface SearchClient {
    * Search random assets
    */
   public suspend fun searchRandom(request: RandomSearchDto): SearchRandomResponse
+
+  /**
+   * Search asset statistics
+   */
+  public suspend fun searchAssetStatistics(request: StatisticsSearchDto): SearchAssetStatisticsResponse
 
   @Serializable
   public sealed class SearchAssetsResponse : OperationResponse<SearchResponseDto> {
@@ -73,6 +80,27 @@ public interface SearchClient {
     @Transient
     override val headers: Headers = Headers.Empty,
   ) : SearchRandomResponse(),
+      OperationResponseUnknownFailure
+
+  @Serializable
+  public sealed class SearchAssetStatisticsResponse : OperationResponse<SearchStatisticsResponseDto> {
+    abstract override val headers: Headers
+  }
+
+  @Serializable
+  public data class SearchAssetStatisticsResponseSuccess(
+    override val body: SearchStatisticsResponseDto,
+    @Transient
+    override val headers: Headers = Headers.Empty,
+  ) : SearchAssetStatisticsResponse(),
+      OperationResponseSuccess<SearchStatisticsResponseDto>
+
+  @Serializable
+  public data class SearchAssetStatisticsResponseUnknownFailure(
+    override val statusCode: Int,
+    @Transient
+    override val headers: Headers = Headers.Empty,
+  ) : SearchAssetStatisticsResponse(),
       OperationResponseUnknownFailure
 }
 
@@ -130,6 +158,26 @@ public class DefaultSearchClient(
     catch(e: Exception) {
       configuration.exceptionLogger(e)
       return SearchClient.SearchRandomResponseUnknownFailure(500)
+    }
+  }
+
+  override suspend fun searchAssetStatistics(request: StatisticsSearchDto): SearchClient.SearchAssetStatisticsResponse {
+    try {
+      val response = configuration.client.post("search/statistics") {
+        setBody(request)
+        contentType(ContentType.Application.Json)
+      }
+      return when (response.status.value) {
+        200 -> SearchClient.SearchAssetStatisticsResponseSuccess(response.body<SearchStatisticsResponseDto>(), response.headers)
+        else -> SearchClient.SearchAssetStatisticsResponseUnknownFailure(response.status.value, response.headers)
+      }
+    }
+    catch(e: CancellationException) {
+      throw e
+    }
+    catch(e: Exception) {
+      configuration.exceptionLogger(e)
+      return SearchClient.SearchAssetStatisticsResponseUnknownFailure(500)
     }
   }
 }

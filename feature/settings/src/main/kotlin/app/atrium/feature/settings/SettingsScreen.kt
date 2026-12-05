@@ -58,6 +58,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.atrium.core.designsystem.LocalWindowWidthSizeClass
 import app.atrium.core.model.Album
 import app.atrium.core.model.AppSettings
+import app.atrium.core.model.LibraryStats
 import app.atrium.core.model.Person
 import app.atrium.core.model.Tag
 import com.composables.icons.lucide.R as LucideR
@@ -150,6 +151,7 @@ fun SettingsScreen(
                 null -> SettingsContent(
                     settings = state.settings,
                     serverUrl = state.serverUrl,
+                    libraryStats = state.libraryStats,
                     config = state.config,
                     albums = state.albums,
                     people = state.people,
@@ -183,6 +185,7 @@ private const val BACK_PREVIEW_SCALE = 0.06f
 private fun SettingsContent(
     settings: AppSettings,
     serverUrl: String?,
+    libraryStats: LibraryStats?,
     config: app.atrium.core.model.ServerConfig?,
     albums: List<Album>,
     people: List<Person>,
@@ -271,6 +274,7 @@ private fun SettingsContent(
         val serverSection: @Composable () -> Unit = {
             ServerSection(
                 serverUrl = serverUrl,
+                libraryStats = libraryStats,
                 settings = settings,
                 showDemoToggle = showDemoToggle,
                 onUpdate = onUpdate,
