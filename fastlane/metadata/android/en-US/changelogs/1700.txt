@@ -1,0 +1,4 @@
+New: dream: Wake night mode on light and enlarge its clock
+Fixed: player: Spread new photos across the deck
+Fixed: player: Continue the feed past recently shown photos
+Fixed: dream: Keep the night screen off in half-lit rooms
