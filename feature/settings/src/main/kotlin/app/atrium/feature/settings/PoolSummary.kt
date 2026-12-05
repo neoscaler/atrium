@@ -1,9 +1,9 @@
 package app.atrium.feature.settings
 
 import app.atrium.core.model.AppSettings
+import app.atrium.core.model.MemoryCadence
 import app.atrium.core.model.PoolMix
-
-internal const val VIDEO_ONLY_PERCENT = 100
+import app.atrium.core.model.VideoMix
 
 internal enum class PoolContent {
     PHOTOS,
@@ -14,7 +14,8 @@ internal enum class PoolContent {
 /** Inhalt der Mix-Zeile in "Was läuft". */
 internal data class PoolSummary(
     val content: PoolContent,
-    val memories: Boolean,
+    val videos: VideoMix,
+    val memories: MemoryCadence,
     val preferRecent: Boolean,
 ) {
     val videoOnly: Boolean get() = content == PoolContent.VIDEOS_ONLY
@@ -29,18 +30,17 @@ internal enum class ExclusionPart {
     TAGS,
 }
 
-internal fun AppSettings.poolSummary(): PoolSummary {
-    val videoOnly = showVideos && videoSharePercent >= VIDEO_ONLY_PERCENT
-    return PoolSummary(
+internal fun AppSettings.poolSummary(): PoolSummary =
+    PoolSummary(
         content = when {
-            videoOnly -> PoolContent.VIDEOS_ONLY
-            !showVideos -> PoolContent.PHOTOS
+            videoMix.videoOnly -> PoolContent.VIDEOS_ONLY
+            videoMix == VideoMix.OFF -> PoolContent.PHOTOS
             else -> PoolContent.PHOTOS_AND_VIDEOS
         },
-        memories = memoryTypes.isNotEmpty() && !videoOnly,
+        videos = videoMix,
+        memories = if (videoMix.videoOnly || !memoriesEnabled) MemoryCadence.OFF else memoryCadence,
         preferRecent = poolMix != PoolMix.RANDOM,
     )
-}
 
 /** Stabile Reihenfolge: Jahr, Bewertung, Alben, Personen, Tags. */
 internal fun AppSettings.exclusionSummaryParts(): List<ExclusionPart> = buildList {

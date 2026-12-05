@@ -33,7 +33,8 @@ object PlayerPages {
         for (i in assets.indices) {
             if (consumed[i] || !assets[i].pairsAsPortrait) continue
             val j = (i + 1 until assets.size).firstOrNull {
-                !consumed[it] && assets[it].pairsAsPortrait
+                !consumed[it] && assets[it].pairsAsPortrait &&
+                    assets[it].source?.kind == assets[i].source?.kind
             } ?: continue
             partner[i] = j
             consumed[j] = true

@@ -35,6 +35,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -51,18 +52,26 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.atrium.core.model.AppSettings
 import app.atrium.core.model.LibraryStats
+import app.atrium.core.model.MEMORY_BLOCK_SIZE
 import app.atrium.core.model.MINUTES_PER_DAY
 import app.atrium.core.model.ClockFormat
+import app.atrium.core.model.MemoryCadence
 import app.atrium.core.model.MemoryKind
+import app.atrium.core.model.PhotoInfoMode
 import app.atrium.core.model.PoolMix
+import app.atrium.core.model.Preset
 import app.atrium.core.model.TemperatureUnit
 import app.atrium.core.model.ThemeMode
+import app.atrium.core.model.VideoMix
+import app.atrium.core.model.presetOrNull
 import app.atrium.core.model.resetMix
 import app.atrium.core.model.resolve
+import app.atrium.core.model.sleepWindowDurationMinutes
 import app.atrium.core.model.withMemoryKindToggled
 import com.composables.icons.lucide.R as LucideR
 import java.text.NumberFormat
 import java.util.Locale
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -151,14 +160,30 @@ internal fun NavigationRow(
 
 @Composable
 internal fun WhatPlaysSection(
+    settings: AppSettings,
     sourceLabel: String,
     exclusionSummary: String,
     mixSummary: String,
     onOpenSourcePicker: () -> Unit,
     onOpenExclusions: () -> Unit,
     onOpenMix: () -> Unit,
+    onApplyPreset: (Preset) -> Unit,
 ) {
     SectionCard(stringResource(R.string.settings_what_plays)) {
+        SectionLabel(stringResource(R.string.settings_preset_label))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val active = settings.presetOrNull()
+            Preset.entries.forEach { preset ->
+                SelectionChip(
+                    selected = active == preset,
+                    onClick = { onApplyPreset(preset) },
+                    label = { Text(stringResource(preset.labelRes())) },
+                )
+            }
+        }
+
+        HorizontalDivider()
+
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -210,23 +235,33 @@ internal fun TimingSection(
         val intervalIndex = intervalChoices.indexOf(
             AppSettings.nearestDisplayInterval(settings.displayIntervalSeconds),
         )
+        var draftIndex by remember(settings.displayIntervalSeconds) {
+            mutableFloatStateOf(intervalIndex.toFloat())
+        }
+        val shownSeconds = intervalChoices[draftIndex.roundToInt().coerceIn(intervalChoices.indices)]
         Text(
-            text = if (settings.displayIntervalSeconds >= 60) {
-                stringResource(R.string.settings_interval_minutes, settings.displayIntervalSeconds / 60)
+            text = if (shownSeconds >= 60) {
+                stringResource(R.string.settings_interval_minutes, shownSeconds / 60)
             } else {
-                stringResource(R.string.settings_interval_seconds, settings.displayIntervalSeconds)
+                stringResource(R.string.settings_interval_seconds, shownSeconds)
             },
             style = MaterialTheme.typography.bodyLarge,
         )
         Slider(
-            value = intervalIndex.toFloat(),
-            onValueChange = { index ->
-                val seconds = intervalChoices[index.toInt().coerceIn(intervalChoices.indices)]
+            value = draftIndex,
+            onValueChange = { draftIndex = it },
+            onValueChangeFinished = {
+                val seconds = intervalChoices[draftIndex.roundToInt().coerceIn(intervalChoices.indices)]
                 onUpdate { s -> s.copy(displayIntervalSeconds = seconds) }
             },
             valueRange = 0f..intervalChoices.lastIndex.toFloat(),
             steps = intervalChoices.size - 2,
             modifier = Modifier.fillMaxWidth(),
+        )
+        Text(
+            text = stringResource(R.string.settings_timing_video_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         ToggleRow(stringResource(R.string.settings_crossfade), settings.crossfadeEnabled) { onUpdate { s -> s.copy(crossfadeEnabled = it) } }
         ToggleRow(stringResource(R.string.settings_ken_burns), settings.kenBurnsEnabled) { onUpdate { s -> s.copy(kenBurnsEnabled = it) } }
@@ -265,15 +300,24 @@ internal fun ScreensaverNightSection(
             checked = settings.sleepWindowEnabled,
         ) { onUpdate { s -> s.copy(sleepWindowEnabled = it) } }
         if (settings.sleepWindowEnabled) {
+            val duration = settings.sleepWindowDurationMinutes()
             Text(
                 text = stringResource(
                     R.string.settings_sleep_window_value,
                     formatMinuteOfDay(settings.sleepStartMinute),
                     formatMinuteOfDay(settings.sleepEndMinute),
+                    formatDuration(duration),
                 ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (duration == 0) {
+                Text(
+                    text = stringResource(R.string.settings_sleep_window_invalid),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
         }
         SleepTimeRow(
             label = stringResource(R.string.settings_sleep_start),
@@ -398,6 +442,17 @@ private fun formatMinuteOfDay(minute: Int): String {
 }
 
 @Composable
+private fun formatDuration(minutes: Int): String {
+    val hours = minutes / 60
+    val rest = minutes % 60
+    return when {
+        hours == 0 -> stringResource(R.string.settings_duration_minutes, rest)
+        rest == 0 -> stringResource(R.string.settings_duration_hours, hours)
+        else -> stringResource(R.string.settings_duration_hours_minutes, hours, rest)
+    }
+}
+
+@Composable
 internal fun ScreensaverRow(state: ScreensaverState) {
     val context = LocalContext.current
     var openFailed by remember { mutableStateOf(false) }
@@ -471,17 +526,28 @@ internal fun OverlaysSection(
             }
         }
         SectionLabel(stringResource(R.string.settings_overlay_details))
-        ToggleRow(stringResource(R.string.settings_overlay_location_date), settings.showExif) { onUpdate { s -> s.copy(showExif = it) } }
-        ToggleRow(stringResource(R.string.settings_overlay_people), settings.showPeople) { onUpdate { s -> s.copy(showPeople = it) } }
-        if (settings.showPeople) {
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+            PhotoInfoMode.entries.forEachIndexed { index, mode ->
+                SegmentedButton(
+                    selected = settings.photoInfo == mode,
+                    onClick = { onUpdate { s -> s.copy(photoInfo = mode) } },
+                    shape = SegmentedButtonDefaults.itemShape(
+                        index = index,
+                        count = PhotoInfoMode.entries.size,
+                    ),
+                    colors = selectedSegmentedButtonColors(),
+                ) {
+                    Text(stringResource(mode.labelRes()))
+                }
+            }
+        }
+        if (settings.photoInfo == PhotoInfoMode.FULL) {
             Text(
-                text = stringResource(R.string.settings_overlay_people_hint),
+                text = stringResource(R.string.settings_photo_info_full_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        ToggleRow(stringResource(R.string.settings_overlay_camera), settings.showCamera) { onUpdate { s -> s.copy(showCamera = it) } }
-        ToggleRow(stringResource(R.string.settings_overlay_description), settings.showDescription) { onUpdate { s -> s.copy(showDescription = it) } }
 
         SectionLabel(stringResource(R.string.settings_overlay_badges))
         ToggleRow(stringResource(R.string.settings_memory_badge), settings.showMemoryBadge) { onUpdate { s -> s.copy(showMemoryBadge = it) } }
@@ -706,27 +772,73 @@ private fun VideosBlock(
     settings: AppSettings,
     onUpdate: ((AppSettings) -> AppSettings) -> Unit,
 ) {
-    val videoOnly = settings.showVideos && settings.videoSharePercent >= VIDEO_ONLY_PERCENT
-    ToggleRow(stringResource(R.string.settings_videos_toggle), settings.showVideos) { onUpdate { s -> s.copy(showVideos = it) } }
-    if (settings.showVideos) {
-        Text(
-            text = stringResource(R.string.settings_video_share, settings.videoSharePercent),
-            style = MaterialTheme.typography.bodyLarge,
-        )
-        Slider(
-            value = settings.videoSharePercent.toFloat(),
-            onValueChange = { onUpdate { s -> s.copy(videoSharePercent = it.toInt().coerceIn(0, 100)) } },
-            valueRange = 0f..100f,
-            steps = 19,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        if (videoOnly) {
+    val mode = when (settings.videoMix) {
+        VideoMix.OFF -> VideoMode.OFF
+        VideoMix.ONLY -> VideoMode.ONLY
+        else -> VideoMode.SOMETIMES
+    }
+    Text(
+        text = stringResource(R.string.settings_videos_title),
+        style = MaterialTheme.typography.bodyLarge,
+    )
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        VideoMode.entries.forEachIndexed { index, entry ->
+            SegmentedButton(
+                selected = mode == entry,
+                onClick = {
+                    onUpdate { s ->
+                        s.copy(
+                            videoMix = when (entry) {
+                                VideoMode.OFF -> VideoMix.OFF
+                                VideoMode.ONLY -> VideoMix.ONLY
+                                VideoMode.SOMETIMES -> when (s.videoMix) {
+                                    VideoMix.OFF, VideoMix.ONLY -> VideoMix.ONE_IN_50
+                                    else -> s.videoMix
+                                }
+                            },
+                        )
+                    }
+                },
+                shape = SegmentedButtonDefaults.itemShape(index = index, count = VideoMode.entries.size),
+                colors = selectedSegmentedButtonColors(),
+            ) {
+                Text(stringResource(entry.labelRes()))
+            }
+        }
+    }
+    when (mode) {
+        VideoMode.SOMETIMES -> {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                VIDEO_RATE_CHOICES.forEach { mix ->
+                    SelectionChip(
+                        selected = settings.videoMix == mix,
+                        onClick = { onUpdate { s -> s.copy(videoMix = mix) } },
+                        label = { Text(stringResource(R.string.settings_video_one_in, mix.oneIn)) },
+                    )
+                }
+            }
             Text(
-                text = stringResource(R.string.settings_video_only_hint),
+                text = videoCadenceText(settings.videoMix, settings.displayIntervalSeconds),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        VideoMode.OFF -> Unit
+        VideoMode.ONLY -> Text(
+            text = stringResource(R.string.settings_video_only_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+internal fun videoCadenceText(videoMix: VideoMix, intervalSeconds: Int): String {
+    val seconds = videoMix.oneIn * intervalSeconds
+    return if (seconds < 60) {
+        stringResource(R.string.settings_summary_video_every_seconds, seconds)
+    } else {
+        stringResource(R.string.settings_summary_video_every_minutes, (seconds / 60f).roundToInt().coerceAtLeast(1))
     }
 }
 
@@ -735,21 +847,39 @@ private fun MemoriesBlock(
     settings: AppSettings,
     onUpdate: ((AppSettings) -> AppSettings) -> Unit,
 ) {
-    val videoOnly = settings.showVideos && settings.videoSharePercent >= VIDEO_ONLY_PERCENT
-    ToggleRow(
-        label = stringResource(R.string.source_memories),
-        checked = settings.memoryTypes.isNotEmpty(),
-        enabled = !videoOnly,
-    ) { checked ->
-        onUpdate { s -> s.copy(memoryTypes = if (checked) setOf(MemoryKind.ON_THIS_DAY) else emptySet()) }
+    val paused = settings.videoMix.videoOnly
+    Text(
+        text = stringResource(R.string.settings_memories_cadence_title),
+        style = MaterialTheme.typography.bodyLarge,
+    )
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        MemoryCadence.entries.forEach { cadence ->
+            SelectionChip(
+                selected = settings.memoryCadence == cadence,
+                enabled = !paused,
+                onClick = {
+                    onUpdate { s ->
+                        if (cadence == MemoryCadence.OFF) {
+                            s.copy(memoryCadence = MemoryCadence.OFF)
+                        } else {
+                            s.copy(
+                                memoryCadence = cadence,
+                                memoryTypes = s.memoryTypes.ifEmpty { setOf(MemoryKind.ON_THIS_DAY) },
+                            )
+                        }
+                    }
+                },
+                label = { Text(stringResource(cadence.labelRes())) },
+            )
+        }
     }
-    if (videoOnly) {
+    if (paused) {
         Text(
             text = stringResource(R.string.settings_memories_paused),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-    } else if (settings.memoryTypes.isNotEmpty()) {
+    } else if (settings.memoryCadence != MemoryCadence.OFF) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MemoryKind.entries.forEach { kind ->
                 SelectionChip(
@@ -760,23 +890,57 @@ private fun MemoriesBlock(
             }
         }
         Text(
-            text = stringResource(R.string.settings_memory_share, settings.memorySharePercent),
-            style = MaterialTheme.typography.bodyLarge,
-        )
-        Slider(
-            value = settings.memorySharePercent.toFloat(),
-            onValueChange = { onUpdate { s -> s.copy(memorySharePercent = it.toInt().coerceIn(0, 100)) } },
-            valueRange = 0f..100f,
-            steps = 9,
-            modifier = Modifier.fillMaxWidth(),
+            text = stringResource(R.string.settings_memories_block_hint, MEMORY_BLOCK_SIZE),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
+
+private enum class VideoMode {
+    OFF,
+    SOMETIMES,
+    ONLY,
+}
+
+private val VIDEO_RATE_CHOICES = listOf(
+    VideoMix.ONE_IN_100,
+    VideoMix.ONE_IN_50,
+    VideoMix.ONE_IN_20,
+    VideoMix.ONE_IN_10,
+    VideoMix.ONE_IN_4,
+)
 
 internal fun ThemeMode.labelRes(): Int = when (this) {
     ThemeMode.SYSTEM -> R.string.settings_theme_system
     ThemeMode.DARK -> R.string.settings_theme_dark
     ThemeMode.LIGHT -> R.string.settings_theme_light
+}
+
+internal fun PhotoInfoMode.labelRes(): Int = when (this) {
+    PhotoInfoMode.OFF -> R.string.settings_photo_info_off
+    PhotoInfoMode.MINIMAL -> R.string.settings_photo_info_minimal
+    PhotoInfoMode.FULL -> R.string.settings_photo_info_full
+}
+
+private fun VideoMode.labelRes(): Int = when (this) {
+    VideoMode.OFF -> R.string.settings_video_mode_off
+    VideoMode.SOMETIMES -> R.string.settings_video_mode_sometimes
+    VideoMode.ONLY -> R.string.settings_video_mode_only
+}
+
+internal fun MemoryCadence.labelRes(): Int = when (this) {
+    MemoryCadence.OFF -> R.string.settings_memory_cadence_off
+    MemoryCadence.EVERY_30 -> R.string.settings_memory_cadence_30
+    MemoryCadence.EVERY_60 -> R.string.settings_memory_cadence_60
+    MemoryCadence.EVERY_120 -> R.string.settings_memory_cadence_120
+    MemoryCadence.EVERY_240 -> R.string.settings_memory_cadence_240
+}
+
+internal fun Preset.labelRes(): Int = when (this) {
+    Preset.CALM -> R.string.settings_preset_calm
+    Preset.BALANCED -> R.string.settings_preset_balanced
+    Preset.LIVELY -> R.string.settings_preset_lively
 }
 
 internal fun TemperatureUnit.labelRes(): Int = when (this) {

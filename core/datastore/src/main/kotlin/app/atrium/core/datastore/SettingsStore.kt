@@ -13,11 +13,17 @@ import androidx.datastore.preferences.preferencesDataStore
 import app.atrium.core.model.AppSettings
 import app.atrium.core.model.ClockFormat
 import app.atrium.core.model.MIN_YEAR
+import app.atrium.core.model.MemoryCadence
 import app.atrium.core.model.MemoryKind
+import app.atrium.core.model.PhotoInfoMode
 import app.atrium.core.model.PoolMix
 import app.atrium.core.model.TemperatureUnit
 import app.atrium.core.model.ThemeMode
+import app.atrium.core.model.VideoMix
 import app.atrium.core.model.collapseSources
+import app.atrium.core.model.legacyMemoryCadence
+import app.atrium.core.model.legacyPhotoInfo
+import app.atrium.core.model.legacyVideoMix
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -53,7 +59,16 @@ class SettingsStore @Inject constructor(
         ),
         kenBurnsEnabled = this[Keys.KEN_BURNS] ?: true,
         crossfadeEnabled = this[Keys.CROSSFADE] ?: true,
-        showVideos = this[Keys.SHOW_VIDEOS] ?: true,
+        videoMix = this[Keys.VIDEO_MIX]
+            ?.let { runCatching { VideoMix.valueOf(it) }.getOrNull() }
+            ?: if (this[Keys.LEGACY_SHOW_VIDEOS] == null && this[Keys.LEGACY_VIDEO_SHARE_PERCENT] == null) {
+                VideoMix.ONE_IN_50
+            } else {
+                legacyVideoMix(
+                    showVideos = this[Keys.LEGACY_SHOW_VIDEOS] ?: true,
+                    sharePercent = this[Keys.LEGACY_VIDEO_SHARE_PERCENT] ?: 5,
+                )
+            },
         showClock = this[Keys.SHOW_CLOCK] ?: true,
         clockFormat = this[Keys.CLOCK_FORMAT]
             ?.let { runCatching { ClockFormat.valueOf(it) }.getOrNull() }
@@ -62,12 +77,16 @@ class SettingsStore @Inject constructor(
         temperatureUnit = this[Keys.TEMPERATURE_UNIT]
             ?.let { runCatching { TemperatureUnit.valueOf(it) }.getOrNull() }
             ?: TemperatureUnit.AUTO,
-        showExif = this[Keys.SHOW_EXIF] ?: false,
-        showPeople = this[Keys.SHOW_PEOPLE] ?: false,
-        showCamera = this[Keys.SHOW_CAMERA] ?: false,
-        showDescription = this[Keys.SHOW_DESCRIPTION] ?: false,
+        photoInfo = this[Keys.PHOTO_INFO]
+            ?.let { runCatching { PhotoInfoMode.valueOf(it) }.getOrNull() }
+            ?: legacyPhotoInfo(
+                showExif = this[Keys.LEGACY_SHOW_EXIF] ?: false,
+                showPeople = this[Keys.LEGACY_SHOW_PEOPLE] ?: false,
+                showCamera = this[Keys.LEGACY_SHOW_CAMERA] ?: false,
+                showDescription = this[Keys.LEGACY_SHOW_DESCRIPTION] ?: false,
+            ),
         showMemoryBadge = this[Keys.SHOW_MEMORY_BADGE] ?: true,
-        showRecentBadge = this[Keys.SHOW_RECENT_BADGE] ?: true,
+        showRecentBadge = this[Keys.SHOW_RECENT_BADGE] ?: false,
         nightDimEnabled = this[Keys.NIGHT_DIM] ?: true,
         sleepWindowEnabled = this[Keys.SLEEP_WINDOW_ENABLED] ?: false,
         sleepStartMinute = (this[Keys.SLEEP_START_MINUTE] ?: 22 * 60).coerceIn(0, 1439),
@@ -82,11 +101,13 @@ class SettingsStore @Inject constructor(
         excludedPersonIds = this[Keys.EXCLUDED_PERSON_IDS] ?: emptySet(),
         excludedTagIds = this[Keys.EXCLUDED_TAG_IDS] ?: emptySet(),
         minRating = this[Keys.MIN_RATING]?.takeIf { it in 1..5 },
-        memoryTypes = (this[Keys.MEMORY_TYPES] ?: setOf(MemoryKind.ON_THIS_DAY.name))
-            .mapNotNull { runCatching { MemoryKind.valueOf(it) }.getOrNull() }
-            .toSet(),
-        videoSharePercent = (this[Keys.VIDEO_SHARE_PERCENT] ?: 5).coerceIn(0, 100),
-        memorySharePercent = (this[Keys.MEMORY_SHARE_PERCENT] ?: 10).coerceIn(0, 100),
+        memoryTypes = memoryTypes(),
+        memoryCadence = this[Keys.MEMORY_CADENCE_MINUTES]
+            ?.let { minutes -> MemoryCadence.entries.firstOrNull { it.minutes == minutes } }
+            ?: legacyMemoryCadence(
+                types = memoryTypes(),
+                sharePercent = this[Keys.LEGACY_MEMORY_SHARE_PERCENT] ?: 10,
+            ),
         poolMix = when (
             this[Keys.POOL_MIX]?.let { runCatching { PoolMix.valueOf(it) }.getOrNull() }
         ) {
@@ -100,19 +121,21 @@ class SettingsStore @Inject constructor(
         demoMode = this[Keys.DEMO_MODE] ?: false,
     ).collapseSources()
 
+    private fun Preferences.memoryTypes(): Set<MemoryKind> =
+        this[Keys.MEMORY_TYPES]?.let { stored ->
+            stored.mapNotNull { runCatching { MemoryKind.valueOf(it) }.getOrNull() }.toSet()
+        } ?: setOf(MemoryKind.ON_THIS_DAY)
+
     private fun AppSettings.writeTo(prefs: MutablePreferences) {
         prefs[Keys.INTERVAL_SECONDS] = displayIntervalSeconds
         prefs[Keys.KEN_BURNS] = kenBurnsEnabled
         prefs[Keys.CROSSFADE] = crossfadeEnabled
-        prefs[Keys.SHOW_VIDEOS] = showVideos
+        prefs[Keys.VIDEO_MIX] = videoMix.name
         prefs[Keys.SHOW_CLOCK] = showClock
         prefs[Keys.CLOCK_FORMAT] = clockFormat.name
         prefs[Keys.SHOW_WEATHER] = showWeather
         prefs[Keys.TEMPERATURE_UNIT] = temperatureUnit.name
-        prefs[Keys.SHOW_EXIF] = showExif
-        prefs[Keys.SHOW_PEOPLE] = showPeople
-        prefs[Keys.SHOW_CAMERA] = showCamera
-        prefs[Keys.SHOW_DESCRIPTION] = showDescription
+        prefs[Keys.PHOTO_INFO] = photoInfo.name
         prefs[Keys.SHOW_MEMORY_BADGE] = showMemoryBadge
         prefs[Keys.SHOW_RECENT_BADGE] = showRecentBadge
         prefs[Keys.NIGHT_DIM] = nightDimEnabled
@@ -130,8 +153,7 @@ class SettingsStore @Inject constructor(
         prefs[Keys.EXCLUDED_TAG_IDS] = excludedTagIds
         minRating?.let { prefs[Keys.MIN_RATING] = it } ?: prefs.remove(Keys.MIN_RATING)
         prefs[Keys.MEMORY_TYPES] = memoryTypes.map { it.name }.toSet()
-        prefs[Keys.VIDEO_SHARE_PERCENT] = videoSharePercent
-        prefs[Keys.MEMORY_SHARE_PERCENT] = memorySharePercent
+        prefs[Keys.MEMORY_CADENCE_MINUTES] = memoryCadence.minutes
         prefs[Keys.POOL_MIX] = poolMix.name
         prefs[Keys.THEME_MODE] = themeMode.name
         prefs[Keys.DYNAMIC_COLOR] = dynamicColor
@@ -142,15 +164,12 @@ class SettingsStore @Inject constructor(
         val INTERVAL_SECONDS = intPreferencesKey("display_interval_seconds")
         val KEN_BURNS = booleanPreferencesKey("ken_burns")
         val CROSSFADE = booleanPreferencesKey("crossfade")
-        val SHOW_VIDEOS = booleanPreferencesKey("show_videos")
+        val VIDEO_MIX = stringPreferencesKey("video_mix")
         val SHOW_CLOCK = booleanPreferencesKey("show_clock")
         val CLOCK_FORMAT = stringPreferencesKey("clock_format")
         val SHOW_WEATHER = booleanPreferencesKey("show_weather")
         val TEMPERATURE_UNIT = stringPreferencesKey("temperature_unit")
-        val SHOW_EXIF = booleanPreferencesKey("show_exif")
-        val SHOW_PEOPLE = booleanPreferencesKey("show_people")
-        val SHOW_CAMERA = booleanPreferencesKey("show_camera")
-        val SHOW_DESCRIPTION = booleanPreferencesKey("show_description")
+        val PHOTO_INFO = stringPreferencesKey("photo_info")
         val SHOW_MEMORY_BADGE = booleanPreferencesKey("show_memory_badge")
         val SHOW_RECENT_BADGE = booleanPreferencesKey("show_recent_badge")
         val NIGHT_DIM = booleanPreferencesKey("night_dim")
@@ -168,11 +187,19 @@ class SettingsStore @Inject constructor(
         val EXCLUDED_TAG_IDS = stringSetPreferencesKey("excluded_tag_ids")
         val MIN_RATING = intPreferencesKey("min_rating")
         val MEMORY_TYPES = stringSetPreferencesKey("memory_types")
-        val VIDEO_SHARE_PERCENT = intPreferencesKey("video_share_percent")
-        val MEMORY_SHARE_PERCENT = intPreferencesKey("memory_share_percent")
+        val MEMORY_CADENCE_MINUTES = intPreferencesKey("memory_cadence_minutes")
         val POOL_MIX = stringPreferencesKey("pool_mix")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         val DEMO_MODE = booleanPreferencesKey("demo_mode")
+
+        // Nur lesen: Werte der Vorgängerversion, absichtlich nicht mehr geschrieben.
+        val LEGACY_SHOW_VIDEOS = booleanPreferencesKey("show_videos")
+        val LEGACY_VIDEO_SHARE_PERCENT = intPreferencesKey("video_share_percent")
+        val LEGACY_MEMORY_SHARE_PERCENT = intPreferencesKey("memory_share_percent")
+        val LEGACY_SHOW_EXIF = booleanPreferencesKey("show_exif")
+        val LEGACY_SHOW_PEOPLE = booleanPreferencesKey("show_people")
+        val LEGACY_SHOW_CAMERA = booleanPreferencesKey("show_camera")
+        val LEGACY_SHOW_DESCRIPTION = booleanPreferencesKey("show_description")
     }
 }

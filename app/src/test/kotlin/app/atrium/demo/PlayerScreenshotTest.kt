@@ -15,7 +15,9 @@ import app.atrium.core.model.AssetPage
 import app.atrium.core.model.AssetQuery
 import app.atrium.core.model.MediaAsset
 import app.atrium.core.model.MemoryKind
+import app.atrium.core.model.PhotoInfoMode
 import app.atrium.core.model.PoolMix
+import app.atrium.core.model.VideoMix
 import app.atrium.core.model.WeatherNow
 import app.atrium.domain.AppSettingsRepository
 import app.atrium.domain.ImmichRepository
@@ -89,10 +91,10 @@ class PlayerScreenshotTest {
         repository: ImmichRepository = FakeImmichRepository(context).withFileUrls(context),
         settings: AppSettings = AppSettings(
             displayIntervalSeconds = 3600,
-            showVideos = false,
+            videoMix = VideoMix.OFF,
             showClock = true,
             showWeather = true,
-            showExif = true,
+            photoInfo = PhotoInfoMode.MINIMAL,
             showMemoryBadge = true,
             poolMix = PoolMix.RECENT,
         ),
@@ -224,13 +226,10 @@ class PlayerScreenshotTest {
         val exoPlayer = noopExoPlayer()
         val details = AppSettings(
             displayIntervalSeconds = 3600,
-            showVideos = false,
+            videoMix = VideoMix.OFF,
             showClock = false,
             showWeather = false,
-            showExif = true,
-            showPeople = true,
-            showCamera = true,
-            showDescription = true,
+            photoInfo = PhotoInfoMode.FULL,
             poolMix = PoolMix.RECENT,
         )
 
@@ -239,7 +238,7 @@ class PlayerScreenshotTest {
 
         val off = makeViewModel(
             context,
-            settings = details.copy(showExif = false, showPeople = false, showCamera = false, showDescription = false),
+            settings = details.copy(photoInfo = PhotoInfoMode.OFF),
         )
         snap("player/metadata_tablet_all_off.png") { render(off, imageLoader, exoPlayer)() }
     }
@@ -252,13 +251,10 @@ class PlayerScreenshotTest {
             context,
             settings = AppSettings(
                 displayIntervalSeconds = 3600,
-                showVideos = false,
+                videoMix = VideoMix.OFF,
                 showClock = false,
                 showWeather = false,
-                showExif = true,
-                showPeople = true,
-                showCamera = true,
-                showDescription = true,
+                photoInfo = PhotoInfoMode.FULL,
                 poolMix = PoolMix.RECENT,
             ),
         )
@@ -273,10 +269,9 @@ class PlayerScreenshotTest {
             context,
             settings = AppSettings(
                 displayIntervalSeconds = 3600,
-                showVideos = false,
+                videoMix = VideoMix.OFF,
                 showClock = false,
                 showWeather = false,
-                showExif = false,
                 poolMix = PoolMix.RECENT,
                 sleepWindowEnabled = true,
                 sleepStartMinute = (minute - 5 + 24 * 60) % (24 * 60),

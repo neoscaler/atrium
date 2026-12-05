@@ -12,6 +12,7 @@ import app.atrium.core.model.MediaAsset
 import app.atrium.core.model.MediaKind
 import app.atrium.core.model.WeatherNow
 import app.atrium.core.model.isSleepMinute
+import app.atrium.core.model.sleepWindowActive
 import app.atrium.domain.WeatherRepository
 import app.atrium.domain.AppSettingsRepository
 import app.atrium.domain.ImmichRepository
@@ -87,10 +88,9 @@ class PlayerViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             settingsRepository.settings.collect { settings ->
-                val key = "${settings.filter}|${settings.memoryTypes}|${settings.memorySharePercent}|" +
-                    "${settings.videoSharePercent}|${settings.showVideos}|" +
-                    "${settings.poolMix}|${settings.showExif}|${settings.showPeople}|" +
-                    "${settings.showCamera}|${settings.showDescription}"
+                val key = "${settings.filter}|${settings.memoryTypes}|${settings.memoryCadence}|" +
+                    "${settings.videoMix}|" +
+                    "${settings.poolMix}|${settings.photoInfo}"
                 _state.update { it.copy(settings = settings) }
                 if (key != feedKey) {
                     feedKey = key
@@ -126,7 +126,7 @@ class PlayerViewModel @Inject constructor(
             while (true) {
                 val settings = _state.value.settings
                 val now = LocalTime.now()
-                val sleeping = settings.sleepWindowEnabled && isSleepMinute(
+                val sleeping = settings.sleepWindowActive && isSleepMinute(
                     minuteOfDay = now.hour * 60 + now.minute,
                     startMinute = settings.sleepStartMinute,
                     endMinute = settings.sleepEndMinute,

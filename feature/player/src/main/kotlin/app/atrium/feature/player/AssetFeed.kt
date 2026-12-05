@@ -4,12 +4,14 @@ import app.atrium.core.common.AppDispatchers
 import app.atrium.core.common.AppLogger
 import app.atrium.core.model.AppSettings
 import app.atrium.core.model.AssetQuery
+import app.atrium.core.model.MEMORY_BLOCK_SIZE
 import app.atrium.core.model.MediaAsset
 import app.atrium.core.model.MediaFilter
 import app.atrium.core.model.MediaKind
 import app.atrium.core.model.MediaSource
 import app.atrium.core.model.MediaSourceKind
 import app.atrium.core.model.PoolMix
+import app.atrium.core.model.VideoMix
 import app.atrium.core.model.captureInstant
 import app.atrium.core.model.toAssetQuery
 import app.atrium.core.model.yearStartInstant
@@ -18,8 +20,7 @@ import java.time.LocalDateTime
 import java.time.OffsetDateTime
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
-import kotlin.math.ceil
-import kotlin.math.roundToInt
+import kotlin.math.floor
 import kotlin.random.Random
 import kotlinx.coroutines.withContext
 
@@ -62,6 +63,9 @@ class AssetFeed @Inject constructor(
         private var imageLabel: MediaSource? = null
         private var memoriesLoaded = false
         private var memoryPool: List<MediaAsset> = emptyList()
+        private val videoQueue = ArrayDeque<MediaAsset>()
+        private var videoCarry = 0.0
+        private var slidesUntilMemoryBlock = INITIAL_MEMORY_BLOCK_DELAY
 
         suspend fun nextPage(): Result<FeedPage> = withContext(dispatchers.io) {
             try {
@@ -81,19 +85,34 @@ class AssetFeed @Inject constructor(
         }
 
         private suspend fun buildPage(): List<MediaAsset> {
-            val images = if (settings.videoOnly) emptyList() else fetchImages()
-            val videos = if (settings.videosEnabled) fetchVideos() else emptyList()
-            val memories = takeMemories()
+            val ordered = if (settings.videoMix.videoOnly) {
+                takeVideos(baseCount = 0)
+                    .shuffled(random)
+                    .map { it.copy(source = MediaSource(MediaSourceKind.VIDEO)) }
+            } else {
+                val source = imageSource()
+                val images = fetchImages()
+                    .shuffled(random)
+                    .map { it.copy(source = source) }
+                val videos = takeVideos(images.size)
+                    .shuffled(random)
+                    .map { it.copy(source = MediaSource(MediaSourceKind.VIDEO)) }
+                scheduleMemoryBlocks(mergeVideos(images, videos))
+            }
 
-            val combined = buildList {
-                addAll(memories.map { it.copy(source = MediaSource(MediaSourceKind.MEMORY)) })
-                addAll(images.map { it.copy(source = imageSource()) })
-                addAll(videos.map { it.copy(source = MediaSource(MediaSourceKind.VIDEO)) })
-            }.distinctBy { it.id }
-                .filter { seen.add(it.id) }
+            val memoryIds = ordered
+                .filter { it.source?.kind == MediaSourceKind.MEMORY }
+                .map { it.id }
+                .toSet()
+            return ordered
+                .filter { asset ->
+                    if (asset.source?.kind != MediaSourceKind.MEMORY && asset.id in memoryIds) {
+                        false
+                    } else {
+                        seen.add(asset.id)
+                    }
+                }
                 .map { it.withFreshness(now) }
-
-            return order(combined, settings, random)
         }
 
         private suspend fun fetchImages(): List<MediaAsset> {
@@ -107,8 +126,37 @@ class AssetFeed @Inject constructor(
             }
         }
 
-        private suspend fun fetchVideos(): List<MediaAsset> {
-            val size = videoPageSize()
+        /**
+         * Videos werden über die Seitengrenze hinweg dosiert: der Bruchteil eines
+         * Videos wandert als Rest in die nächste Seite. Ein Video landet immer in
+         * einer eigenen Lücke, damit nie zwei direkt hintereinander laufen.
+         */
+        private suspend fun takeVideos(baseCount: Int): List<MediaAsset> {
+            val mix = settings.videoMix
+            if (!mix.videosEnabled) return emptyList()
+            if (mix.videoOnly) return fetchVideos(VIDEO_ONLY_PAGE_SIZE)
+
+            val count = nextVideoCount(baseCount)
+            if (count <= 0) return emptyList()
+            if (videoQueue.isEmpty()) {
+                videoQueue.addAll(fetchVideos(maxOf(count, MIN_VIDEO_CHUNK)))
+            }
+            val result = ArrayList<MediaAsset>(count)
+            while (result.size < count && videoQueue.isNotEmpty()) result += videoQueue.removeFirst()
+            if (result.size < count) videoCarry = 0.0
+            return result
+        }
+
+        private fun nextVideoCount(baseCount: Int): Int {
+            if (baseCount <= 0) return 0
+            val share = settings.videoMix.sharePercent / 100.0
+            val target = baseCount * share / (1 - share) + videoCarry
+            val count = floor(target).toInt().coerceIn(0, baseCount)
+            videoCarry = (target - floor(target)).coerceIn(0.0, 0.99)
+            return count
+        }
+
+        private suspend fun fetchVideos(size: Int): List<MediaAsset> {
             if (size <= 0) return emptyList()
             val recentPart = if (size == 1) 1 else (size * 2 / 3).coerceAtLeast(1)
             val randomPart = size - recentPart
@@ -117,6 +165,81 @@ class AssetFeed @Inject constructor(
                 PoolMix.RANDOM -> randomAssets(MediaKind.VIDEO, size) ?: recentVideos(size)
                 PoolMix.BALANCED -> recentVideos(recentPart) +
                     if (randomPart > 0) randomAssets(MediaKind.VIDEO, randomPart) ?: emptyList() else emptyList()
+            }
+        }
+
+        private fun mergeVideos(base: List<MediaAsset>, videos: List<MediaAsset>): List<MediaAsset> {
+            if (videos.isEmpty()) return base
+            if (base.isEmpty()) return videos
+            val gaps = HashSet<Int>()
+            while (gaps.size < videos.size && gaps.size <= base.size) {
+                gaps += random.nextInt(base.size + 1)
+            }
+            val result = ArrayList<MediaAsset>(base.size + videos.size)
+            var next = 0
+            for (i in base.indices) {
+                if (i in gaps) result += videos[next++]
+                result += base[i]
+            }
+            while (next < videos.size) result += videos[next++]
+            return result
+        }
+
+        /** Erinnerungen erscheinen als kurzer Block, nicht als Einzelfoto-Streuung. */
+        private suspend fun scheduleMemoryBlocks(assets: List<MediaAsset>): List<MediaAsset> {
+            if (!settings.memoriesEnabled) return assets
+            var scheduled: MutableList<MediaAsset>? = null
+            for ((index, asset) in assets.withIndex()) {
+                if (slidesUntilMemoryBlock <= 0) {
+                    val block = drawMemoryBlock()
+                    if (block.isNotEmpty()) {
+                        if (scheduled == null) scheduled = assets.take(index).toMutableList()
+                        scheduled += block
+                        slidesUntilMemoryBlock = slidesPerMemoryBlock()
+                    } else {
+                        slidesUntilMemoryBlock = Int.MAX_VALUE
+                    }
+                }
+                scheduled?.add(asset)
+                slidesUntilMemoryBlock--
+            }
+            return scheduled ?: assets
+        }
+
+        private fun slidesPerMemoryBlock(): Int =
+            (settings.memoryCadence.minutes * 60 / settings.displayIntervalSeconds.coerceAtLeast(1))
+                .coerceAtLeast(MIN_MEMORY_BLOCK_GAP)
+
+        private suspend fun drawMemoryBlock(): List<MediaAsset> {
+            loadMemoriesIfNeeded()
+            if (memoryPool.isEmpty()) return emptyList()
+            val block = memoryPool.take(MEMORY_BLOCK_SIZE)
+            memoryPool = memoryPool.drop(block.size)
+            return block.map { it.copy(source = MediaSource(MediaSourceKind.MEMORY)) }
+        }
+
+        private suspend fun loadMemoriesIfNeeded() {
+            if (memoriesLoaded) return
+            memoriesLoaded = true
+            val yearStart = settings.filter.takenFromYear?.let { yearStartInstant(it) }
+            memoryPool = try {
+                repository.memories(settings.memoryTypes)
+                    .filter { settings.videoMix.videosEnabled || it.kind != MediaKind.VIDEO }
+                    // Memories ignorieren den Zeitschnitt der Suche, deshalb hier filtern.
+                    .filter { asset ->
+                        yearStart == null ||
+                            captureInstant(asset.takenAt)?.let { !it.isBefore(yearStart) } ?: true
+                    }
+                    // Bewertung kommt ebenfalls nicht aus dem Memory-Endpoint; clientseitig filtern.
+                    .filter { asset ->
+                        settings.minRating?.let { (asset.rating ?: -1) >= it } ?: true
+                    }
+                    .distinctBy { it.id }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                AppLogger.e("AssetFeed", "memories failed", e)
+                emptyList()
             }
         }
 
@@ -150,44 +273,11 @@ class AssetFeed @Inject constructor(
             }
         }
 
-        private suspend fun takeMemories(): List<MediaAsset> {
-            if (settings.videoOnly || settings.memoryTypes.isEmpty() || settings.memorySharePercent <= 0) {
-                return emptyList()
-            }
-            if (!memoriesLoaded) {
-                memoriesLoaded = true
-                val yearStart = settings.filter.takenFromYear?.let { yearStartInstant(it) }
-                memoryPool = try {
-                    repository.memories(settings.memoryTypes)
-                        .filter { settings.videosEnabled || it.kind != MediaKind.VIDEO }
-                        // Memories ignorieren den Zeitschnitt der Suche, deshalb hier filtern.
-                        .filter { asset ->
-                            yearStart == null ||
-                                captureInstant(asset.takenAt)?.let { !it.isBefore(yearStart) } ?: true
-                        }
-                        // Bewertung kommt ebenfalls nicht aus dem Memory-Endpoint; clientseitig filtern.
-                        .filter { asset ->
-                            settings.minRating?.let { (asset.rating ?: -1) >= it } ?: true
-                        }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    AppLogger.e("AssetFeed", "memories failed", e)
-                    emptyList()
-                }
-            }
-            if (memoryPool.isEmpty()) return emptyList()
-            val slots = (PAGE_SIZE * settings.memorySharePercent / 100).coerceAtLeast(1)
-            val page = memoryPool.take(slots)
-            memoryPool = memoryPool.drop(slots)
-            return page
-        }
-
         private suspend fun imageSource(): MediaSource =
             imageLabel ?: mediaSourceFor(settings).also { imageLabel = it }
 
         private fun hasMore(): Boolean {
-            if (settings.videoOnly) return !videosExhausted || randomEnabled()
+            if (settings.videoMix.videoOnly) return !videosExhausted || randomEnabled()
             return when (settings.poolMix) {
                 PoolMix.RECENT -> !imagesExhausted
                 PoolMix.RANDOM -> randomEnabled() || !imagesExhausted
@@ -197,13 +287,6 @@ class AssetFeed @Inject constructor(
 
         private fun randomEnabled(): Boolean =
             !randomUnavailable && settings.poolMix != PoolMix.RECENT
-
-        private fun videoPageSize(): Int {
-            if (!settings.videosEnabled) return 0
-            if (settings.videoOnly) return VIDEO_ONLY_PAGE_SIZE
-            val share = settings.videoSharePercent.coerceIn(1, 99)
-            return ceil(PAGE_SIZE * share / (100 - share).toDouble()).toInt().coerceIn(1, MAX_VIDEO_PAGE)
-        }
 
         private fun query(
             kind: MediaKind,
@@ -249,74 +332,23 @@ class AssetFeed @Inject constructor(
         return MediaSource(MediaSourceKind.POOL)
     }
 
-    private fun order(
-        assets: List<MediaAsset>,
-        settings: AppSettings,
-        random: Random,
-    ): List<MediaAsset> {
-        val videos = assets.filter { it.source?.kind == MediaSourceKind.VIDEO }
-        val memories = assets.filter { it.source?.kind == MediaSourceKind.MEMORY }
-        val base = assets.filter { it.source?.kind != MediaSourceKind.VIDEO && it.source?.kind != MediaSourceKind.MEMORY }
-
-        if (settings.videoOnly) {
-            return videos.shuffled(random)
-        }
-
-        val ordered = base.shuffled(random)
-        val withVideos = insert(ordered, videos, settings.videoSharePercent, random)
-        return insert(withVideos, memories, settings.memorySharePercent, random)
-    }
-
-    /** Inserts each item of [extra] once, spaced every `100 / sharePercent` slides. */
-    private fun insert(
-        base: List<MediaAsset>,
-        extra: List<MediaAsset>,
-        sharePercent: Int,
-        random: Random,
-    ): List<MediaAsset> {
-        if (extra.isEmpty() || sharePercent <= 0) return base
-        val order = extra.shuffled(random)
-        if (base.isEmpty()) return order
-        val interval = (100.0 / sharePercent.coerceAtMost(100)).roundToInt().coerceAtLeast(1)
-        val result = ArrayList<MediaAsset>(base.size + order.size)
-        var drawn = 0
-        var cursor = 0
-        var sinceExtra = interval
-        while (cursor < base.size) {
-            if (sinceExtra >= interval && drawn < order.size) {
-                result += order[drawn++]
-                sinceExtra = 1
-            } else {
-                result += base[cursor++]
-                sinceExtra++
-            }
-        }
-        while (drawn < order.size) result += order[drawn++]
-        return result
-    }
-
-    private val AppSettings.videosEnabled: Boolean
-        get() = showVideos && videoSharePercent > 0
-
     /** EXIF wird für Ort/Datum und für alle Metadaten-Zeilen gebraucht, auch für die Bewertung. */
     private val AppSettings.needsExif: Boolean
         get() = showExif || showCamera || showDescription || minRating != null
-
-    private val AppSettings.videoOnly: Boolean
-        get() = showVideos && videoSharePercent >= VIDEO_ONLY_PERCENT
 
     private fun MediaFilter.query(kind: MediaKind, size: Long): AssetQuery =
         toAssetQuery().copy(mediaKind = kind, size = size)
 
     companion object {
-        /** Metadata records per page; at 15 s roughly 25 minutes of slides. */
+        /** Metadata records per page; photo slides per session chunk. */
         const val PAGE_SIZE = 100
         const val RECENT_PART = 66
         const val RANDOM_PART = PAGE_SIZE - RECENT_PART
         const val VIDEO_ONLY_PAGE_SIZE = 20
-        const val MAX_VIDEO_PAGE = 100
         const val MAX_ASSETS = 2000
-        const val VIDEO_ONLY_PERCENT = 100
+        const val MIN_VIDEO_CHUNK = 5
+        const val INITIAL_MEMORY_BLOCK_DELAY = 1
+        const val MIN_MEMORY_BLOCK_GAP = 10
         /** Fenster für das Aktuelles-Badge. */
         const val RECENT_WEEKS = 4L
         private const val MAX_PAGE_ATTEMPTS = 2

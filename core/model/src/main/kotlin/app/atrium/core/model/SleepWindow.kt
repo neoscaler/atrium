@@ -17,4 +17,18 @@ fun isSleepMinute(minuteOfDay: Int, startMinute: Int, endMinute: Int): Boolean {
     }
 }
 
+/** Nur ein eingeschaltetes Fenster mit zwei verschiedenen Zeiten ist wirklich aktiv. */
+val AppSettings.sleepWindowActive: Boolean
+    get() = sleepWindowEnabled && sleepStartMinute != sleepEndMinute
+
+/** Dauer des Fensters in Minuten; 0 wenn Start und Ende gleich sind. */
+fun AppSettings.sleepWindowDurationMinutes(): Int {
+    if (sleepStartMinute == sleepEndMinute) return 0
+    return if (sleepStartMinute < sleepEndMinute) {
+        sleepEndMinute - sleepStartMinute
+    } else {
+        MINUTES_PER_DAY - sleepStartMinute + sleepEndMinute
+    }
+}
+
 const val MINUTES_PER_DAY = 24 * 60

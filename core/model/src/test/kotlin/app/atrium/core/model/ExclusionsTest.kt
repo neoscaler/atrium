@@ -40,7 +40,7 @@ class ExclusionsTest {
             excludedPersonIds = setOf("p1"),
             excludedTagIds = setOf("t1"),
             albumIds = setOf("a2"),
-            showVideos = false,
+            videoMix = VideoMix.OFF,
         )
 
         val reset = settings.resetExclusions()
@@ -51,17 +51,16 @@ class ExclusionsTest {
         assertTrue(reset.excludedPersonIds.isEmpty())
         assertTrue(reset.excludedTagIds.isEmpty())
         assertEquals(setOf("a2"), reset.albumIds)
-        assertFalse(reset.showVideos)
+        assertEquals(VideoMix.OFF, reset.videoMix)
     }
 
     @Test
     fun `resetMix laesst Ausschluesse und Quellen stehen`() {
         val settings = AppSettings(
             poolMix = PoolMix.RANDOM,
-            showVideos = false,
-            videoSharePercent = 40,
+            videoMix = VideoMix.ONLY,
             memoryTypes = emptySet(),
-            memorySharePercent = 25,
+            memoryCadence = MemoryCadence.EVERY_240,
             excludedAlbumIds = setOf("a1"),
             minRating = 3,
             albumIds = setOf("a2"),
@@ -70,10 +69,9 @@ class ExclusionsTest {
         val reset = settings.resetMix()
 
         assertEquals(PoolMix.BALANCED, reset.poolMix)
-        assertTrue(reset.showVideos)
-        assertEquals(5, reset.videoSharePercent)
+        assertEquals(VideoMix.ONE_IN_50, reset.videoMix)
         assertEquals(setOf(MemoryKind.ON_THIS_DAY), reset.memoryTypes)
-        assertEquals(10, reset.memorySharePercent)
+        assertEquals(MemoryCadence.EVERY_60, reset.memoryCadence)
         assertEquals(setOf("a1"), reset.excludedAlbumIds)
         assertEquals(3, reset.minRating)
         assertEquals(setOf("a2"), reset.albumIds)

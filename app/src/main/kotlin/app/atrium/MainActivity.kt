@@ -36,6 +36,7 @@ import app.atrium.core.designsystem.LocalWindowWidthSizeClass
 import app.atrium.core.designsystem.isDark
 import app.atrium.core.media.ImmichMediaFactory
 import app.atrium.core.model.AppSettings
+import app.atrium.core.model.PhotoInfoMode
 import app.atrium.domain.AppSettingsRepository
 import app.atrium.core.datastore.AppearanceHint
 import app.atrium.domain.SecureConfigRepository
@@ -167,6 +168,7 @@ class MainActivity : ComponentActivity() {
         }
         // atrium://demo?interval=3&weather=1&exif=1 — debug only, for screenshot scripts
         if (data.scheme == "atrium" && data.host == "demo" && BuildConfig.DEBUG) {
+            val exif = truthy(data.getQueryParameter("exif"))
             scope.launch {
                 settingsRepository.update { s ->
                     s.copy(
@@ -174,7 +176,11 @@ class MainActivity : ComponentActivity() {
                         displayIntervalSeconds = data.getQueryParameter("interval")?.toIntOrNull()
                             ?: s.displayIntervalSeconds,
                         showWeather = truthy(data.getQueryParameter("weather")) ?: s.showWeather,
-                        showExif = truthy(data.getQueryParameter("exif")) ?: s.showExif,
+                        photoInfo = when (exif) {
+                            true -> PhotoInfoMode.MINIMAL
+                            false -> PhotoInfoMode.OFF
+                            null -> s.photoInfo
+                        },
                     )
                 }
             }

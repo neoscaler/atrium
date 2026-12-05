@@ -48,4 +48,42 @@ class SleepWindowTest {
         assertFalse(isSleepMinute(at(12, 0), -10, -10))
         assertFalse(isSleepMinute(at(12, 0), 0, 0))
     }
+
+    @Test
+    fun `nur ein Fenster mit verschiedenen Zeiten ist aktiv`() {
+        val off = AppSettings(sleepWindowEnabled = false)
+        val invalid = AppSettings(
+            sleepWindowEnabled = true,
+            sleepStartMinute = at(22, 0),
+            sleepEndMinute = at(22, 0),
+        )
+        val on = AppSettings(
+            sleepWindowEnabled = true,
+            sleepStartMinute = at(22, 0),
+            sleepEndMinute = at(7, 0),
+        )
+
+        assertFalse(off.sleepWindowActive)
+        assertFalse(invalid.sleepWindowActive)
+        assertTrue(on.sleepWindowActive)
+    }
+
+    @Test
+    fun `Dauer rechnet ueber Mitternacht`() {
+        assertEquals(
+            9 * 60,
+            AppSettings(sleepStartMinute = at(22, 0), sleepEndMinute = at(7, 0))
+                .sleepWindowDurationMinutes(),
+        )
+        assertEquals(
+            2 * 60,
+            AppSettings(sleepStartMinute = at(13, 0), sleepEndMinute = at(15, 0))
+                .sleepWindowDurationMinutes(),
+        )
+        assertEquals(
+            0,
+            AppSettings(sleepStartMinute = at(22, 0), sleepEndMinute = at(22, 0))
+                .sleepWindowDurationMinutes(),
+        )
+    }
 }

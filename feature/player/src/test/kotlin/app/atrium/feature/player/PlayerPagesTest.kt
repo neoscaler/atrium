@@ -2,13 +2,21 @@ package app.atrium.feature.player
 
 import app.atrium.core.model.MediaAsset
 import app.atrium.core.model.MediaKind
+import app.atrium.core.model.MediaSource
+import app.atrium.core.model.MediaSourceKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PlayerPagesTest {
 
-    private fun asset(id: String, width: Int, height: Int, kind: MediaKind = MediaKind.IMAGE) = MediaAsset(
+    private fun asset(
+        id: String,
+        width: Int,
+        height: Int,
+        kind: MediaKind = MediaKind.IMAGE,
+        source: MediaSource? = null,
+    ) = MediaAsset(
         id = id,
         kind = kind,
         width = width,
@@ -22,9 +30,10 @@ class PlayerPagesTest {
         thumbnailUrl = "file:///$id",
         originalUrl = "file:///$id",
         videoUrl = null,
+        source = source,
     )
 
-    private fun portrait(id: String) = asset(id, 900, 1600)
+    private fun portrait(id: String, source: MediaSource? = null) = asset(id, 900, 1600, source = source)
     private fun landscape(id: String) = asset(id, 1600, 900)
 
     @Test
@@ -80,5 +89,22 @@ class PlayerPagesTest {
     fun `a lone portrait stays a single page`() {
         val pages = PlayerPages.build(listOf(landscape("a"), portrait("b"), landscape("c")), pairPortraits = true)
         assertEquals(listOf(listOf("a"), listOf("b"), listOf("c")), pages.map { it.assets.map(MediaAsset::id) })
+    }
+
+    @Test
+    fun `memory portraits keep their block together`() {
+        val memory = MediaSource(MediaSourceKind.MEMORY)
+        val pool = MediaSource(MediaSourceKind.POOL)
+        val pages = PlayerPages.build(
+            listOf(
+                portrait("a", pool),
+                portrait("m1", memory),
+                portrait("m2", memory),
+                portrait("b", pool),
+            ),
+            pairPortraits = true,
+        )
+
+        assertEquals(listOf(listOf("a", "b"), listOf("m1", "m2")), pages.map { it.assets.map(MediaAsset::id) })
     }
 }

@@ -59,8 +59,10 @@ import app.atrium.core.designsystem.LocalWindowWidthSizeClass
 import app.atrium.core.model.Album
 import app.atrium.core.model.AppSettings
 import app.atrium.core.model.LibraryStats
+import app.atrium.core.model.MemoryCadence
 import app.atrium.core.model.Person
 import app.atrium.core.model.Tag
+import app.atrium.core.model.withPreset
 import com.composables.icons.lucide.R as LucideR
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -300,12 +302,14 @@ private fun SettingsContent(
         }
         val whatPlaysSection: @Composable () -> Unit = {
             WhatPlaysSection(
+                settings = settings,
                 sourceLabel = sourceLabel(settings, albums, people, tags),
                 exclusionSummary = exclusionSummaryText(settings),
                 mixSummary = mixSummaryText(settings),
                 onOpenSourcePicker = { onOpenStep(SettingsStep.SOURCE) },
                 onOpenExclusions = { onOpenStep(SettingsStep.EXCLUSIONS) },
                 onOpenMix = { onOpenStep(SettingsStep.MIX) },
+                onApplyPreset = { preset -> onUpdate { s -> s.withPreset(preset) } },
             )
         }
         val timingSection: @Composable () -> Unit = {
@@ -526,16 +530,22 @@ private fun exclusionSummaryText(settings: AppSettings): String {
 @Composable
 private fun mixSummaryText(settings: AppSettings): String {
     val summary = settings.poolSummary()
-    val content = stringResource(
-        when (summary.content) {
-            PoolContent.PHOTOS -> R.string.settings_summary_photos
-            PoolContent.PHOTOS_AND_VIDEOS -> R.string.settings_summary_photos_videos
-            PoolContent.VIDEOS_ONLY -> R.string.settings_summary_videos
-        },
-    )
     return buildList {
-        add(content)
-        if (summary.memories) add(stringResource(R.string.settings_summary_memories))
+        when (summary.content) {
+            PoolContent.PHOTOS -> add(photosIntervalText(settings.displayIntervalSeconds))
+            PoolContent.PHOTOS_AND_VIDEOS -> {
+                add(photosIntervalText(settings.displayIntervalSeconds))
+                add(videoCadenceText(summary.videos, settings.displayIntervalSeconds))
+            }
+            PoolContent.VIDEOS_ONLY -> add(stringResource(R.string.settings_summary_videos))
+        }
+        when (summary.memories) {
+            MemoryCadence.OFF -> Unit
+            MemoryCadence.EVERY_30 -> add(stringResource(R.string.settings_summary_memories_30))
+            MemoryCadence.EVERY_60 -> add(stringResource(R.string.settings_summary_memories_60))
+            MemoryCadence.EVERY_120 -> add(stringResource(R.string.settings_summary_memories_120))
+            MemoryCadence.EVERY_240 -> add(stringResource(R.string.settings_summary_memories_240))
+        }
         add(
             stringResource(
                 if (summary.preferRecent) {
@@ -547,6 +557,14 @@ private fun mixSummaryText(settings: AppSettings): String {
         )
     }.joinToString(" · ")
 }
+
+@Composable
+private fun photosIntervalText(seconds: Int): String =
+    if (seconds >= 60) {
+        stringResource(R.string.settings_summary_photos_minutes, seconds / 60)
+    } else {
+        stringResource(R.string.settings_summary_photos_seconds, seconds)
+    }
 
 @Composable
 private fun QrCodeImage(

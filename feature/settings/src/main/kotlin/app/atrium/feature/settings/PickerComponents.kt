@@ -61,11 +61,13 @@ internal fun SectionLabel(text: String) {
 internal fun SelectionChip(
     selected: Boolean,
     onClick: () -> Unit,
+    enabled: Boolean = true,
     label: @Composable () -> Unit,
 ) {
     FilterChip(
         selected = selected,
         onClick = onClick,
+        enabled = enabled,
         label = label,
         colors = selectedChipColors(),
         leadingIcon = if (selected) {

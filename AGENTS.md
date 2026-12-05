@@ -62,17 +62,28 @@ feature/dream   DreamsService (phase 5)
   the end; no bulk 1000/500 fetch. Sampling uses Immich `/search/random`
   (`asset.read`, v3.2+); if it fails, the feed falls back to the recent pool. Shuffle is gone —
   the feed always shuffles.
+- Mix model: `VideoMix` (off, 1-in-100/50/20/10/4, only) replaces the old boolean+percent, and
+  `MemoryCadence` (off, 30/60/120/240 min) replaces the memory percent. Defaults for fresh
+  installs: 30 s photos, `ONE_IN_50`, `EVERY_60`. The video planner carries the fractional rate
+  across pages and inserts one video per random gap, so >50 % no longer breaks and no two videos
+  are adjacent. Memories arrive as contiguous blocks of `MEMORY_BLOCK_SIZE` (3), starting after
+  the first slide; the slide cadence is derived from the display interval, so the wall-clock gap
+  is approximate once videos stretch the timeline. The deck is finite per session.
 - Setup: LAN auto-discovery → manual fields → QR (`atrium://setup?server=…&key=…` or JSON);
   key goes into EncryptedSharedPreferences right after `validateToken`, never logged.
 - API key scopes: `asset.read`, `asset.view`, `asset.download`, `album.read`, `person.read`, `memory.read` (+ optional `tag.read`, `asset.statistics`).
 - Face boxes: `/faces` → `AssetFaceResponseDto`, normalized to 0..1 (smart crop).
-- Memories: `searchMemories(type = ON_THIS_DAY)`, badge "N years ago".
-- Features individually toggleable in Settings: Ken Burns, crossfade, clock, location/date, people,
-  camera, description, memory badge, weather, burn-in.
+- Memories: `searchMemories(type = ON_THIS_DAY)`, badge "N years ago"; shown as blocks, see above.
+- Features individually toggleable in Settings: Ken Burns, crossfade, clock, photo info
+  (`PhotoInfoMode`: off, place+date, full), memory badge, recent badge (default off), weather,
+  burn-in.
+- Presets `Calm / Balanced / Lively` set only interval, video mix and memory cadence; sources,
+  exclusions and night stay untouched.
 - Settings IA: six cards (`What plays`, `Timing & motion`, `Screensaver & night`, `Overlays`,
   `Appearance`, `Server`); phone order as listed, tablet splits into those two columns. Sub-pages are
   `Source`, `Exclusions`, `Mix` (single level, `SettingsStep`). Shared picker UI lives in
-  `PickerComponents.kt`, cards in `SettingsSections.kt`.
+  `PickerComponents.kt`, cards in `SettingsSections.kt`. The Mix card detail is a cadence sentence
+  ("Photos 30 s · video ≈ every 25 min · memories ≈ hourly"), never percentages.
 - Pool exclusions live on one page: year cutoff, minimum rating, excluded albums/people/tags.
   Include source and exclusions are independent (query ANDs them); `collapseSources()` applies to
   includes only. `MediaExclusions`/`AppSettings.exclusions` is the single read view; exclusion
@@ -84,19 +95,21 @@ feature/dream   DreamsService (phase 5)
   `/search/statistics` with the current `MediaFilter` for the pool count. Both need
   `asset.statistics`; a missing scope hides the numbers silently, it is never an error state.
   Album/person/tag counts come from the already-loaded settings catalogs, so they need no extra scope.
-- Photo detail overlays request data only when needed: `withExif` for location/date, camera,
+- Photo detail overlays request data only when needed: `withExif` for place/date, camera,
   description and rating; `withPeople` only for the people line. Compact surfaces (phone, duo cells)
-  show location, date and at most one extra line.
-- Sleep window: `isSleepMinute` (start inclusive, end exclusive, overnight wraps). The player ticks
-  it every 15 s; while sleeping it renders black + dim `NightClock` (tap wakes 30 s), pauses images
-  and videos, and the dream counts sleeping as night. The dream passes `sleepOverlay = false` and
-  draws its own clock. Burn-in (`burnInDrift`) is compositor-only on the overlay clusters and the
-  sleep/dream clock — never on the media stage.
+  show location, date and at most one extra line. `PhotoInfoMode.FULL` means all three extra lines.
+- Sleep window: `isSleepMinute` (start inclusive, end exclusive, overnight wraps).
+  `sleepWindowActive` is false when the toggle is on but start == end; the settings UI shows the
+  duration and an inline warning instead of silently correcting it. The player ticks it every 15 s;
+  while sleeping it renders black + dim `NightClock` (tap wakes 30 s), pauses images and videos, and
+  the dream counts sleeping as night. The dream passes `sleepOverlay = false` and draws its own
+  clock. Burn-in (`burnInDrift`) is compositor-only on the overlay clusters and the sleep/dream
+  clock — never on the media stage.
 - Media scope: one source group at a time — `Whole library`, `Favorites`, any number of albums, people or
   tags. Groups are exclusive (picking an album drops people/tags/favorites), entries within a group are
   OR-ed. The picker shows the group as a single-choice list and only the active group's checkbox entries. Plus an optional year cutoff, all narrowing the same query. Legacy cross-group selections collapse
-  to one group on read (`AppSettings.collapseSources`). Memories and videos are mixed into the pool by
-  share, both off/on defaults documented in `AppSettings`.
+  to one group on read (`AppSettings.collapseSources`). Memories and videos are mixed into the pool
+  by the mix model above; defaults live in `AppSettings`.
 - Weather always uses the **device location** (`ACCESS_FINE_LOCATION`/`ACCESS_COARSE_LOCATION` in
   `data:location` manifest). Runtime permission is requested when the Weather toggle is switched on
   (rationale on repeat denial, app-settings link on "don't ask again") — never at app start.
@@ -105,9 +118,11 @@ feature/dream   DreamsService (phase 5)
   Tablet (expanded): section cards in two columns (max 1200 dp); phone: single column (max 840 dp).
 - 24/7: Coil memory cache 10 % heap, disk 512 MB, one ExoPlayer instance, state holds only IDs/URLs.
 - Settings keys added with the exclusions/night work: `excluded_album_ids`, `excluded_person_ids`,
-  `excluded_tag_ids`, `min_rating` (absent = off, 1..5), `show_people`, `show_camera`,
-  `show_description`, `sleep_window_enabled`, `sleep_start_minute` (1320), `sleep_end_minute` (420),
-  `burn_in_protection` (true). Additive only, unknown keys ignored.
+  `excluded_tag_ids`, `min_rating` (absent = off, 1..5), `sleep_window_enabled`, `sleep_start_minute`
+  (1320), `sleep_end_minute` (420), `burn_in_protection` (true). Mix work adds `video_mix`,
+  `memory_cadence_minutes`, `photo_info`; the old `show_videos`, `video_share_percent`,
+  `memory_share_percent`, `show_exif`, `show_people`, `show_camera`, `show_description` keys are
+  read-only migration input and never written again. Additive only, unknown keys ignored.
 
 ## Design system (M3 Expressive)
 

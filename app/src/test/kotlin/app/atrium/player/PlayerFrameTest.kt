@@ -19,6 +19,7 @@ import app.atrium.core.model.FaceBox
 import app.atrium.core.model.MediaAsset
 import app.atrium.core.model.MediaKind
 import app.atrium.core.model.PoolMix
+import app.atrium.core.model.VideoMix
 import app.atrium.core.model.WeatherNow
 import app.atrium.demo.FakeImmichRepository
 import app.atrium.domain.AppSettingsRepository
@@ -217,7 +218,7 @@ class PlayerFrameTest {
         val settingsFlow = MutableStateFlow(
             AppSettings(
                 displayIntervalSeconds = 3600,
-                showVideos = false,
+                videoMix = VideoMix.OFF,
                 memoryTypes = emptySet(),
                 poolMix = PoolMix.RECENT,
             ),

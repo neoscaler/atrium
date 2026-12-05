@@ -25,6 +25,7 @@ import app.atrium.core.designsystem.widthSizeClassOf
 import app.atrium.core.model.AppSettings
 import app.atrium.core.model.MemoryKind
 import app.atrium.core.model.ServerConfig
+import app.atrium.core.model.VideoMix
 import app.atrium.demo.FakeImmichRepository
 import app.atrium.domain.AppSettingsRepository
 import app.atrium.domain.SecureConfigRepository
@@ -173,7 +174,7 @@ class SettingsScreenshotTest {
                 makeViewModel(
                     AppSettings(
                         takenFromYear = 2008,
-                        videoSharePercent = 100,
+                        videoMix = VideoMix.ONLY,
                         memoryTypes = setOf(MemoryKind.ON_THIS_DAY),
                     ),
                 ),

@@ -25,6 +25,54 @@ enum class PoolMix {
 }
 
 /**
+ * Wie viele Videos dem Fotopool beigemischt werden. [sharePercent] ist der
+ * gespeicherte Anteil; [oneIn] ist die Anzeigeform "1 von N Slides".
+ */
+enum class VideoMix(val sharePercent: Int) {
+    OFF(0),
+    ONE_IN_100(1),
+    ONE_IN_50(2),
+    ONE_IN_20(5),
+    ONE_IN_10(10),
+    ONE_IN_4(25),
+    ONLY(100),
+    ;
+
+    val videosEnabled: Boolean get() = this != OFF
+    val videoOnly: Boolean get() = this == ONLY
+    val oneIn: Int get() = if (sharePercent == 0) 0 else 100 / sharePercent
+}
+
+/** Anzahl der Erinnerungsbilder pro Block. */
+const val MEMORY_BLOCK_SIZE = 3
+
+/** Wie oft ein Block aus [MEMORY_BLOCK_SIZE] Erinnerungen eingestreut wird. */
+enum class MemoryCadence(val minutes: Int) {
+    OFF(0),
+    EVERY_30(30),
+    EVERY_60(60),
+    EVERY_120(120),
+    EVERY_240(240),
+    ;
+
+    val enabled: Boolean get() = this != OFF
+}
+
+/** Detailtiefe der Foto-Overlays. */
+enum class PhotoInfoMode {
+    OFF,
+    MINIMAL,
+    FULL,
+}
+
+/** Schnellstart für Intervall und Mischung; Quellen und Ausschlüsse bleiben unberührt. */
+enum class Preset {
+    CALM,
+    BALANCED,
+    LIVELY,
+}
+
+/**
  * Einschränkung des Pools. Leer heißt: die gesamte Bibliothek.
  * Mehrere aktive Filter werden geschnitten (UND), nicht gemischt.
  */
@@ -67,18 +115,15 @@ data class AppSettings(
     val displayIntervalSeconds: Int = DEFAULT_DISPLAY_INTERVAL_SECONDS,
     val kenBurnsEnabled: Boolean = true,
     val crossfadeEnabled: Boolean = true,
-    val showVideos: Boolean = true,
+    val videoMix: VideoMix = VideoMix.ONE_IN_50,
     val showClock: Boolean = true,
     val clockFormat: ClockFormat = ClockFormat.AUTO,
     val showWeather: Boolean = false,
     val temperatureUnit: TemperatureUnit = TemperatureUnit.AUTO,
-    val showExif: Boolean = false,
-    val showPeople: Boolean = false,
-    val showCamera: Boolean = false,
-    val showDescription: Boolean = false,
+    val photoInfo: PhotoInfoMode = PhotoInfoMode.OFF,
     val showMemoryBadge: Boolean = true,
     /** Aktuelles-Badge für Aufnahmen der letzten vier Wochen. */
-    val showRecentBadge: Boolean = true,
+    val showRecentBadge: Boolean = false,
     /** Im Bildschirmschoner bei Dunkelheit auf Schwarz + gedimmte Uhr wechseln. */
     val nightDimEnabled: Boolean = true,
     val sleepWindowEnabled: Boolean = false,
@@ -100,10 +145,8 @@ data class AppSettings(
     val minRating: Int? = null,
     /** Leer = Memories sind aus. */
     val memoryTypes: Set<MemoryKind> = setOf(MemoryKind.ON_THIS_DAY),
-    /** Anteil Videos an den Slides, wenn [showVideos] an ist (100 = nur Videos). */
-    val videoSharePercent: Int = 5,
-    /** Anteil Memories, die dem Zufallspool beigemischt werden. */
-    val memorySharePercent: Int = 10,
+    /** Wie oft ein Block Erinnerungen eingeschoben wird. */
+    val memoryCadence: MemoryCadence = MemoryCadence.EVERY_60,
     /** Reichweite des Bilderpools: nur neueste Assets oder mit älteren gemischt. */
     val poolMix: PoolMix = PoolMix.BALANCED,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
@@ -134,8 +177,16 @@ data class AppSettings(
             minRating = minRating,
         )
 
+    val showExif: Boolean get() = photoInfo != PhotoInfoMode.OFF
+    val showPeople: Boolean get() = photoInfo == PhotoInfoMode.FULL
+    val showCamera: Boolean get() = photoInfo == PhotoInfoMode.FULL
+    val showDescription: Boolean get() = photoInfo == PhotoInfoMode.FULL
+
+    /** Memories laufen nur mit aktivierter Kadenz und mindestens einem Typ. */
+    val memoriesEnabled: Boolean get() = memoryCadence.enabled && memoryTypes.isNotEmpty()
+
     companion object {
-        const val DEFAULT_DISPLAY_INTERVAL_SECONDS = 20
+        const val DEFAULT_DISPLAY_INTERVAL_SECONDS = 30
 
         /** Erlaubte Stufen für die Anzeigedauer: 5 s bis 10 min. */
         val displayIntervalChoices = listOf(5, 10, 20, 30, 60, 120, 300, 600)
@@ -148,7 +199,42 @@ data class AppSettings(
 
 fun AppSettings.withMemoryKindToggled(kind: MemoryKind, enabled: Boolean): AppSettings {
     val types = if (enabled) memoryTypes + kind else memoryTypes - kind
-    return copy(memoryTypes = types)
+    return copy(
+        memoryTypes = types,
+        memoryCadence = when {
+            types.isEmpty() -> MemoryCadence.OFF
+            enabled && !memoryCadence.enabled -> MemoryCadence.EVERY_60
+            else -> memoryCadence
+        },
+    )
+}
+
+/** Schnellstart setzt nur Tempo und Mischung, nie Quellen, Ausschlüsse oder Nacht. */
+fun AppSettings.withPreset(preset: Preset): AppSettings = when (preset) {
+    Preset.CALM -> copy(
+        displayIntervalSeconds = 60,
+        videoMix = VideoMix.ONE_IN_100,
+        memoryCadence = MemoryCadence.EVERY_120,
+    )
+    Preset.BALANCED -> copy(
+        displayIntervalSeconds = 30,
+        videoMix = VideoMix.ONE_IN_50,
+        memoryCadence = MemoryCadence.EVERY_60,
+    )
+    Preset.LIVELY -> copy(
+        displayIntervalSeconds = 20,
+        videoMix = VideoMix.ONE_IN_10,
+        memoryCadence = MemoryCadence.EVERY_30,
+    )
+}
+
+/** Das Preset, das exakt zu den aktuellen Werten passt; null = eigene Mischung. */
+fun AppSettings.presetOrNull(): Preset? = Preset.entries.firstOrNull { candidate ->
+    withPreset(candidate).let {
+        it.displayIntervalSeconds == displayIntervalSeconds &&
+            it.videoMix == videoMix &&
+            it.memoryCadence == memoryCadence
+    }
 }
 
 /**
@@ -183,8 +269,7 @@ fun AppSettings.resetExclusions(): AppSettings = copy(
 /** Setzt nur die Mischung zurück, nicht Quellen oder Ausschlüsse. */
 fun AppSettings.resetMix(): AppSettings = copy(
     poolMix = PoolMix.BALANCED,
-    showVideos = true,
-    videoSharePercent = 5,
+    videoMix = VideoMix.ONE_IN_50,
     memoryTypes = setOf(MemoryKind.ON_THIS_DAY),
-    memorySharePercent = 10,
+    memoryCadence = MemoryCadence.EVERY_60,
 )
