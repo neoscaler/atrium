@@ -18,6 +18,18 @@
     <string name="settings_demo_mode">Demo-Modus (lokale Beispieldaten, ohne Immich)</string>
     <string name="settings_stats_media">%1$s Fotos · %2$s Videos</string>
     <string name="settings_stats_pool">%1$s von %2$s passen zur aktuellen Auswahl</string>
+    <plurals name="settings_stats_albums">
+        <item quantity="one">%1$d Album</item>
+        <item quantity="other">%1$d Alben</item>
+    </plurals>
+    <plurals name="settings_stats_people">
+        <item quantity="one">%1$d Person</item>
+        <item quantity="other">%1$d Personen</item>
+    </plurals>
+    <plurals name="settings_stats_tags">
+        <item quantity="one">%1$d Tag</item>
+        <item quantity="other">%1$d Tags</item>
+    </plurals>
     <string name="settings_what_plays">Was läuft</string>
     <string name="settings_mix">Mischung</string>
     <string name="settings_mix_hint">Videos, Erinnerungen, Anteil neuer Fotos</string>

@@ -152,6 +152,9 @@ fun SettingsScreen(
                     settings = state.settings,
                     serverUrl = state.serverUrl,
                     libraryStats = state.libraryStats,
+                    inventoryReady = CatalogKind.entries.all { kind ->
+                        state.catalogs[kind]?.let { !it.loading && it.error == null } == true
+                    },
                     config = state.config,
                     albums = state.albums,
                     people = state.people,
@@ -186,6 +189,7 @@ private fun SettingsContent(
     settings: AppSettings,
     serverUrl: String?,
     libraryStats: LibraryStats?,
+    inventoryReady: Boolean,
     config: app.atrium.core.model.ServerConfig?,
     albums: List<Album>,
     people: List<Person>,
@@ -275,6 +279,10 @@ private fun SettingsContent(
             ServerSection(
                 serverUrl = serverUrl,
                 libraryStats = libraryStats,
+                inventoryReady = inventoryReady,
+                albumCount = albums.size,
+                personCount = people.size,
+                tagCount = tags.size,
                 settings = settings,
                 showDemoToggle = showDemoToggle,
                 onUpdate = onUpdate,

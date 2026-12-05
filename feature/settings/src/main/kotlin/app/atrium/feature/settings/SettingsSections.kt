@@ -43,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -570,6 +571,10 @@ internal fun AppearanceSection(
 internal fun ServerSection(
     serverUrl: String?,
     libraryStats: LibraryStats?,
+    inventoryReady: Boolean,
+    albumCount: Int,
+    personCount: Int,
+    tagCount: Int,
     settings: AppSettings,
     showDemoToggle: Boolean,
     onUpdate: ((AppSettings) -> AppSettings) -> Unit,
@@ -603,6 +608,17 @@ internal fun ServerSection(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+        }
+        if (inventoryReady) {
+            Text(
+                text = buildList {
+                    add(pluralStringResource(R.plurals.settings_stats_albums, albumCount, albumCount))
+                    add(pluralStringResource(R.plurals.settings_stats_people, personCount, personCount))
+                    add(pluralStringResource(R.plurals.settings_stats_tags, tagCount, tagCount))
+                }.joinToString(" · "),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(

@@ -73,7 +73,7 @@ both with clock, weather and location/EXIF overlays. Sample photos from
 - 📍 **Photo details**: location, date, people, camera and description — each toggleable, also on memory slides
 - 🏷️ **Memory badge**: “N years ago” on memory slides
 - 🌦️ **Weather**: current conditions for the tablet’s location (Open-Meteo, no API key)
-- 📊 **Library stats**: photo/video counts and how many assets match your current selection, shown when the API key has `asset.statistics`
+- 📊 **Library stats**: photo/video/album/person/tag counts and how many assets match your current selection (asset counts need the `asset.statistics` scope)
 - 🌙 **Sleep window**: a black stage with a dim clock between set hours, tap wakes for 30 s
 - 🛡️ **Burn-in protection**: moves the clock and overlays a few pixels every few minutes
 - 🙂 **Face-aware crop**: keeps the largest face in frame; landscape screens pair two portraits side by side, portrait screens fit the whole photo on a blurred fill
