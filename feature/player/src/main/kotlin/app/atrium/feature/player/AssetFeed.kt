@@ -73,6 +73,7 @@ class AssetFeed @Inject constructor(
         private var imageLabel: MediaSource? = null
         private var memoriesLoaded = false
         private var memoryPool: List<MediaAsset> = emptyList()
+        private val recentBuffer = ArrayDeque<MediaAsset>()
         private val videoQueue = ArrayDeque<MediaAsset>()
         private var videoCarry = 0.0
         private var slidesUntilMemoryBlock = INITIAL_MEMORY_BLOCK_DELAY
@@ -164,14 +165,30 @@ class AssetFeed @Inject constructor(
         }
 
         private suspend fun fetchImages(respectHistory: Boolean): List<MediaAsset> {
-            val recentPart = if (settings.poolMix == PoolMix.RECENT) PAGE_SIZE else RECENT_PART
             val sampled = suspend { randomAssets(MediaKind.IMAGE, RANDOM_PART) }
             return when (settings.poolMix) {
-                PoolMix.RECENT -> recentImages(recentPart, respectHistory)
+                PoolMix.RECENT -> takeRecent(PAGE_SIZE, respectHistory)
                 // Ohne Random-Endpoint (Immich < 3.2) bleibt die neueste Auswahl statt eines leeren Pools.
-                PoolMix.RANDOM -> sampled() ?: recentImages(PAGE_SIZE, respectHistory)
-                PoolMix.BALANCED -> recentImages(recentPart, respectHistory) + (sampled() ?: emptyList())
+                PoolMix.RANDOM -> sampled() ?: takeRecent(PAGE_SIZE, respectHistory)
+                PoolMix.BALANCED -> takeRecent(RECENT_PART, respectHistory) + (sampled() ?: emptyList())
             }
+        }
+
+        /**
+         * Die neuesten Fotos kommen blockweise und gemischt: Ein Schub neuer Aufnahmen
+         * verteilt sich über mehrere Seiten, statt geschlossen die erste Seite zu füllen.
+         */
+        private suspend fun takeRecent(count: Int, respectHistory: Boolean): List<MediaAsset> {
+            if (recentBuffer.size < count) {
+                recentBuffer.addAll(
+                    recentImages(RECENT_BUFFER_SIZE, respectHistory).shuffled(random),
+                )
+            }
+            val result = ArrayList<MediaAsset>(minOf(count, recentBuffer.size))
+            while (result.size < count && recentBuffer.isNotEmpty()) {
+                result += recentBuffer.removeFirst()
+            }
+            return result
         }
 
         /**
@@ -363,6 +380,7 @@ class AssetFeed @Inject constructor(
             videoCursor = null
             imagesExhausted = false
             videosExhausted = false
+            recentBuffer.clear()
             videoQueue.clear()
         }
 
@@ -437,6 +455,8 @@ class AssetFeed @Inject constructor(
         const val PAGE_SIZE = 100
         const val RECENT_PART = 66
         const val RANDOM_PART = PAGE_SIZE - RECENT_PART
+        /** Neueste Fotos pro Mischblock; verteilt einen Schub neuer Aufnahmen über Seiten. */
+        const val RECENT_BUFFER_SIZE = 300
         const val VIDEO_ONLY_PAGE_SIZE = 20
         const val MAX_ASSETS = 2000
         const val MIN_VIDEO_CHUNK = 5

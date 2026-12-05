@@ -61,7 +61,9 @@ feature/dream   DreamsService (phase 5)
   `BALANCED`. Pages of ~100 images (~66 recent / 34 random) are loaded on demand 20 slides before
   the end; no bulk 1000/500 fetch. Sampling uses Immich `/search/random`
   (`asset.read`, v3.2+); if it fails, the feed falls back to the recent pool. Shuffle is gone —
-  the feed always shuffles.
+  the feed always shuffles. The recent share is fetched as shuffled blocks of
+  `RECENT_BUFFER_SIZE` (300), so a burst of new photos spreads over several pages instead of
+  filling the first one.
 - Show history: the last `SHOW_HISTORY_SIZE` (500, ~4 h at 30 s) shown asset ids live in
   `ShowHistoryRepository` (SharedPreferences) and are skipped by every new session, so a session
   resumes behind what was already on screen instead of restarting at the newest photos. When the

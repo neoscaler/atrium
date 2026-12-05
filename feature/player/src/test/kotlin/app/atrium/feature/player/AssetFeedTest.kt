@@ -172,7 +172,7 @@ class AssetFeedTest {
         assertEquals(listOf("t1"), query.tagIds)
         assertEquals(true, query.isFavorite)
         assertEquals(MediaKind.IMAGE, query.mediaKind)
-        assertEquals(AssetFeed.RECENT_PART.toLong(), query.size)
+        assertEquals(AssetFeed.RECENT_BUFFER_SIZE.toLong(), query.size)
         assertNull(query.hasAlbums)
     }
 
@@ -288,7 +288,7 @@ class AssetFeedTest {
 
     @Test
     fun `Memories erscheinen als zusammenhaengender Block`() = runBlocking {
-        val pool = (1..100).map { i -> asset("p$i") }
+        val pool = (1..60).map { i -> asset("p$i") }
         val memories = (1..9).map { asset("m$it", badge = it) }
         val repo = FakeRepo(
             search = { query -> if (query.mediaKind == MediaKind.VIDEO) emptyList() else pool },
@@ -296,7 +296,7 @@ class AssetFeedTest {
         )
 
         val without = feed(repo).firstPage(AppSettings(memoryTypes = emptySet()))
-        assertEquals(100, without.size)
+        assertEquals(60, without.size)
         assertTrue(without.none { it.source?.kind == MediaSourceKind.MEMORY })
 
         val with = feed(repo).firstPage(
@@ -304,10 +304,10 @@ class AssetFeedTest {
                 videoMix = VideoMix.OFF,
                 memoryTypes = setOf(MemoryKind.ON_THIS_DAY),
                 memoryCadence = MemoryCadence.EVERY_30,
-                displayIntervalSeconds = 30,
+                displayIntervalSeconds = 60,
             ),
         )
-        assertEquals(106, with.size)
+        assertEquals(66, with.size)
         val runs = with.indices
             .filter { with[it].source?.kind == MediaSourceKind.MEMORY }
             .groupByConsecutive()
@@ -447,7 +447,7 @@ class AssetFeedTest {
         assertEquals(PoolMix.BALANCED, AppSettings().poolMix)
         assertEquals(listOf(MediaKind.IMAGE), repo.queries.map { it.mediaKind })
         assertEquals(listOf(MediaKind.IMAGE), repo.randomQueries.map { it.mediaKind })
-        assertEquals(AssetFeed.RECENT_PART.toLong(), repo.queries.first().size)
+        assertEquals(AssetFeed.RECENT_BUFFER_SIZE.toLong(), repo.queries.first().size)
         assertEquals(AssetFeed.RANDOM_PART.toLong(), repo.randomQueries.first().size)
         assertEquals(8, result.size)
         assertTrue(result.any { it.id == "r1" })
@@ -513,7 +513,7 @@ class AssetFeedTest {
         assertEquals(listOf("c"), second.assets.map { it.id })
         assertFalse(second.hasMore)
         assertEquals("page-2", repo.queries[1].cursor)
-        assertEquals(AssetFeed.PAGE_SIZE.toLong(), repo.queries.first().size)
+        assertEquals(AssetFeed.RECENT_BUFFER_SIZE.toLong(), repo.queries.first().size)
     }
 
     @Test
@@ -650,6 +650,18 @@ class AssetFeedTest {
         assertEquals(setOf("i1", "i2"), first.assets.map { it.id }.toSet())
         assertFalse(second.hasMore)
         assertTrue(second.assets.isEmpty())
+    }
+
+    @Test
+    fun `Neue Fotos werden ueber die Seiten gestreut`() = runBlocking {
+        val all = (1..300).map { asset(if (it <= 100) "new$it" else "old$it") }
+        val repo = FakeRepo(search = { all })
+        val result = feed(repo).firstPage(
+            quietVideos().copy(memoryTypes = emptySet()),
+        )
+
+        assertEquals(AssetFeed.RECENT_PART, result.size)
+        assertTrue(result.any { it.id.startsWith("old") })
     }
 
     private fun List<Int>.groupByConsecutive(): List<Int> {
