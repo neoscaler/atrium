@@ -41,10 +41,12 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import coil3.ImageLoader
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import java.io.File
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import java.time.LocalDateTime
 import java.time.LocalTime
+import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -64,6 +66,26 @@ class PlayerScreenshotTest {
 
     @get:Rule
     val composeRule = createComposeRule()
+
+    private val imageLoaders = mutableListOf<ImageLoader>()
+
+    /**
+     * Coil decodes on Dispatchers.IO by default. A decode still in flight when a test ends
+     * outlives the Robolectric sandbox and then aborts the native graphics runtime
+     * ("JniConstants: Class not found"), which killed the whole test JVM. Decoding inline keeps
+     * the work on the test thread and makes the capture deterministic.
+     */
+    private fun newImageLoader(): ImageLoader =
+        ImageLoader.Builder(context)
+            .coroutineContext(Dispatchers.Unconfined)
+            .build()
+            .also { imageLoaders += it }
+
+    @After
+    fun shutDownImageLoaders() {
+        imageLoaders.forEach { it.shutdown() }
+        imageLoaders.clear()
+    }
 
     private val content = mutableStateOf<@Composable () -> Unit>({})
     private val contentKey = mutableIntStateOf(0)
@@ -161,7 +183,7 @@ class PlayerScreenshotTest {
 
     @Test
     fun `phone portrait`() {
-        val imageLoader = ImageLoader.Builder(context).build()
+        val imageLoader = newImageLoader()
         val viewModel = makeViewModel(context)
         val exoPlayer = noopExoPlayer()
         val render = render(viewModel, imageLoader, exoPlayer)
@@ -180,7 +202,7 @@ class PlayerScreenshotTest {
     @Test
     @Config(qualifiers = "w851dp-h393dp-440dpi")
     fun `landscape wide`() {
-        val imageLoader = ImageLoader.Builder(context).build()
+        val imageLoader = newImageLoader()
         val viewModel = makeViewModel(context)
         val exoPlayer = noopExoPlayer()
         val render = render(viewModel, imageLoader, exoPlayer)
@@ -213,7 +235,7 @@ class PlayerScreenshotTest {
             ),
         )
         snap("player/landscape_12h.png") {
-            render(viewModel, ImageLoader.Builder(context).build(), noopExoPlayer())()
+            render(viewModel, newImageLoader(), noopExoPlayer())()
         }
     }
 
@@ -227,7 +249,7 @@ class PlayerScreenshotTest {
             ),
         )
         val viewModel = makeViewModel(context, repository)
-        snap("player/tablet_pair.png") { render(viewModel, ImageLoader.Builder(context).build(), noopExoPlayer())() }
+        snap("player/tablet_pair.png") { render(viewModel, newImageLoader(), noopExoPlayer())() }
     }
 
     @Test
@@ -239,7 +261,7 @@ class PlayerScreenshotTest {
             ),
         )
         val viewModel = makeViewModel(context, repository)
-        snap("player/tablet_landscape.png") { render(viewModel, ImageLoader.Builder(context).build(), noopExoPlayer())() }
+        snap("player/tablet_landscape.png") { render(viewModel, newImageLoader(), noopExoPlayer())() }
     }
 
     @Test
@@ -255,13 +277,13 @@ class PlayerScreenshotTest {
             repository,
             weather = WeatherNow(temperatureC = 8.0, weatherCode = 0, isDay = false),
         )
-        snap("player/tablet_weather_night.png") { render(viewModel, ImageLoader.Builder(context).build(), noopExoPlayer())() }
+        snap("player/tablet_weather_night.png") { render(viewModel, newImageLoader(), noopExoPlayer())() }
     }
 
     @Test
     @Config(qualifiers = "w1280dp-h800dp-160dpi")
     fun `metadata overlays tablet`() {
-        val imageLoader = ImageLoader.Builder(context).build()
+        val imageLoader = newImageLoader()
         val exoPlayer = noopExoPlayer()
         val details = AppSettings(
             displayIntervalSeconds = 3600,
@@ -284,7 +306,7 @@ class PlayerScreenshotTest {
 
     @Test
     fun `metadata overlay compact`() {
-        val imageLoader = ImageLoader.Builder(context).build()
+        val imageLoader = newImageLoader()
         val exoPlayer = noopExoPlayer()
         val viewModel = makeViewModel(
             context,
@@ -318,14 +340,14 @@ class PlayerScreenshotTest {
             ),
         )
         snap("player/sleep_overlay.png") {
-            render(viewModel, ImageLoader.Builder(context).build(), noopExoPlayer())()
+            render(viewModel, newImageLoader(), noopExoPlayer())()
         }
     }
 
     /** Status cards: feed errors and the empty feed — the black-screen states. */
     @Test
     fun `status panels`() {
-        val imageLoader = ImageLoader.Builder(context).build()
+        val imageLoader = newImageLoader()
         val exoPlayer = noopExoPlayer()
 
         val offline = makeViewModel(context, repository = failingRepository(AppError.NoNetwork))
