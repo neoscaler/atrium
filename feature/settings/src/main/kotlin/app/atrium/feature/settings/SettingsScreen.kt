@@ -31,6 +31,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -96,24 +97,31 @@ fun SettingsScreen(
                 scaleY = 1f - backProgress * BACK_PREVIEW_SCALE
             },
         topBar = {
-            TopAppBar(
-                title = {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        AtriumLogo(size = 28.dp)
-                        Text(
-                            text = step?.let { stringResource(it.titleRes) } ?: stringResource(R.string.settings_title),
-                        )
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = goBack) {
-                        Icon(
-                            painterResource(LucideR.drawable.lucide_ic_arrow_left),
-                            contentDescription = stringResource(R.string.nav_back),
-                        )
-                    }
-                },
-            )
+            Surface(color = MaterialTheme.colorScheme.surface) {
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                    TopAppBar(
+                        modifier = Modifier.widthIn(
+                            max = if (step == null && isWide) 1200.dp else 840.dp,
+                        ),
+                        title = {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                AtriumLogo(size = 28.dp)
+                                Text(
+                                    text = step?.let { stringResource(it.titleRes) } ?: stringResource(R.string.settings_title),
+                                )
+                            }
+                        },
+                        navigationIcon = {
+                            IconButton(onClick = goBack) {
+                                Icon(
+                                    painterResource(LucideR.drawable.lucide_ic_arrow_left),
+                                    contentDescription = stringResource(R.string.nav_back),
+                                )
+                            }
+                        },
+                    )
+                }
+            }
         },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
@@ -343,9 +351,9 @@ private fun SettingsContent(
         } else {
             whatPlaysSection()
             timingSection()
+            nightSection()
             overlaysSection()
             appearanceSection()
-            nightSection()
             serverSection()
         }
 
