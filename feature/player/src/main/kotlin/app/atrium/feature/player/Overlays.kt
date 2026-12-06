@@ -152,6 +152,18 @@ fun ClockOverlay(
             if (size == OverlaySize.Large) 4.dp else 2.dp,
         ),
     ) {
+        if (showClock) {
+            Text(
+                // Kurzformat über der Uhr: das volle Wochendatum wäre breiter als die Zeit selbst.
+                text = now.format(
+                    DateTimeFormatter.ofPattern("EEE, d. MMM yyyy", Locale.getDefault()),
+                ),
+                style = size.metaStyle(),
+                color = Color.White.copy(alpha = 0.9f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
         // Grundlinie statt Unterkante: kleinere Wetter-Schrift muss auf der Uhr-Baseline sitzen,
         // sonst rutscht sie durch die unterschiedlichen Zeilenhöhen optisch nach unten.
         // Der AM/PM-Suffix klebt an der Uhr, nur das Wetter bekommt Luft.
@@ -200,21 +212,6 @@ fun ClockOverlay(
                         ),
                 )
             }
-        }
-        if (showClock) {
-            Text(
-                // Kompakt gekürzt, damit das Datum in der halben Spaltenbreite auf eine Zeile passt
-                text = now.format(
-                    DateTimeFormatter.ofPattern(
-                        if (size == OverlaySize.Compact) "EEE, d. MMM yyyy" else "EEEE, d. MMMM yyyy",
-                        Locale.getDefault(),
-                    ),
-                ),
-                style = size.metaStyle(),
-                color = Color.White.copy(alpha = 0.9f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
         }
     }
 }

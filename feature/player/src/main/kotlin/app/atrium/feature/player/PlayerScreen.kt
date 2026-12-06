@@ -357,12 +357,18 @@ fun PlayerScreen(
                 Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .height(if (compact) 200.dp else 260.dp)
+                    .height(
+                        when {
+                            compact -> 200.dp
+                            largeCanvas -> 320.dp
+                            else -> 260.dp
+                        },
+                    )
                     .background(
                         Brush.verticalGradient(
                             listOf(
                                 Color.Transparent,
-                                Color.Black.copy(alpha = 0.28f),
+                                Color.Black.copy(alpha = 0.45f),
                                 Color.Black.copy(alpha = 0.65f),
                             ),
                         ),
@@ -405,9 +411,10 @@ fun PlayerScreen(
             }
         }
 
-        // Untere Leiste: Uhr mit Wetter links, EXIF rechts, beide unten verankert (Alignment.Bottom),
-        // damit die Datumszeilen auf einer Grundlinie liegen. Das Wetter sitzt bewusst bei der Uhr
-        // statt oben rechts: dort liegt im Pixel-Tablet-Hub-Modus das Cast-Symbol des Systems.
+        // Untere Leiste: Uhr mit Wetter links, EXIF rechts, beide unten verankert (Alignment.Bottom).
+        // Das Datum steht als Label über der Uhr; die EXIF-Zeilen bleiben am unteren Rand.
+        // Das Wetter sitzt bewusst bei der Uhr statt oben rechts: dort liegt im
+        // Pixel-Tablet-Hub-Modus das Cast-Symbol des Systems.
         // Nur vertikale Safe-Insets: horizontale Insets (Cutout, Seitenleiste) würden die ganze
         // Leiste verschieben, während die Bilder full-bleed bleiben — dann klebt das linke EXIF
         // an der Naht und die Uhr rückt vom linken Rand weg.
