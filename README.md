@@ -18,6 +18,8 @@ window that happens to be full-screen.
 </a>
 
 [![Version](https://img.shields.io/github/v/release/neoscaler/atrium?style=flat-square&color=1E2630)](https://github.com/neoscaler/atrium/releases)
+[![Downloads](https://img.shields.io/github/downloads/neoscaler/atrium/total?style=flat-square&label=downloads&color=1E2630)](https://github.com/neoscaler/atrium/releases)
+[![Platform](https://img.shields.io/badge/platform-Android%209%2B-1E2630?style=flat-square)](#install)
 [![Build](https://img.shields.io/github/actions/workflow/status/neoscaler/atrium/ci.yml?style=flat-square&label=build)](https://github.com/neoscaler/atrium/actions/workflows/ci.yml)
 [![License](https://img.shields.io/github/license/neoscaler/atrium?style=flat-square&color=1E2630)](LICENSE)
 
