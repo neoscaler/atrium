@@ -1,5 +1,7 @@
 package app.atrium.feature.dream
 
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.OnBackPressedDispatcherOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
@@ -10,14 +12,21 @@ import androidx.savedstate.SavedStateRegistryOwner
 
 /**
  * Combined owner for Compose in a service without an activity:
- * Lifecycle + ViewModelStore + SavedStateRegistry, attached to the ComposeView.
+ * Lifecycle + ViewModelStore + SavedStateRegistry + back dispatcher, attached to
+ * the ComposeView. The player installs a BackHandler, which requires the
+ * dispatcher owner even though the dream itself never receives a back press.
  */
-class DreamOwner : LifecycleOwner, ViewModelStoreOwner, SavedStateRegistryOwner {
+class DreamOwner : LifecycleOwner, ViewModelStoreOwner, SavedStateRegistryOwner,
+    OnBackPressedDispatcherOwner {
 
     private val lifecycleRegistry = LifecycleRegistry(this)
     override val lifecycle: Lifecycle get() = lifecycleRegistry
 
     override val viewModelStore: ViewModelStore = ViewModelStore()
+
+    private val backDispatcher = OnBackPressedDispatcher()
+
+    override val onBackPressedDispatcher: OnBackPressedDispatcher get() = backDispatcher
 
     private val savedStateController = SavedStateRegistryController.create(this)
     override val savedStateRegistry get() = savedStateController.savedStateRegistry
