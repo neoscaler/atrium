@@ -660,14 +660,14 @@ private fun ChromeIconButton(
         Box(
             modifier = Modifier
                 .background(Color.Black.copy(alpha = 0.35f), CircleShape)
-                .padding(10.dp),
+                .padding(12.dp),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 painter = painterResource(icon),
                 contentDescription = contentDescription,
                 tint = Color.White,
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(28.dp),
             )
         }
     }
