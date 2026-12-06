@@ -175,7 +175,7 @@ fun ClockOverlay(
                     ),
                 ),
                 style = size.metaStyle(),
-                color = Color.White.copy(alpha = 0.8f),
+                color = Color.White.copy(alpha = 0.9f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -384,7 +384,7 @@ fun ExifOverlay(
     // Größe oder volles Weiß kräftiger als die andere. Gleiches Maß wie die
     // Uhr-Datumszeile, damit beide Blöcke unten auf derselben Linie enden.
     val metaStyle = size.metaStyle()
-    val metaColor = Color.White.copy(alpha = 0.8f)
+    val metaColor = Color.White.copy(alpha = 0.9f)
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(4.dp),

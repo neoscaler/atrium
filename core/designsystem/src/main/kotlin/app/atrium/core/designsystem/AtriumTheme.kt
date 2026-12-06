@@ -116,16 +116,20 @@ private val AtriumShapes = Shapes(
     extraLarge = RoundedCornerShape(32.dp),
 )
 
-// Only the wall clock is overridden; every other role — including the 15 emphasized
-// variants the expressive type scale adds — comes from the M3 defaults.
+// Only the wall clock is overridden, in both display roles: the player sizes the
+// clock from the emphasized variant. Every other role — including the remaining
+// emphasized variants — comes from the M3 defaults.
+private val WallClock = TextStyle(
+    fontWeight = FontWeight.Light,
+    fontSize = 72.sp,
+    lineHeight = 80.sp,
+    letterSpacing = (-1).sp,
+    fontFeatureSettings = "tnum",
+)
+
 private val AtriumTypography = Typography(
-    displayLarge = TextStyle(
-        fontWeight = FontWeight.Light,
-        fontSize = 72.sp,
-        lineHeight = 80.sp,
-        letterSpacing = (-1).sp,
-        fontFeatureSettings = "tnum",
-    ),
+    displayLarge = WallClock,
+    displayLargeEmphasized = WallClock,
 )
 
 fun ThemeMode.isDark(systemDark: Boolean): Boolean = when (this) {

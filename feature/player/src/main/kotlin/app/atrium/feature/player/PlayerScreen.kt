@@ -426,14 +426,16 @@ fun PlayerScreen(
                     // Linke Zelle: Uhr, Wetter und EXIF des linken Bildes, rechte Zelle: EXIF des
                     // rechten. Jede Zelle hält den Screen-Randabstand auch zur Naht hin,
                     // sonst klebt der EXIF-Text des linken Bildes am rechten Bild.
-                    Box(Modifier.weight(1f)) {
+                    BoxWithConstraints(Modifier.weight(1f)) {
+                        // In engen Paar-Zellen frisst die große Uhr sonst die EXIF-Zeile.
+                        val clockSize = if (maxWidth < 520.dp) overlaySize else scenicOverlaySize
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.Bottom,
                         ) {
                             if (state.settings.showClock || clockWeather != null) {
                                 ClockOverlay(
-                                    size = scenicOverlaySize,
+                                    size = clockSize,
                                     weather = clockWeather,
                                     showClock = state.settings.showClock,
                                     temperatureUnit = temperatureUnit,
