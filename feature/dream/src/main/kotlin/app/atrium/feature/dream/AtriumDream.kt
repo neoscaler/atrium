@@ -4,7 +4,6 @@ import android.content.Intent
 import android.graphics.drawable.ColorDrawable
 import android.service.dreams.DreamService
 import android.view.WindowManager
-import androidx.activity.setViewTreeOnBackPressedDispatcherOwner
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -26,10 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.setViewTreeLifecycleOwner
-import androidx.lifecycle.setViewTreeViewModelStoreOwner
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import app.atrium.core.common.AppDispatchers
 import app.atrium.core.designsystem.AtriumTheme
 import app.atrium.core.designsystem.AtriumWindowBackground
@@ -104,12 +100,7 @@ class AtriumDream : DreamService() {
         owner.onCreate()
 
         val composeView = ComposeView(this).apply {
-            // Compose resolves its recomposer and owners from the ViewTree before the
-            // first composition, so composition locals alone are too late.
-            setViewTreeLifecycleOwner(owner)
-            setViewTreeViewModelStoreOwner(owner)
-            setViewTreeSavedStateRegistryOwner(owner)
-            setViewTreeOnBackPressedDispatcherOwner(owner)
+            owner.attachTo(this)
         }
         composeView.setContent {
             CompositionLocalProvider(
