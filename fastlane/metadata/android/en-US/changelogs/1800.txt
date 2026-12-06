@@ -1,0 +1,10 @@
+New: player: Scale the weather up and use the night icon
+New: player: Place the clock date above the time
+Fixed: player: Center the exif icons and drop the year from the clock date
+Fixed: player: Pin the weather and align the exif icons to the baseline
+Fixed: player: Align the exif baseline with the clock
+Fixed: player: Tighten the 12-hour suffix spacing
+Fixed: player: Scale the 12-hour suffix down
+Fixed: settings: Align the wide top bar and unify card order
+Fixed: player: Apply the wall clock type scale
+Maintenance: skills: Untrack python bytecode cache
