@@ -1,0 +1,2 @@
+New: player: Add on-demand album slideshow
+Fixed: player: Return to the main slideshow after an album
