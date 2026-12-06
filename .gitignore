@@ -11,6 +11,9 @@ captures/
 .devenv/
 result
 
+# Python bytecode from skill scripts
+__pycache__/
+
 # Roborazzi output is generated, not versioned
 app/src/test/screenshots/
 app/src/test/snapshots/
