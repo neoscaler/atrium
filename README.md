@@ -70,7 +70,7 @@ both with clock, weather and location/EXIF overlays. Sample photos from
 - 🎞️ **Slide transition & Ken Burns**: crossfade between slides, slow zoom on stills
 - ⏱️ **Interval**: 5 s to 10 min per slide
 - 📚 **Pick a source**: whole library, favorites, albums, people or tags — several per group, chosen in one picker
-- 🗂️ **Album on demand**: tap the album icon, pick an album from the cover grid and it plays as a story, oldest photo first
+- 🗂️ **Album on demand**: tap the album icon, pick an album from the cover grid and it plays as a story, oldest photo first — then the normal slideshow takes over again
 - 🚫 **Exclusions**: hide albums, people or tags, plus an optional year cutoff and minimum star rating
 - 🧠 **Memories**: “On this day” and birthdays, mixed in by a configurable share
 - 🎥 **Video share**: mix videos into the rotation, or show videos only at 100 %

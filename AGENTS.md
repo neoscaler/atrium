@@ -131,7 +131,8 @@ feature/dream   DreamsService (phase 5)
   the settings icon opens a full-screen grid filled from `albums()` (cover from `albumThumbnailAssetId`,
   newest album first via `Album.latestAssetAt` from Immich `endDate`). Picking an album plays every
   asset of it oldest first (`AssetQuery.order = OLDEST_FIRST`, `AssetFeed.albumSession`): no video mix,
-  no memory blocks, no show history and no source/year/rating filter. Back restores the parked main
+  no memory blocks, no show history and no source/year/rating filter. When the album reaches its
+  end it hands back to the parked main feed instead of looping. Back restores the parked main
   feed position from the in-memory snapshot; the sleep window closes the grid.
 - Weather always uses the **device location** (`ACCESS_FINE_LOCATION`/`ACCESS_COARSE_LOCATION` in
   `data:location` manifest). Runtime permission is requested when the Weather toggle is switched on

@@ -375,6 +375,12 @@ class PlayerViewModel @Inject constructor(
         if (respectNightDim && (state.nightDim || state.sleepActive)) return
         val appendAt = (state.pages.size - 1 - APPEND_THRESHOLD).coerceAtLeast(0)
         if (state.index >= appendAt) requestNextPage()
+        // Ein fertig gespieltes Album gibt an die geparkte Hauptslideshow zurück,
+        // statt wieder von vorn zu beginnen.
+        if (state.album != null && feedExhausted && state.index >= state.pages.lastIndex) {
+            exitAlbum()
+            return
+        }
         _state.update { s ->
             if (s.pages.isEmpty()) {
                 s
