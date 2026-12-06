@@ -16,5 +16,8 @@ fun ClockFormat.resolvesTo24Hour(deviceUses24Hour: Boolean): Boolean = when (thi
     ClockFormat.H12 -> false
 }
 
-/** Muster für [java.time.format.DateTimeFormatter]; 12h mit angehängtem AM/PM. */
-fun clockTimePattern(use24Hour: Boolean): String = if (use24Hour) "HH:mm" else "h:mm a"
+/** Muster für die Uhrzeit ohne AM/PM; die Tageshälfte wird separat gesetzt. */
+fun clockTimePattern(use24Hour: Boolean): String = if (use24Hour) "HH:mm" else "h:mm"
+
+/** Muster für die Tageshälfte; im 24h-Format gibt es keinen Suffix. */
+fun clockSuffixPattern(use24Hour: Boolean): String? = if (use24Hour) null else "a"

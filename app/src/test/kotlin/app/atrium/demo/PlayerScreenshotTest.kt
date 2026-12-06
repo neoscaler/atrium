@@ -13,6 +13,7 @@ import app.atrium.core.model.AppError
 import app.atrium.core.model.AppSettings
 import app.atrium.core.model.AssetPage
 import app.atrium.core.model.AssetQuery
+import app.atrium.core.model.ClockFormat
 import app.atrium.core.model.MediaAsset
 import app.atrium.core.model.MemoryKind
 import app.atrium.core.model.PhotoInfo
@@ -192,6 +193,26 @@ class PlayerScreenshotTest {
         repeat(5) { i ->
             viewModel.advance()
             snap("player/landscape_asset_${i + 2}.png") { render() }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp-160dpi")
+    fun `twelve hour clock`() {
+        val viewModel = makeViewModel(
+            context,
+            settings = AppSettings(
+                displayIntervalSeconds = 3600,
+                videoMix = VideoMix.OFF,
+                showClock = true,
+                showWeather = true,
+                photoInfo = PhotoInfo.MINIMAL,
+                poolMix = PoolMix.RECENT,
+                clockFormat = ClockFormat.H12,
+            ),
+        )
+        snap("player/landscape_12h.png") {
+            render(viewModel, ImageLoader.Builder(context).build(), noopExoPlayer())()
         }
     }
 

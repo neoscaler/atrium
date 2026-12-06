@@ -2,6 +2,7 @@ package app.atrium.core.model
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -22,6 +23,8 @@ class ClockFormatTest {
     @Test
     fun patternsMatchResolvedFormat() {
         assertEquals("HH:mm", clockTimePattern(use24Hour = true))
-        assertEquals("h:mm a", clockTimePattern(use24Hour = false))
+        assertEquals("h:mm", clockTimePattern(use24Hour = false))
+        assertNull(clockSuffixPattern(use24Hour = true))
+        assertEquals("a", clockSuffixPattern(use24Hour = false))
     }
 }

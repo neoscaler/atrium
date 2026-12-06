@@ -34,6 +34,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -45,6 +46,7 @@ import app.atrium.core.model.MediaAsset
 import app.atrium.core.model.MediaSourceKind
 import app.atrium.core.model.TemperatureUnit
 import app.atrium.core.model.WeatherNow
+import app.atrium.core.model.clockSuffixPattern
 import app.atrium.core.model.clockTimePattern
 import app.atrium.core.model.formatTemperature
 import app.atrium.core.model.resolvesTo24Hour
@@ -77,6 +79,14 @@ private fun OverlaySize.clockStyle(): TextStyle = when (this) {
     OverlaySize.Compact -> MaterialTheme.typography.displaySmallEmphasized
     OverlaySize.Regular -> MaterialTheme.typography.displayLargeEmphasized
     OverlaySize.Large -> MaterialTheme.typography.displayLargeEmphasized.scaled(LARGE_CLOCK_SCALE)
+}.onPhoto()
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun OverlaySize.clockSuffixStyle(): TextStyle = when (this) {
+    OverlaySize.Compact -> MaterialTheme.typography.titleMediumEmphasized
+    OverlaySize.Regular -> MaterialTheme.typography.headlineSmallEmphasized
+    OverlaySize.Large -> MaterialTheme.typography.headlineMediumEmphasized
 }.onPhoto()
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -120,9 +130,14 @@ fun ClockOverlay(
     var now by remember { mutableStateOf(clock()) }
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
-    val timeFormatter = remember(clockFormat, locale) {
-        val use24Hour = clockFormat.resolvesTo24Hour(AndroidDateFormat.is24HourFormat(context))
+    val use24Hour = remember(clockFormat, locale) {
+        clockFormat.resolvesTo24Hour(AndroidDateFormat.is24HourFormat(context))
+    }
+    val timeFormatter = remember(use24Hour, locale) {
         DateTimeFormatter.ofPattern(clockTimePattern(use24Hour), locale)
+    }
+    val suffixFormatter = remember(use24Hour, locale) {
+        clockSuffixPattern(use24Hour)?.let { DateTimeFormatter.ofPattern(it, locale) }
     }
     LaunchedEffect(Unit) {
         while (true) {
@@ -140,6 +155,7 @@ fun ClockOverlay(
         // Grundlinie statt Unterkante: kleinere Wetter-Schrift muss auf der Uhr-Baseline sitzen,
         // sonst rutscht sie durch die unterschiedlichen Zeilenhöhen optisch nach unten.
         Row(
+            modifier = Modifier.semantics(mergeDescendants = true) {},
             horizontalArrangement = Arrangement.spacedBy(
                 when (size) {
                     OverlaySize.Compact -> 10.dp
@@ -153,8 +169,26 @@ fun ClockOverlay(
                     text = now.format(timeFormatter),
                     style = size.clockStyle(),
                     color = Color.White,
+                    maxLines = 1,
                     modifier = Modifier.alignByBaseline(),
                 )
+                suffixFormatter?.let { formatter ->
+                    Text(
+                        text = now.format(formatter),
+                        style = size.clockSuffixStyle(),
+                        color = Color.White,
+                        maxLines = 1,
+                        modifier = Modifier
+                            .alignByBaseline()
+                            .padding(
+                                start = when (size) {
+                                    OverlaySize.Compact -> 4.dp
+                                    OverlaySize.Regular -> 6.dp
+                                    OverlaySize.Large -> 8.dp
+                                },
+                            ),
+                    )
+                }
             }
             if (weather != null) {
                 WeatherOverlay(
