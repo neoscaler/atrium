@@ -10,8 +10,10 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -69,6 +71,9 @@ enum class OverlaySize { Compact, Regular, Large }
 
 private const val LARGE_CLOCK_SCALE = 1.25f
 
+// 12:08 ist in beiden Mustern (HH:mm wie h:mm) die breiteste Uhrzeit.
+private val WIDEST_CLOCK_INSTANT: LocalDateTime = LocalDateTime.of(2000, 1, 1, 12, 8)
+
 private fun TextStyle.onPhoto() = copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.8f), blurRadius = 12f))
 
 private fun TextStyle.scaled(factor: Float): TextStyle = copy(
@@ -76,13 +81,15 @@ private fun TextStyle.scaled(factor: Float): TextStyle = copy(
     lineHeight = if (lineHeight != TextUnit.Unspecified) lineHeight * factor else lineHeight,
 )
 
+// Tabellenziffern auf allen Stufen: gleich breite Ziffern halten die Uhr beim
+// Minutenwechsel still und machen den Vorhalteplatz vor dem Wetter exakt.
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun OverlaySize.clockStyle(): TextStyle = when (this) {
     OverlaySize.Compact -> MaterialTheme.typography.displaySmallEmphasized
     OverlaySize.Regular -> MaterialTheme.typography.displayLargeEmphasized
     OverlaySize.Large -> MaterialTheme.typography.displayLargeEmphasized.scaled(LARGE_CLOCK_SCALE)
-}.onPhoto()
+}.copy(fontFeatureSettings = "tnum").onPhoto()
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -165,6 +172,16 @@ fun ClockOverlay(
             delay(1_000)
         }
     }
+    val clockStyle = size.clockStyle()
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer()
+    // 12h "h:mm" ist für 1–9 Uhr eine Ziffer schmaler als "12:08"; ohne Ausgleich
+    // wandert das Wetter zur vollen Stunde. Der Suffix bleibt an der Uhr, die
+    // Lücke wächst stattdessen hinter ihm.
+    val widestTime = measurer.measure(
+        AnnotatedString(WIDEST_CLOCK_INSTANT.format(timeFormatter)),
+        style = clockStyle,
+    ).size.width
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.Start,
@@ -191,9 +208,10 @@ fun ClockOverlay(
             modifier = Modifier.semantics(mergeDescendants = true) {},
         ) {
             if (showClock) {
+                val timeText = now.format(timeFormatter)
                 Text(
-                    text = now.format(timeFormatter),
-                    style = size.clockStyle(),
+                    text = timeText,
+                    style = clockStyle,
                     color = Color.White,
                     maxLines = 1,
                     modifier = Modifier.alignByBaseline(),
@@ -214,6 +232,13 @@ fun ClockOverlay(
                                 },
                             ),
                     )
+                }
+                val reserve = (
+                    widestTime -
+                        measurer.measure(AnnotatedString(timeText), style = clockStyle).size.width
+                    ).coerceAtLeast(0)
+                if (reserve > 0) {
+                    Spacer(Modifier.width(with(density) { reserve.toDp() }))
                 }
             }
             if (weather != null) {
@@ -467,15 +492,26 @@ private fun MetadataLine(
     color: androidx.compose.ui.graphics.Color,
     iconSize: Dp,
 ) {
+    // Icon-Unterkante auf die Textgrundlinie. Mittig in der Zeile gesetzt hängt
+    // es um die Unterlängen der Zeilenhöhe tiefer als der Text.
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val descent = remember(style, density) {
+        with(measurer.measure(AnnotatedString("0"), style = style)) {
+            with(density) { (size.height - firstBaseline).toDp() }
+        }
+    }
     Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.Bottom,
     ) {
         Icon(
             painter = painterResource(icon),
             contentDescription = null,
             tint = color,
-            modifier = Modifier.size(iconSize),
+            modifier = Modifier
+                .padding(bottom = descent)
+                .size(iconSize),
         )
         Text(
             text = text,
