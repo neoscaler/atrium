@@ -219,6 +219,18 @@ class PlayerScreenshotTest {
         }
     }
 
+    /** Pixel Tablet in the dock: 1280x800 dp at 320 dpi = 2560x1600 px, controls visible. */
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp-320dpi")
+    fun `pixel tablet controls`() {
+        val viewModel = makeViewModel(context)
+        val render = render(viewModel, newImageLoader(), noopExoPlayer())
+
+        snap("player/pixel_tablet_01_first_asset.png") { render() }
+        viewModel.onInput(DisplayInput.Tap)
+        snap("player/pixel_tablet_02_controls.png") { render() }
+    }
+
     @Test
     @Config(qualifiers = "w1280dp-h800dp-160dpi")
     fun `twelve hour clock`() {
