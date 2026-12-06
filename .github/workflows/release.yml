@@ -157,16 +157,18 @@ jobs:
       # No third-party action needed: runner image ships SDK + cmdline-tools
       - name: Android SDK sicherstellen (android-37.2, build-tools 36)
         run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;36.0.0" "platform-tools"
+          for attempt in 1 2 3; do
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+            if "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+              "platforms;android-37.2" "build-tools;36.0.0" "platform-tools"; then
+              exit 0
+            fi
+            echo "::warning::sdkmanager failed (attempt $attempt), retrying"
+            sleep $((attempt * 5))
+          done
+          exit 1
 
-      - uses: actions/cache@v6
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
-          restore-keys: gradle-${{ runner.os }}-
+      - uses: gradle/actions/setup-gradle@v6
 
       # Keystore + credentials aus Repo-Secrets; keystore.properties ist gitignored (siehe app/build.gradle.kts)
       - name: Signing-Key aus Secrets
@@ -181,11 +183,18 @@ jobs:
           printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
             "$HOME/.android/atrium-signing.keystore" "$ATRIUM_KEYSTORE_PASSWORD" "$ATRIUM_KEY_ALIAS" "$ATRIUM_KEY_PASSWORD" > keystore.properties
 
-      # Release-APK (signiert mit CI-Key, siehe app/build.gradle.kts) + Unit-Tests
+      # Release-APK (signiert mit CI-Key, siehe app/build.gradle.kts) + Unit-Tests. Der zweite
+      # Lauf fängt nur Infrastruktur-Aussetzer (Netzwerk, abgestürzter Test-Worker).
       - name: Build and test
-        run: ./gradlew :app:assembleRelease testDebugUnitTest --no-daemon
-          -PversionName="$VERSION"
-          -PversionCode="$VERSION_CODE"
+        run: |
+          for attempt in 1 2; do
+            ./gradlew :app:assembleRelease testDebugUnitTest --no-daemon \
+              -PversionName="$VERSION" \
+              -PversionCode="$VERSION_CODE" && exit 0
+            echo "::warning::Gradle run failed (attempt $attempt), retrying once"
+            sleep $((attempt * 10))
+          done
+          exit 1
 
       - name: APK umbenennen
         run: cp app/build/outputs/apk/release/app-release.apk "atrium-$VERSION.apk"
@@ -194,6 +203,8 @@ jobs:
         with:
           name: atrium-${{ needs.resolve-version.outputs.version }}.apk
           path: atrium-${{ needs.resolve-version.outputs.version }}.apk
+          # Ein Rerun desselben Runs darf das vorhandene Artefakt ersetzen.
+          overwrite: true
 
   publish:
     needs: [resolve-version, build]
@@ -270,9 +281,21 @@ jobs:
           git config user.email "release@users.noreply.github.com"
           git add app/build.gradle.kts "$CHANGELOG"
           git commit -m "chore(release): $VERSION"
-          git push origin HEAD:main
+
+          # GitHub occasionally answers a push with a transient storage error
+          # ("missing necessary objects"); retry instead of leaving a half-release.
+          push_with_retry() {
+            for attempt in 1 2 3; do
+              git push origin "$@" && return 0
+              echo "::warning::git push failed (attempt $attempt), retrying"
+              sleep $((attempt * 5))
+            done
+            return 1
+          }
+
+          push_with_retry HEAD:main
           git tag -a "v$VERSION" -m "Atrium $VERSION"
-          git push origin "v$VERSION"
+          push_with_retry "v$VERSION"
 
       # Tags/Pushes mit GITHUB_TOKEN lösen keinen zweiten Workflow-Lauf aus, der
       # Release entsteht also genau einmal in diesem Job.
@@ -324,7 +347,7 @@ jobs:
           # resources.arsc); the venv gets the current release from PyPI.
           python3 -m venv "$RUNNER_TEMP/fdroid"
           "$RUNNER_TEMP/fdroid/bin/pip" install --quiet --upgrade pip
-          "$RUNNER_TEMP/fdroid/bin/pip" install --quiet fdroidserver
+          "$RUNNER_TEMP/fdroid/bin/pip" install --quiet --retries 5 --timeout 60 fdroidserver
           echo "$RUNNER_TEMP/fdroid/bin" >> "$GITHUB_PATH"
           "$RUNNER_TEMP/fdroid/bin/fdroid" --version
 
@@ -367,4 +390,9 @@ jobs:
           jq -e '.packages["io.github.neoscaler.atrium"]' repo/index-v1.json > /dev/null
           git add -A
           git diff --cached --quiet || git commit -m "publish $VERSION"
-          git push origin gh-pages
+          for attempt in 1 2 3; do
+            git push origin gh-pages && exit 0
+            echo "::warning::git push failed (attempt $attempt), retrying"
+            sleep $((attempt * 5))
+          done
+          exit 1

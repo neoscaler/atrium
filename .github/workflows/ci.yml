@@ -20,17 +20,20 @@ jobs:
       # No third-party action needed: runner image ships SDK + cmdline-tools
       - name: Android SDK sicherstellen (android-37.2, build-tools 36)
         run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;36.0.0" "platform-tools"
+          for attempt in 1 2 3; do
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+            if "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+              "platforms;android-37.2" "build-tools;36.0.0" "platform-tools"; then
+              exit 0
+            fi
+            echo "::warning::sdkmanager failed (attempt $attempt), retrying"
+            sleep $((attempt * 5))
+          done
+          exit 1
 
-      - uses: actions/cache@v6
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-            ~/.m2/repository
-          key: gradle-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
-          restore-keys: gradle-${{ runner.os }}-
+      # Dependency- und Build-Cache mit passenden Keys; neuer Stand wird auch bei einem Hit
+      # wieder gespeichert, sonst würde jede neu aufgelöste Abhängigkeit beim Folgelauf fehlen.
+      - uses: gradle/actions/setup-gradle@v6
 
       # Keystore + credentials aus Repo-Secrets; keystore.properties ist gitignored (siehe app/build.gradle.kts)
       - name: Signing-Key aus Secrets
@@ -45,12 +48,21 @@ jobs:
           printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
             "$HOME/.android/atrium-signing.keystore" "$ATRIUM_KEYSTORE_PASSWORD" "$ATRIUM_KEY_ALIAS" "$ATRIUM_KEY_PASSWORD" > keystore.properties
 
-      # Compile + APK + Unit-Tests (Smoke-Test auf JVM-Ebene)
+      # Compile + APK + Unit-Tests (Smoke-Test auf JVM-Ebene). Der zweite Lauf fängt nur
+      # Infrastruktur-Aussetzer (Netzwerk, abgestürzter Test-Worker) — echte Fehler bleiben rot.
       - name: Build and test
-        run: ./gradlew :app:assembleDebug testDebugUnitTest --no-daemon
+        run: |
+          for attempt in 1 2; do
+            ./gradlew :app:assembleDebug testDebugUnitTest --no-daemon && exit 0
+            echo "::warning::Gradle run failed (attempt $attempt), retrying once"
+            sleep $((attempt * 10))
+          done
+          exit 1
 
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: app-debug.apk
           path: app/build/outputs/apk/debug/app-debug.apk
+          # Ein Rerun desselben Runs darf das vorhandene Artefakt ersetzen.
+          overwrite: true
