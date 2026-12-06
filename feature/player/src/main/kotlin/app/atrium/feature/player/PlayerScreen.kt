@@ -317,6 +317,14 @@ fun PlayerScreen(
             OverlaySize.Regular -> 24.dp
             OverlaySize.Large -> 32.dp
         }
+        // Die Uhr bleibt im Paar scenic, solange die Zelle breit genug ist. Die
+        // EXIF-Unterkante richtet sich nach dieser tatsächlichen Uhr-Größe.
+        val duoCellWidth = (maxWidth - horizontalInset * 2 - PAIR_GAP) / 2
+        val duoClockSize = if (duoCellWidth < 520.dp) overlaySize else scenicOverlaySize
+        val exifLift = exifBottomLift(
+            clockSize = if (duo) duoClockSize else overlaySize,
+            exifSize = overlaySize,
+        ).takeIf { state.settings.showClock } ?: 0.dp
         val temperatureUnit = state.settings.temperatureUnit
             .resolve(LocalConfiguration.current.locales[0].country)
         fun visibleBadge(asset: MediaAsset?): MediaAsset? = asset?.takeIf {
@@ -412,7 +420,7 @@ fun PlayerScreen(
         }
 
         // Untere Leiste: Uhr mit Wetter links, EXIF rechts, beide unten verankert (Alignment.Bottom).
-        // Das Datum steht als Label über der Uhr; die EXIF-Zeilen bleiben am unteren Rand.
+        // Das Datum steht als Label über der Uhr; die EXIF-Grundlinie wird an die Zeit angeglichen.
         // Das Wetter sitzt bewusst bei der Uhr statt oben rechts: dort liegt im
         // Pixel-Tablet-Hub-Modus das Cast-Symbol des Systems.
         // Nur vertikale Safe-Insets: horizontale Insets (Cutout, Seitenleiste) würden die ganze
@@ -433,16 +441,14 @@ fun PlayerScreen(
                     // Linke Zelle: Uhr, Wetter und EXIF des linken Bildes, rechte Zelle: EXIF des
                     // rechten. Jede Zelle hält den Screen-Randabstand auch zur Naht hin,
                     // sonst klebt der EXIF-Text des linken Bildes am rechten Bild.
-                    BoxWithConstraints(Modifier.weight(1f)) {
-                        // In engen Paar-Zellen frisst die große Uhr sonst die EXIF-Zeile.
-                        val clockSize = if (maxWidth < 520.dp) overlaySize else scenicOverlaySize
+                    Box(Modifier.weight(1f)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.Bottom,
                         ) {
                             if (state.settings.showClock || clockWeather != null) {
                                 ClockOverlay(
-                                    size = clockSize,
+                                    size = duoClockSize,
                                     weather = clockWeather,
                                     showClock = state.settings.showClock,
                                     temperatureUnit = temperatureUnit,
@@ -458,7 +464,7 @@ fun PlayerScreen(
                                     showPeople = state.settings.showPeople,
                                     showCamera = state.settings.showCamera,
                                     showDescription = state.settings.showDescription,
-                                    modifier = Modifier.padding(end = horizontalInset),
+                                    modifier = Modifier.padding(end = horizontalInset, bottom = exifLift),
                                 )
                             }
                         }
@@ -473,7 +479,9 @@ fun PlayerScreen(
                                 showPeople = state.settings.showPeople,
                                 showCamera = state.settings.showCamera,
                                 showDescription = state.settings.showDescription,
-                                modifier = Modifier.align(Alignment.BottomEnd),
+                                modifier = Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .padding(bottom = exifLift),
                             )
                         }
                     }
@@ -496,6 +504,7 @@ fun PlayerScreen(
                             showPeople = state.settings.showPeople,
                             showCamera = state.settings.showCamera,
                             showDescription = state.settings.showDescription,
+                            modifier = Modifier.padding(bottom = exifLift),
                         )
                     }
                 }

@@ -31,12 +31,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -109,6 +112,22 @@ private val OverlaySize.metaIconSize: Dp
         OverlaySize.Regular -> 18.dp
         OverlaySize.Large -> 22.dp
     }
+
+/**
+ * Unterkante der letzten EXIF-Zeile an die Uhr-Baseline ziehen. Beide Schriften
+ * haben unterschiedliche Unterlängen; reines Bottom-Alignment lässt die
+ * kleinere Zeile tiefer hängen.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun exifBottomLift(clockSize: OverlaySize, exifSize: OverlaySize): Dp {
+    val measurer = rememberTextMeasurer()
+    val clock = measurer.measure(AnnotatedString("0"), style = clockSize.clockStyle())
+    val meta = measurer.measure(AnnotatedString("0"), style = exifSize.metaStyle())
+    val clockDrop = clock.size.height - clock.firstBaseline
+    val metaDrop = meta.size.height - meta.firstBaseline
+    return with(LocalDensity.current) { (clockDrop - metaDrop).coerceAtLeast(0f).toDp() }
+}
 
 /**
  * Wall clock for the overlay. Screenshots pin it to a fixed instant so goldens
@@ -415,7 +434,7 @@ fun ExifOverlay(
     if (lines.isEmpty()) return
     // Ort und Datum teilen sich Stil und Deckkraft: keine Zeile wirkt durch
     // Größe oder volles Weiß kräftiger als die andere. Gleiches Maß wie die
-    // Uhr-Datumszeile, damit beide Blöcke unten auf derselben Linie enden.
+    // Uhr-Datumszeile; die Grundlinie der letzten Zeile gleicht der Player an.
     val metaStyle = size.metaStyle()
     val metaColor = Color.White.copy(alpha = 0.9f)
     Column(
