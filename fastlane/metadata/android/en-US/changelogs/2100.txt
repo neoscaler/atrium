@@ -1,0 +1,4 @@
+New: player: Make ken burns motion clearly visible
+New: player: Enlarge settings and album chrome buttons
+Fixed: dream: Provide the back dispatcher owner to the player
+Maintenance: dream: Guard the compose host owners of the player
