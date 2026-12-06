@@ -1,6 +1,6 @@
 {
   "repo": {
-    "timestamp": 1796545002000,
+    "timestamp": 1796547690000,
     "version": 20002,
     "name": "Atrium archive",
     "icon": "icon.png",
@@ -17,7 +17,7 @@
       "categories": [
         "Internet"
       ],
-      "suggestedVersionCode": "1600",
+      "suggestedVersionCode": "1700",
       "description": "atrium turns a docked Android tablet into a fullscreen photo frame and a\nnative screensaver for your own Immich library.\n\nPhotos and videos come straight from your Immich server via API key: no\nWebView, no middleware, no extra container. The APKs in this repository are\nthe signed release builds from the project's GitHub releases.",
       "issueTracker": "https://github.com/neoscaler/atrium/issues",
       "license": "MIT",
@@ -26,7 +26,7 @@
       "webSite": "https://github.com/neoscaler/atrium",
       "added": 1796406206000,
       "packageName": "io.github.neoscaler.atrium",
-      "lastUpdated": 1796545002000,
+      "lastUpdated": 1796547690000,
       "localized": {
         "en-US": {
           "name": "atrium"
@@ -36,6 +36,102 @@
   ],
   "packages": {
     "io.github.neoscaler.atrium": [
+      {
+        "added": 1796507090000,
+        "apkName": "atrium-0.17.0.apk",
+        "hash": "56c4318b94a0cb1497e8657c0c068d304cfdebbd846234fbbe3a530bf31c7cae",
+        "hashType": "sha256",
+        "minSdkVersion": 28,
+        "nativecode": [
+          "arm64-v8a",
+          "armeabi-v7a"
+        ],
+        "packageName": "io.github.neoscaler.atrium",
+        "sig": "a8bf5d587f8cdecbb4da0047a2c8e9d3",
+        "signer": "cca35ce9afcd150bd17dc9925b260d8c761bc81fc22959a71b515ab57c723ac3",
+        "size": 6679774,
+        "targetSdkVersion": 36,
+        "uses-permission": [
+          [
+            "android.permission.INTERNET",
+            null
+          ],
+          [
+            "android.permission.ACCESS_NETWORK_STATE",
+            null
+          ],
+          [
+            "android.permission.CAMERA",
+            null
+          ],
+          [
+            "android.permission.ACCESS_FINE_LOCATION",
+            null
+          ],
+          [
+            "android.permission.ACCESS_COARSE_LOCATION",
+            null
+          ],
+          [
+            "android.permission.WAKE_LOCK",
+            null
+          ],
+          [
+            "io.github.neoscaler.atrium.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+            null
+          ]
+        ],
+        "versionCode": 1700,
+        "versionName": "0.17.0"
+      },
+      {
+        "added": 1796473529000,
+        "apkName": "atrium-0.16.0.apk",
+        "hash": "f8e6ab97b0402abc016bb0eeb166a6b5a808c56eda3efcfda7b6e2f4b9c46fda",
+        "hashType": "sha256",
+        "minSdkVersion": 28,
+        "nativecode": [
+          "arm64-v8a",
+          "armeabi-v7a"
+        ],
+        "packageName": "io.github.neoscaler.atrium",
+        "sig": "a8bf5d587f8cdecbb4da0047a2c8e9d3",
+        "signer": "cca35ce9afcd150bd17dc9925b260d8c761bc81fc22959a71b515ab57c723ac3",
+        "size": 6679774,
+        "targetSdkVersion": 36,
+        "uses-permission": [
+          [
+            "android.permission.INTERNET",
+            null
+          ],
+          [
+            "android.permission.ACCESS_NETWORK_STATE",
+            null
+          ],
+          [
+            "android.permission.CAMERA",
+            null
+          ],
+          [
+            "android.permission.ACCESS_FINE_LOCATION",
+            null
+          ],
+          [
+            "android.permission.ACCESS_COARSE_LOCATION",
+            null
+          ],
+          [
+            "android.permission.WAKE_LOCK",
+            null
+          ],
+          [
+            "io.github.neoscaler.atrium.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+            null
+          ]
+        ],
+        "versionCode": 1600,
+        "versionName": "0.16.0"
+      },
       {
         "added": 1796473529000,
         "apkName": "atrium-0.16.0.apk",
