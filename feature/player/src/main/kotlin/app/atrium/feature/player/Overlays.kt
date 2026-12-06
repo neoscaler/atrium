@@ -191,9 +191,9 @@ fun ClockOverlay(
     ) {
         if (showClock) {
             Text(
-                // Kurzformat über der Uhr: das volle Wochendatum wäre breiter als die Zeit selbst.
+                // Kurzformat: der Wochentag bleibt schmaler als die Uhr darunter.
                 text = now.format(
-                    DateTimeFormatter.ofPattern("EEE, d. MMM yyyy", Locale.getDefault()),
+                    DateTimeFormatter.ofPattern("EEE, d. MMM", Locale.getDefault()),
                 ),
                 style = size.metaStyle(),
                 color = Color.White.copy(alpha = 0.9f),
@@ -492,26 +492,15 @@ private fun MetadataLine(
     color: androidx.compose.ui.graphics.Color,
     iconSize: Dp,
 ) {
-    // Icon-Unterkante auf die Textgrundlinie. Mittig in der Zeile gesetzt hängt
-    // es um die Unterlängen der Zeilenhöhe tiefer als der Text.
-    val measurer = rememberTextMeasurer()
-    val density = LocalDensity.current
-    val descent = remember(style, density) {
-        with(measurer.measure(AnnotatedString("0"), style = style)) {
-            with(density) { (size.height - firstBaseline).toDp() }
-        }
-    }
     Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.Bottom,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
             painter = painterResource(icon),
             contentDescription = null,
             tint = color,
-            modifier = Modifier
-                .padding(bottom = descent)
-                .size(iconSize),
+            modifier = Modifier.size(iconSize),
         )
         Text(
             text = text,
