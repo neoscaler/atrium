@@ -151,6 +151,7 @@ fun ClockOverlay(
     showClock: Boolean,
     temperatureUnit: TemperatureUnit = TemperatureUnit.CELSIUS,
     clockFormat: ClockFormat = ClockFormat.AUTO,
+    dateSize: OverlaySize = size,
     modifier: Modifier = Modifier,
 ) {
     val clock: () -> LocalDateTime = LocalClock.current
@@ -182,6 +183,9 @@ fun ClockOverlay(
         AnnotatedString(WIDEST_CLOCK_INSTANT.format(timeFormatter)),
         style = clockStyle,
     ).size.width
+    // Die Ziffern tragen links eine Vorbreite; ohne Ausgleich beginnt das Datum
+    // sichtbar vor der Zeit. Rund 4,5 % der Zifferngröße entspricht ihr.
+    val dateInset = with(density) { clockStyle.fontSize.toDp() } * 0.045f
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.Start,
@@ -195,10 +199,11 @@ fun ClockOverlay(
                 text = now.format(
                     DateTimeFormatter.ofPattern("EEE, d. MMM", Locale.getDefault()),
                 ),
-                style = size.metaStyle(),
+                style = dateSize.metaStyle(),
                 color = Color.White.copy(alpha = 0.9f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(start = dateInset),
             )
         }
         // Grundlinie statt Unterkante: kleinere Wetter-Schrift muss auf der Uhr-Baseline sitzen,

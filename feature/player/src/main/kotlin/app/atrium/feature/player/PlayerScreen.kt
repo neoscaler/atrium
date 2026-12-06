@@ -453,6 +453,7 @@ fun PlayerScreen(
                                     showClock = state.settings.showClock,
                                     temperatureUnit = temperatureUnit,
                                     clockFormat = state.settings.clockFormat,
+                                    dateSize = overlaySize,
                                 )
                             }
                             if (details) {
@@ -493,6 +494,7 @@ fun PlayerScreen(
                             showClock = state.settings.showClock,
                             temperatureUnit = temperatureUnit,
                             clockFormat = state.settings.clockFormat,
+                            dateSize = overlaySize,
                         )
                     }
                     if (details && current != null) {
