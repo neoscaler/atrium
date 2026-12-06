@@ -71,7 +71,7 @@ class PlayerFrameTest {
 
     @Before
     fun freezeClock() {
-        // Ken Burns runs for the whole display interval; a live clock would never settle.
+        // Ken Burns animates at the start of every slide; a live clock would never settle.
         composeRule.mainClock.autoAdvance = false
     }
 

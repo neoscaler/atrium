@@ -705,6 +705,8 @@ private fun ImageStage(
                         requestSize = cellSize,
                         modifier = Modifier.weight(1f),
                         contentScale = ContentScale.Crop,
+                        kenBurnsEnabled = settings.kenBurnsEnabled,
+                        intervalSeconds = settings.displayIntervalSeconds,
                     )
                     Spacer(Modifier.width(PAIR_GAP).fillMaxHeight().background(Color.Black))
                     if (partner != null) {
@@ -715,6 +717,8 @@ private fun ImageStage(
                             requestSize = cellSize,
                             modifier = Modifier.weight(1f),
                             contentScale = ContentScale.Crop,
+                            kenBurnsEnabled = settings.kenBurnsEnabled,
+                            intervalSeconds = settings.displayIntervalSeconds,
                         )
                     } else {
                         Spacer(Modifier.weight(1f))
@@ -756,6 +760,8 @@ private fun PortraitImage(
     requestSize: IntSize,
     modifier: Modifier = Modifier,
     contentScale: ContentScale = ContentScale.Fit,
+    kenBurnsEnabled: Boolean = false,
+    intervalSeconds: Int = 0,
 ) {
     val context = LocalContext.current
     var loadError by remember(asset.id) { mutableStateOf(false) }
@@ -763,6 +769,11 @@ private fun PortraitImage(
     // Actual pixels from Coil: metadata ratio can differ (EXIF rotation) and
     // would pick the wrong crop window.
     var imageSize by remember(asset.id) { mutableStateOf(IntSize.Zero) }
+    val (kenBurnsMove, kenBurnsProgress) = rememberKenBurns(
+        assetId = asset.id,
+        enabled = kenBurnsEnabled && contentScale == ContentScale.Crop,
+        intervalSeconds = intervalSeconds,
+    )
     val cropAlignment = if (contentScale == ContentScale.Crop) {
         SmartCrop.cropAlignment(
             containerWidth = containerSize.width.toFloat(),
@@ -798,7 +809,12 @@ private fun PortraitImage(
                 loadError = true
                 app.atrium.core.common.AppLogger.e("Player", "portrait image failed: ${asset.thumbnailUrl}", result.result.throwable)
             },
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .kenBurns(
+                    move = kenBurnsMove.takeIf { contentScale == ContentScale.Crop },
+                    progress = kenBurnsProgress,
+                ),
         )
         if (loadError) {
             AssetSkipChip(

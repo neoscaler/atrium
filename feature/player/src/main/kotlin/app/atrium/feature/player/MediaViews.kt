@@ -2,6 +2,7 @@ package app.atrium.feature.player
 
 import androidx.annotation.OptIn
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
@@ -19,7 +20,6 @@ import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -37,15 +37,13 @@ import androidx.media3.ui.compose.ContentFrame
 import app.atrium.core.common.AppLogger
 import app.atrium.core.model.FaceBox
 import app.atrium.core.model.MediaAsset
+import app.atrium.core.ui.KenBurns
+import app.atrium.core.ui.KenBurnsMove
 import app.atrium.core.ui.SmartCrop
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.composables.icons.lucide.R as LucideR
-
-private const val KEN_BURNS_SCALE_FROM = 1.08f
-private const val KEN_BURNS_SCALE_TO = 1.25f
-private const val KEN_BURNS_MIN_DURATION_MS = 3_000
 
 /** Subtle fade-in when Coil delivers the bitmap (AsyncImage has none built in). */
 private const val LOAD_FADE_MS = 300
@@ -53,8 +51,53 @@ private const val LOAD_FADE_MS = 300
 /** Blur hides all detail: decode small instead of the full preview. */
 private const val BLUR_SIZE_PX = 256
 
-/** Near-linear middle with softened ends: constant drift without the abrupt start/stop of LinearEasing. */
-private val KenBurnsEasing = CubicBezierEasing(0.4f, 0f, 0.6f, 1f)
+/** Front-loaded ease-out: the move reads immediately and settles gently into its hold. */
+private val KenBurnsEasing = CubicBezierEasing(0.18f, 0f, 0.25f, 1f)
+
+/**
+ * Deterministic move plus its 0..1 progress for one asset. Shared by every
+ * layout that animates a cover crop.
+ */
+@Composable
+internal fun rememberKenBurns(
+    assetId: String,
+    enabled: Boolean,
+    intervalSeconds: Int,
+): Pair<KenBurnsMove, Animatable<Float, AnimationVector1D>> {
+    val move = remember(assetId) { KenBurns.move(assetId.hashCode()) }
+    val progress = remember(assetId) { Animatable(0f) }
+    LaunchedEffect(assetId, enabled, intervalSeconds) {
+        if (enabled) {
+            progress.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(
+                    durationMillis = KenBurns.durationMillis(intervalSeconds).toInt(),
+                    easing = KenBurnsEasing,
+                ),
+            )
+        } else {
+            progress.snapTo(0f)
+        }
+    }
+    return move to progress
+}
+
+/**
+ * Zoom plus pan on one layer. A null [move] leaves the frame untouched, so the
+ * disabled toggle is a plain cover crop. Translation stays inside the overflow
+ * created by the scale (see [KenBurns.MAX_PAN]); no edge can show.
+ */
+internal fun Modifier.kenBurns(
+    move: KenBurnsMove?,
+    progress: Animatable<Float, AnimationVector1D>,
+): Modifier = graphicsLayer {
+    val framing = move?.let { KenBurns.framing(it, progress.value) }
+    val scale = framing?.scale ?: 1f
+    scaleX = scale
+    scaleY = scale
+    translationX = (framing?.panX ?: 0f) * size.width
+    translationY = (framing?.panY ?: 0f) * size.height
+}
 
 /**
  * Bild mit Cover-Crop + Gesichts-Smart-Crop + optionalem Ken-Burns-Zoom.
@@ -77,29 +120,13 @@ fun AssetImage(
     val context = LocalContext.current
     val density = LocalDensity.current
 
-    // Deterministic per asset id: zoom direction and pan sign alternate between
-    // photos, and a returning asset always restarts from the same state — no
-    // jump on recomposition.
-    val hash = asset.id.hashCode()
-    val zoomOut = (hash and 1) == 1
-    val panSign = if (((hash shr 1) and 1) == 1) 1f else -1f
-
-    // Fortschritt 0..1 über das Anzeige-Intervall. Animatable statt animateFloatAsState,
-    // sonst startet der Zoom beim ersten Compose direkt auf dem Endwert.
-    val kenBurnsProgress = remember(asset.id) { Animatable(0f) }
-    LaunchedEffect(asset.id, kenBurnsEnabled, intervalSeconds) {
-        if (kenBurnsEnabled) {
-            kenBurnsProgress.animateTo(
-                targetValue = 1f,
-                animationSpec = tween(
-                    durationMillis = (intervalSeconds * 1000).coerceAtLeast(KEN_BURNS_MIN_DURATION_MS),
-                    easing = KenBurnsEasing,
-                ),
-            )
-        } else {
-            kenBurnsProgress.snapTo(0f)
-        }
-    }
+    // Deterministic per asset id: each photo gets its own push, pull or drift and
+    // restarts from the same framing on recomposition.
+    val (kenBurnsMove, kenBurnsProgress) = rememberKenBurns(
+        assetId = asset.id,
+        enabled = kenBurnsEnabled,
+        intervalSeconds = intervalSeconds,
+    )
 
     // Crop window from the largest face; alignment instead of translation so the
     // image is cropped inside itself and can never expose an edge.
@@ -141,25 +168,10 @@ fun AssetImage(
             },
             modifier = Modifier
                 .fillMaxSize()
-                .graphicsLayer {
-                    // Zoom 1.08 -> 1.25 (inverted for every other asset) around a
-                    // slightly drifting origin: that pans toward the face without
-                    // ever moving the image off its bounds. Disabled = exactly 1f.
-                    // One layer for zoom + pan: only this layer is re-recorded per
-                    // frame, no recomposition.
-                    val progress = if (kenBurnsEnabled) kenBurnsProgress.value else 0f
-                    val scale = when {
-                        !kenBurnsEnabled -> 1f
-                        zoomOut -> KEN_BURNS_SCALE_TO - (KEN_BURNS_SCALE_TO - KEN_BURNS_SCALE_FROM) * progress
-                        else -> KEN_BURNS_SCALE_FROM + (KEN_BURNS_SCALE_TO - KEN_BURNS_SCALE_FROM) * progress
-                    }
-                    scaleX = scale
-                    scaleY = scale
-                    transformOrigin = TransformOrigin(
-                        pivotFractionX = 0.5f + panSign * (progress - 0.5f) * 0.06f,
-                        pivotFractionY = 0.42f + panSign * (progress - 0.5f) * 0.08f,
-                    )
-                },
+                .kenBurns(
+                    move = kenBurnsMove.takeIf { kenBurnsEnabled },
+                    progress = kenBurnsProgress,
+                ),
         )
         if (loadError) {
             AssetSkipChip(
