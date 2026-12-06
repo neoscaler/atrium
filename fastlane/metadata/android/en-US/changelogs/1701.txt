@@ -1,0 +1,1 @@
+Fixed: player: Keep the clock large in portrait pairs
