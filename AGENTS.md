@@ -166,6 +166,16 @@ These rules are binding for new UI.
 - **Typography.** Roles come from `MaterialTheme.typography`. Use the `*Emphasized` variants for
   hero and label text (wall clock, section titles, panel titles) — they carry the expressive
   weight and are what distinguishes the type from plain M3.
+- **Left edges are optical.** A stack of type shares the *ink* edge, not the text box. The display
+  digits of the wall clock carry a left bearing of ~4.5 % of their size; anything aligned under or
+  beside them gets that bearing as a start inset (`ClockOverlay`'s `dateInset`). The EXIF block ends
+  on the clock baseline via `exifBottomLift`, never on its own line box, and the weather follows the
+  clock's reserved widest slot instead of the current time's width.
+- **Icons beside text are centred, not baselined.** Leading icons in a metadata line use
+  `Alignment.CenterVertically` in the line; no baseline padding and no measured descent. An icon is
+  not type. Baseline alignment stays for text-to-text edges (clock, EXIF lift).
+- **The small line above the clock follows the details, not the clock.** The date takes the EXIF
+  font size (`dateSize`), so a pair layout — scenic clock, compact details — does not grow it.
 - **Progress and loading.** `LoadingIndicator` for indeterminate loading, `LinearWavyProgressIndicator`
   for linear progress. Do not add a local composable named `LoadingIndicator` (it shadows M3).
 - **ButtonGroup** is only for 3–5 equal-weight related actions. The M3 1.5 API builds items via
