@@ -64,7 +64,7 @@ fun NightClock(clockFormat: ClockFormat, modifier: Modifier = Modifier) {
     )
     Row(
         modifier = modifier.semantics(mergeDescendants = true) {},
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(
             text = now.format(formatter),

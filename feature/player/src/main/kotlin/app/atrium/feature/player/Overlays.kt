@@ -154,15 +154,9 @@ fun ClockOverlay(
     ) {
         // Grundlinie statt Unterkante: kleinere Wetter-Schrift muss auf der Uhr-Baseline sitzen,
         // sonst rutscht sie durch die unterschiedlichen Zeilenhöhen optisch nach unten.
+        // Der AM/PM-Suffix klebt an der Uhr, nur das Wetter bekommt Luft.
         Row(
             modifier = Modifier.semantics(mergeDescendants = true) {},
-            horizontalArrangement = Arrangement.spacedBy(
-                when (size) {
-                    OverlaySize.Compact -> 10.dp
-                    OverlaySize.Regular -> 16.dp
-                    OverlaySize.Large -> 20.dp
-                },
-            ),
         ) {
             if (showClock) {
                 Text(
@@ -182,9 +176,9 @@ fun ClockOverlay(
                             .alignByBaseline()
                             .padding(
                                 start = when (size) {
-                                    OverlaySize.Compact -> 4.dp
-                                    OverlaySize.Regular -> 6.dp
-                                    OverlaySize.Large -> 8.dp
+                                    OverlaySize.Compact -> 2.dp
+                                    OverlaySize.Regular -> 3.dp
+                                    OverlaySize.Large -> 4.dp
                                 },
                             ),
                     )
@@ -195,7 +189,15 @@ fun ClockOverlay(
                     weather = weather,
                     size = size,
                     temperatureUnit = temperatureUnit,
-                    modifier = Modifier.alignByBaseline(),
+                    modifier = Modifier
+                        .alignByBaseline()
+                        .padding(
+                            start = when (size) {
+                                OverlaySize.Compact -> 16.dp
+                                OverlaySize.Regular -> 24.dp
+                                OverlaySize.Large -> 32.dp
+                            },
+                        ),
                 )
             }
         }
