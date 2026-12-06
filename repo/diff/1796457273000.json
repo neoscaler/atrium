@@ -1,15 +1,64 @@
 {
   "repo": {
-    "timestamp": 1796507093000
+    "timestamp": 1796536408000
   },
   "packages": {
     "io.github.neoscaler.atrium": {
       "metadata": {
-        "lastUpdated": 1796507090000
+        "lastUpdated": 1796536405000
       },
       "versions": {
+        "bc7f1f657d174cc6e5f7f549498267d34d1b49d9fdcd7a50978f4b49f93cfa0b": null,
         "d6ac3bea3b826cf5fca51d2c30419ccf15bdcf51a1d63a75dca5531913891f17": null,
         "fc34438fb4c22640155af7580ca24b00bb148930f1fdab3dc419ff5ca5c1a54e": null,
+        "e582fee943398c6490833481b22e499317a12f110b16117126472823d52529f1": {
+          "added": 1796536405000,
+          "file": {
+            "name": "/atrium-0.17.1.apk",
+            "sha256": "e582fee943398c6490833481b22e499317a12f110b16117126472823d52529f1",
+            "size": 6679774
+          },
+          "manifest": {
+            "nativecode": [
+              "arm64-v8a",
+              "armeabi-v7a"
+            ],
+            "versionName": "0.17.1",
+            "versionCode": 1701,
+            "usesSdk": {
+              "minSdkVersion": 28,
+              "targetSdkVersion": 36
+            },
+            "signer": {
+              "sha256": [
+                "cca35ce9afcd150bd17dc9925b260d8c761bc81fc22959a71b515ab57c723ac3"
+              ]
+            },
+            "usesPermission": [
+              {
+                "name": "android.permission.INTERNET"
+              },
+              {
+                "name": "android.permission.ACCESS_NETWORK_STATE"
+              },
+              {
+                "name": "android.permission.CAMERA"
+              },
+              {
+                "name": "android.permission.ACCESS_FINE_LOCATION"
+              },
+              {
+                "name": "android.permission.ACCESS_COARSE_LOCATION"
+              },
+              {
+                "name": "android.permission.WAKE_LOCK"
+              },
+              {
+                "name": "io.github.neoscaler.atrium.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+              }
+            ]
+          }
+        },
         "56c4318b94a0cb1497e8657c0c068d304cfdebbd846234fbbe3a530bf31c7cae": {
           "added": 1796507090000,
           "file": {
