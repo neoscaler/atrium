@@ -1,6 +1,20 @@
 {
   "repo": {
-    "timestamp": 1796584658000,
+    "name": {
+      "en-US": "Atrium archive"
+    },
+    "description": {
+      "en-US": "These are the apps that have been archived from the main repo."
+    },
+    "icon": {
+      "en-US": {
+        "name": "/icons/icon.png",
+        "sha256": "24398bd04303a728617c66778ba64177b04033d18593c0613f9771e26ab96e43",
+        "size": 6588
+      }
+    },
+    "address": "https://neoscaler.github.io/atrium/archive",
+    "timestamp": 1796593944000,
     "categories": {
       "Internet": {
         "name": {
@@ -17,7 +31,7 @@
           "Internet"
         ],
         "issueTracker": "https://github.com/neoscaler/atrium/issues",
-        "lastUpdated": 1796584658000,
+        "lastUpdated": 1796593944000,
         "license": "MIT",
         "sourceCode": "https://github.com/neoscaler/atrium",
         "webSite": "https://github.com/neoscaler/atrium",
@@ -34,6 +48,54 @@
         "preferredSigner": "cca35ce9afcd150bd17dc9925b260d8c761bc81fc22959a71b515ab57c723ac3"
       },
       "versions": {
+        "28d45a25a51686d155ee39826b31930e9e862212ee0accd865f1e2c7d8f765a5": {
+          "added": 1796547690000,
+          "file": {
+            "name": "/atrium-0.18.1.apk",
+            "sha256": "28d45a25a51686d155ee39826b31930e9e862212ee0accd865f1e2c7d8f765a5",
+            "size": 6697394
+          },
+          "manifest": {
+            "nativecode": [
+              "arm64-v8a",
+              "armeabi-v7a"
+            ],
+            "versionName": "0.18.1",
+            "versionCode": 1801,
+            "usesSdk": {
+              "minSdkVersion": 28,
+              "targetSdkVersion": 36
+            },
+            "signer": {
+              "sha256": [
+                "cca35ce9afcd150bd17dc9925b260d8c761bc81fc22959a71b515ab57c723ac3"
+              ]
+            },
+            "usesPermission": [
+              {
+                "name": "android.permission.INTERNET"
+              },
+              {
+                "name": "android.permission.ACCESS_NETWORK_STATE"
+              },
+              {
+                "name": "android.permission.CAMERA"
+              },
+              {
+                "name": "android.permission.ACCESS_FINE_LOCATION"
+              },
+              {
+                "name": "android.permission.ACCESS_COARSE_LOCATION"
+              },
+              {
+                "name": "android.permission.WAKE_LOCK"
+              },
+              {
+                "name": "io.github.neoscaler.atrium.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+              }
+            ]
+          }
+        },
         "5e0725a5777383c50585535eddf374f8cd8050f5d0e8795de5ef0fc24d97b661": {
           "added": 1796545002000,
           "file": {
