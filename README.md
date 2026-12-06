@@ -240,22 +240,28 @@ aborts.
 ### Module structure
 
 ```
-app/                  Application, MainActivity, deep-link handling
-core/common           Dispatchers, Logger, DeepLinkBus
-core/model            ServerConfig, AppSettings, DiscoveredServer, …
-core/network          Ktor/OkHttp base, LAN discovery, server probe
-core/datastore        EncryptedSharedPreferences (key), DataStore (settings)
-core/designsystem     M3 theme
-core/ui               reusable Compose components
-core/input            DisplayInput abstraction (touch now, D-Pad/TV later)
-domain                Repository interfaces
-data/immich           generated API client (src/generated) + repository
-data/weather          Open-Meteo client
-data/settings         Repository implementations
-feature/settings      Setup screen (LAN scan, fields, QR, validation)
-feature/player        Player UDF, layouts, overlays (phase 3+4)
-feature/dream         DreamsService host (phase 5)
-codegen/              own Gradle 9 build: Immich spec → Kotlin/Ktor client
+atrium/
+├── app/               Application, MainActivity, deep-link handling
+├── core/
+│   ├── common/        Dispatchers, Logger, DeepLinkBus
+│   ├── model/         ServerConfig, AppSettings, MediaAsset, …
+│   ├── network/       Ktor/OkHttp base, LAN discovery, server probe
+│   ├── datastore/     EncryptedSharedPreferences (key), DataStore (settings)
+│   ├── designsystem/  M3 theme
+│   ├── ui/            reusable Compose components
+│   ├── input/         DisplayInput abstraction (touch now, D-Pad/TV later)
+│   └── media/         Immich Coil ImageLoader + Media3 source with x-api-key
+├── domain/            repository interfaces
+├── data/
+│   ├── immich/        generated API client (src/generated) + repository
+│   ├── location/      device location for weather
+│   ├── weather/       Open-Meteo client
+│   └── settings/      repository implementations
+├── feature/
+│   ├── settings/      setup (LAN scan, fields, QR, validation) + settings
+│   ├── player/        player UDF, layouts, overlays
+│   └── dream/         DreamsService host
+└── codegen/           own Gradle 9 build: Immich spec → Kotlin/Ktor client
 ```
 
 Dependency rule: `feature/*` depends only on `domain` + `core/*`.
