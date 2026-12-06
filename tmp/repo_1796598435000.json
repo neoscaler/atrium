@@ -14,7 +14,7 @@
       }
     },
     "address": "https://neoscaler.github.io/atrium/repo",
-    "timestamp": 1796413278000,
+    "timestamp": 1796598435000,
     "categories": {
       "Internet": {
         "name": {
@@ -31,7 +31,7 @@
           "Internet"
         ],
         "issueTracker": "https://github.com/neoscaler/atrium/issues",
-        "lastUpdated": 1796413274000,
+        "lastUpdated": 1796598432000,
         "license": "MIT",
         "sourceCode": "https://github.com/neoscaler/atrium",
         "webSite": "https://github.com/neoscaler/atrium",
@@ -48,20 +48,20 @@
         "preferredSigner": "cca35ce9afcd150bd17dc9925b260d8c761bc81fc22959a71b515ab57c723ac3"
       },
       "versions": {
-        "fc34438fb4c22640155af7580ca24b00bb148930f1fdab3dc419ff5ca5c1a54e": {
-          "added": 1796413274000,
+        "a5bda5df17db8edb8df2c9be331d1594d3eb455d1a40849eacb8215f58a10455": {
+          "added": 1796598432000,
           "file": {
-            "name": "/atrium-0.13.0.apk",
-            "sha256": "fc34438fb4c22640155af7580ca24b00bb148930f1fdab3dc419ff5ca5c1a54e",
-            "size": 6468282
+            "name": "/atrium-0.22.0.apk",
+            "sha256": "a5bda5df17db8edb8df2c9be331d1594d3eb455d1a40849eacb8215f58a10455",
+            "size": 6749462
           },
           "manifest": {
             "nativecode": [
               "arm64-v8a",
               "armeabi-v7a"
             ],
-            "versionName": "0.13.0",
-            "versionCode": 1300,
+            "versionName": "0.22.0",
+            "versionCode": 2200,
             "usesSdk": {
               "minSdkVersion": 28,
               "targetSdkVersion": 36
@@ -96,20 +96,68 @@
             ]
           }
         },
-        "f78b057a1164edd0fed55d10a99416b1e6fdea625f01759f05afd93e1e50867d": {
-          "added": 1796406206000,
+        "41ae7783604ac429f86580885f03f458cf1baf432fa9a4980c86a53ce0dfee9d": {
+          "added": 1796593944000,
           "file": {
-            "name": "/atrium-0.12.0.apk",
-            "sha256": "f78b057a1164edd0fed55d10a99416b1e6fdea625f01759f05afd93e1e50867d",
-            "size": 6449170
+            "name": "/atrium-0.21.0.apk",
+            "sha256": "41ae7783604ac429f86580885f03f458cf1baf432fa9a4980c86a53ce0dfee9d",
+            "size": 6749458
           },
           "manifest": {
             "nativecode": [
               "arm64-v8a",
               "armeabi-v7a"
             ],
-            "versionName": "0.12.0",
-            "versionCode": 1200,
+            "versionName": "0.21.0",
+            "versionCode": 2100,
+            "usesSdk": {
+              "minSdkVersion": 28,
+              "targetSdkVersion": 36
+            },
+            "signer": {
+              "sha256": [
+                "cca35ce9afcd150bd17dc9925b260d8c761bc81fc22959a71b515ab57c723ac3"
+              ]
+            },
+            "usesPermission": [
+              {
+                "name": "android.permission.INTERNET"
+              },
+              {
+                "name": "android.permission.ACCESS_NETWORK_STATE"
+              },
+              {
+                "name": "android.permission.CAMERA"
+              },
+              {
+                "name": "android.permission.ACCESS_FINE_LOCATION"
+              },
+              {
+                "name": "android.permission.ACCESS_COARSE_LOCATION"
+              },
+              {
+                "name": "android.permission.WAKE_LOCK"
+              },
+              {
+                "name": "io.github.neoscaler.atrium.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+              }
+            ]
+          }
+        },
+        "07d4f75f6ad8de91b519929f0cf5535cab14880cdc0918c7da339e84afccfdd3": {
+          "added": 1796584658000,
+          "file": {
+            "name": "/atrium-0.20.1.apk",
+            "sha256": "07d4f75f6ad8de91b519929f0cf5535cab14880cdc0918c7da339e84afccfdd3",
+            "size": 6749458
+          },
+          "manifest": {
+            "nativecode": [
+              "arm64-v8a",
+              "armeabi-v7a"
+            ],
+            "versionName": "0.20.1",
+            "versionCode": 2001,
             "usesSdk": {
               "minSdkVersion": 28,
               "targetSdkVersion": 36

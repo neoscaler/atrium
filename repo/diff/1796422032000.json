@@ -1,16 +1,64 @@
 {
   "repo": {
-    "timestamp": 1796593948000
+    "timestamp": 1796598435000
   },
   "packages": {
     "io.github.neoscaler.atrium": {
       "metadata": {
-        "lastUpdated": 1796593944000
+        "lastUpdated": 1796598432000
       },
       "versions": {
         "d6ac3bea3b826cf5fca51d2c30419ccf15bdcf51a1d63a75dca5531913891f17": null,
         "fc34438fb4c22640155af7580ca24b00bb148930f1fdab3dc419ff5ca5c1a54e": null,
         "f78b057a1164edd0fed55d10a99416b1e6fdea625f01759f05afd93e1e50867d": null,
+        "a5bda5df17db8edb8df2c9be331d1594d3eb455d1a40849eacb8215f58a10455": {
+          "added": 1796598432000,
+          "file": {
+            "name": "/atrium-0.22.0.apk",
+            "sha256": "a5bda5df17db8edb8df2c9be331d1594d3eb455d1a40849eacb8215f58a10455",
+            "size": 6749462
+          },
+          "manifest": {
+            "nativecode": [
+              "arm64-v8a",
+              "armeabi-v7a"
+            ],
+            "versionName": "0.22.0",
+            "versionCode": 2200,
+            "usesSdk": {
+              "minSdkVersion": 28,
+              "targetSdkVersion": 36
+            },
+            "signer": {
+              "sha256": [
+                "cca35ce9afcd150bd17dc9925b260d8c761bc81fc22959a71b515ab57c723ac3"
+              ]
+            },
+            "usesPermission": [
+              {
+                "name": "android.permission.INTERNET"
+              },
+              {
+                "name": "android.permission.ACCESS_NETWORK_STATE"
+              },
+              {
+                "name": "android.permission.CAMERA"
+              },
+              {
+                "name": "android.permission.ACCESS_FINE_LOCATION"
+              },
+              {
+                "name": "android.permission.ACCESS_COARSE_LOCATION"
+              },
+              {
+                "name": "android.permission.WAKE_LOCK"
+              },
+              {
+                "name": "io.github.neoscaler.atrium.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+              }
+            ]
+          }
+        },
         "41ae7783604ac429f86580885f03f458cf1baf432fa9a4980c86a53ce0dfee9d": {
           "added": 1796593944000,
           "file": {
@@ -73,54 +121,6 @@
             ],
             "versionName": "0.20.1",
             "versionCode": 2001,
-            "usesSdk": {
-              "minSdkVersion": 28,
-              "targetSdkVersion": 36
-            },
-            "signer": {
-              "sha256": [
-                "cca35ce9afcd150bd17dc9925b260d8c761bc81fc22959a71b515ab57c723ac3"
-              ]
-            },
-            "usesPermission": [
-              {
-                "name": "android.permission.INTERNET"
-              },
-              {
-                "name": "android.permission.ACCESS_NETWORK_STATE"
-              },
-              {
-                "name": "android.permission.CAMERA"
-              },
-              {
-                "name": "android.permission.ACCESS_FINE_LOCATION"
-              },
-              {
-                "name": "android.permission.ACCESS_COARSE_LOCATION"
-              },
-              {
-                "name": "android.permission.WAKE_LOCK"
-              },
-              {
-                "name": "io.github.neoscaler.atrium.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
-              }
-            ]
-          }
-        },
-        "2a3d00620763bce9e578b3ea8f18f4fee25644a0d6bd4b3f291b47e58a73d57a": {
-          "added": 1796576992000,
-          "file": {
-            "name": "/atrium-0.19.0.apk",
-            "sha256": "2a3d00620763bce9e578b3ea8f18f4fee25644a0d6bd4b3f291b47e58a73d57a",
-            "size": 6697570
-          },
-          "manifest": {
-            "nativecode": [
-              "arm64-v8a",
-              "armeabi-v7a"
-            ],
-            "versionName": "0.19.0",
-            "versionCode": 1900,
             "usesSdk": {
               "minSdkVersion": 28,
               "targetSdkVersion": 36
