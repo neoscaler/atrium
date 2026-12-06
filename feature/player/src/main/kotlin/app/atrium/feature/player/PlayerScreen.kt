@@ -45,7 +45,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
@@ -653,13 +652,10 @@ private fun ChromeIconButton(
     onClick: () -> Unit,
     active: Boolean = false,
 ) {
-    IconButton(
-        onClick = onClick,
-        modifier = Modifier.alpha(if (active) 1f else 0.65f),
-    ) {
+    IconButton(onClick = onClick) {
         Box(
             modifier = Modifier
-                .background(Color.Black.copy(alpha = 0.35f), CircleShape)
+                .background(Color.Black.copy(alpha = if (active) 0.55f else 0.35f), CircleShape)
                 .padding(14.dp),
             contentAlignment = Alignment.Center,
         ) {
@@ -667,7 +663,7 @@ private fun ChromeIconButton(
                 painter = painterResource(icon),
                 contentDescription = contentDescription,
                 tint = Color.White,
-                modifier = Modifier.size(34.dp),
+                modifier = Modifier.size(40.dp),
             )
         }
     }
