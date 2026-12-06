@@ -565,7 +565,7 @@ fun PlayerScreen(
                         .align(Alignment.TopStart)
                         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical))
                         .padding(horizontal = horizontalInset, vertical = verticalInset),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     ChromeIconButton(
                         icon = LucideR.drawable.lucide_ic_settings,
@@ -660,14 +660,14 @@ private fun ChromeIconButton(
         Box(
             modifier = Modifier
                 .background(Color.Black.copy(alpha = 0.35f), CircleShape)
-                .padding(12.dp),
+                .padding(14.dp),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 painter = painterResource(icon),
                 contentDescription = contentDescription,
                 tint = Color.White,
-                modifier = Modifier.size(28.dp),
+                modifier = Modifier.size(34.dp),
             )
         }
     }
