@@ -116,6 +116,7 @@ class AtriumDream : DreamService() {
                 AtriumTheme(darkTheme = true) {
                     val settings by settingsRepository.settings.collectAsState(initial = null)
                     val dark by nightWatcher.isDim.collectAsState()
+                    val lux by nightWatcher.lux.collectAsState()
                     val hasLightSensor = remember { nightWatcher.hasLightSensor }
                     val playerState by playerViewModel.state.collectAsState()
                     // Antippen weckt für 30 s: hell, Fotos laufen weiter, dann zurück in die Nacht.
@@ -136,10 +137,10 @@ class AtriumDream : DreamService() {
                             forceAwake = false
                         }
                     }
-                    LaunchedEffect(nightMode, sleeping) {
+                    LaunchedEffect(nightMode, sleeping, lux) {
                         playerViewModel.setNightDim(nightMode)
                         playerViewModel.setSleepOverridden(sleeping && !nightMode)
-                        setNightBrightness(nightMode)
+                        setNightBrightness(nightMode, lux)
                     }
 
                     Box(Modifier.fillMaxSize()) {
@@ -196,7 +197,7 @@ class AtriumDream : DreamService() {
 
     override fun onDreamingStopped() {
         nightWatcher.stop()
-        setNightBrightness(false)
+        setNightBrightness(false, null)
         playerViewModel.setNightDim(false)
         owner.onPauseStop()
         super.onDreamingStopped()
@@ -210,11 +211,13 @@ class AtriumDream : DreamService() {
     /**
      * Window-Helligkeit statt Systemeinstellung: braucht kein Permission, gilt nur
      * für dieses Fenster und fällt beim Abmelden des Dreams automatisch zurück.
+     * Das Umgebungslicht hebt die Uhr im beleuchteten Raum leicht an; im Dunkeln
+     * bleibt sie am Boden.
      */
-    private fun setNightBrightness(night: Boolean) {
+    private fun setNightBrightness(night: Boolean, lux: Float?) {
         val attributes = window?.attributes ?: return
         attributes.screenBrightness = if (night) {
-            NIGHT_SCREEN_BRIGHTNESS
+            nightBrightness(lux)
         } else {
             WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
         }
@@ -222,7 +225,6 @@ class AtriumDream : DreamService() {
     }
 
     private companion object {
-        const val NIGHT_SCREEN_BRIGHTNESS = 0.05f
         const val NIGHT_WAKE_MS = 30_000L
         const val NIGHT_FADE_IN_MS = 2_000
         const val NIGHT_FADE_OUT_MS = 1_200

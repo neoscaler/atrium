@@ -99,15 +99,20 @@ fun PlayerScreen(
     sleepOverlay: Boolean = true,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    // Antippen weckt aus dem Schlafffenster für 30 s, danach wieder schwarz.
-    var sleepAwake by remember { mutableStateOf(false) }
-    LaunchedEffect(state.sleepActive) { if (!state.sleepActive) sleepAwake = false }
-    LaunchedEffect(sleepAwake) {
-        if (sleepAwake) {
-            delay(SLEEP_WAKE_MS)
-            sleepAwake = false
+    // Antippen weckt aus dem Schlafffenster für 30 s, danach wieder schwarz. Im Dream
+    // gehört der Override dem Service, deshalb steuert ihn der Player nur selbst.
+    LaunchedEffect(sleepOverlay, state.sleepActive) {
+        if (sleepOverlay && !state.sleepActive && state.sleepOverridden) {
+            viewModel.setSleepOverridden(false)
         }
     }
+    LaunchedEffect(sleepOverlay, state.sleepOverridden) {
+        if (sleepOverlay && state.sleepOverridden) {
+            delay(SLEEP_WAKE_MS)
+            viewModel.setSleepOverridden(false)
+        }
+    }
+    NightWindowBrightness(active = sleepOverlay && state.sleepActive)
 
     LaunchedEffect(state.showControls) {
         if (state.showControls) {
@@ -513,7 +518,7 @@ fun PlayerScreen(
             }
         }
 
-        val showSleepOverlay = state.sleepActive && sleepOverlay && !sleepAwake
+        val showSleepOverlay = state.sleepActive && sleepOverlay
         AnimatedVisibility(
             visible = showSleepOverlay,
             enter = fadeIn(tween(1_200)),
@@ -525,7 +530,7 @@ fun PlayerScreen(
                     .fillMaxSize()
                     .background(Color.Black)
                     .pointerInput(Unit) {
-                        detectTapGestures { sleepAwake = true }
+                        detectTapGestures { viewModel.setSleepOverridden(true) }
                     },
                 contentAlignment = Alignment.Center,
             ) {

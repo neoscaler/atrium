@@ -25,6 +25,7 @@ class NightWatcher(context: Context) : SensorEventListener {
     private val policy = NightDimPolicy()
     private val handler = Handler(Looper.getMainLooper())
     private var lastLux: Float? = null
+    private var smoothedLux: Float? = null
 
     private val tick = object : Runnable {
         override fun run() {
@@ -35,6 +36,10 @@ class NightWatcher(context: Context) : SensorEventListener {
 
     private val _isDim = MutableStateFlow(false)
     val isDim: StateFlow<Boolean> = _isDim.asStateFlow()
+
+    /** Geglättetes Umgebungslicht für die Helligkeit der Nachtuhr. */
+    private val _lux = MutableStateFlow<Float?>(null)
+    val lux: StateFlow<Float?> = _lux.asStateFlow()
 
     /** Ohne Sensor kann Licht den Nachtmodus nicht wecken. */
     val hasLightSensor: Boolean get() = sensor != null
@@ -49,6 +54,8 @@ class NightWatcher(context: Context) : SensorEventListener {
         handler.removeCallbacks(tick)
         sensorManager?.unregisterListener(this)
         lastLux = null
+        smoothedLux = null
+        _lux.value = null
         policy.reset()
         _isDim.value = false
     }
@@ -62,10 +69,15 @@ class NightWatcher(context: Context) : SensorEventListener {
 
     private fun evaluate() {
         val lux = lastLux ?: return
+        val smoothed = smoothedLux?.let { it + (lux - it) * LUX_SMOOTHING } ?: lux
+        smoothedLux = smoothed
+        _lux.value = smoothed
         _isDim.value = policy.onLux(lux, SystemClock.elapsedRealtime())
     }
 
     private companion object {
         const val TICK_MS = 1_000L
+        /** Dämpft einzelne Spitzen (Taschenlampe, Autoscheinwerfer), ohne träge zu werden. */
+        const val LUX_SMOOTHING = 0.2f
     }
 }

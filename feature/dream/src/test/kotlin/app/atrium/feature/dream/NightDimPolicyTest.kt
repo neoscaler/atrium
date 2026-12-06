@@ -1,5 +1,6 @@
 package app.atrium.feature.dream
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -47,5 +48,24 @@ class NightDimPolicyTest {
         assertTrue(policy.onLux(10f, 60_000))
         assertTrue(policy.onLux(10f, 120_000))
         assertTrue(policy.onLux(4f, 180_000))
+    }
+
+    @Test
+    fun brightnessStaysAtTheFloorWithoutLight() {
+        assertEquals(NIGHT_BRIGHTNESS_FLOOR, nightBrightness(null), 0.001f)
+        assertEquals(NIGHT_BRIGHTNESS_FLOOR, nightBrightness(0f), 0.001f)
+        assertEquals(NIGHT_BRIGHTNESS_FLOOR, nightBrightness(1f), 0.001f)
+    }
+
+    @Test
+    fun brightnessRisesWithAmbientLight() {
+        val nightlight = nightBrightness(5f)
+        val bedroom = nightBrightness(30f)
+        val litRoom = nightBrightness(120f)
+        assertTrue(nightlight > NIGHT_BRIGHTNESS_FLOOR)
+        assertTrue(bedroom > nightlight)
+        assertTrue(litRoom > bedroom)
+        assertEquals(NIGHT_BRIGHTNESS_CEILING, nightBrightness(200f), 0.001f)
+        assertEquals(NIGHT_BRIGHTNESS_CEILING, nightBrightness(20_000f), 0.001f)
     }
 }

@@ -106,12 +106,12 @@
     <string name="settings_crossfade">Slide transition</string>
     <string name="settings_ken_burns">Ken Burns effect</string>
     <string name="settings_night_dim">Dim when dark</string>
-    <string name="settings_night_dim_hint">In the screensaver, a dark room switches to a black screen with a dim clock and pauses the slideshow.</string>
+    <string name="settings_night_dim_hint">In the screensaver, a dark room switches to a black screen with a dim clock and pauses the slideshow. Ambient light only raises the clock\'s brightness.</string>
     <string name="settings_night_dim_no_sensor">No ambient light sensor on this device.</string>
     <string name="settings_sleep_window">Sleep window</string>
     <string name="settings_sleep_window_value">%1$s – %2$s · %3$s</string>
     <string name="settings_sleep_window_invalid">Start and end are equal — night mode stays off while they match.</string>
-    <string name="settings_sleep_window_hint">Black screen with a dim clock between these times.</string>
+    <string name="settings_sleep_window_hint">Black screen with a dim clock between these times; light only changes its brightness.</string>
     <string name="settings_sleep_start">Starts</string>
     <string name="settings_sleep_end">Ends</string>
     <string name="settings_sleep_confirm">Set</string>

@@ -106,12 +106,12 @@
     <string name="settings_crossfade">Slide-Übergang</string>
     <string name="settings_ken_burns">Ken-Burns-Effekt</string>
     <string name="settings_night_dim">Bei Dunkelheit dimmen</string>
-    <string name="settings_night_dim_hint">Im Bildschirmschoner wechselt ein dunkler Raum auf einen schwarzen Bildschirm mit gedimmter Uhr und hält die Diashow an.</string>
+    <string name="settings_night_dim_hint">Im Bildschirmschoner wechselt ein dunkler Raum auf einen schwarzen Bildschirm mit gedimmter Uhr und hält die Diashow an. Umgebungslicht hebt nur die Helligkeit der Uhr an.</string>
     <string name="settings_night_dim_no_sensor">Dieses Gerät hat keinen Umgebungslichtsensor.</string>
     <string name="settings_sleep_window">Schlafffenster</string>
     <string name="settings_sleep_window_value">%1$s – %2$s · %3$s</string>
     <string name="settings_sleep_window_invalid">Start und Ende sind gleich — der Nachtmodus bleibt aus, solange sie übereinstimmen.</string>
-    <string name="settings_sleep_window_hint">Schwarzer Bildschirm mit gedimmter Uhr zwischen diesen Zeiten.</string>
+    <string name="settings_sleep_window_hint">Schwarzer Bildschirm mit gedimmter Uhr zwischen diesen Zeiten; das Licht ändert nur ihre Helligkeit.</string>
     <string name="settings_sleep_start">Beginnt</string>
     <string name="settings_sleep_end">Endet</string>
     <string name="settings_sleep_confirm">Übernehmen</string>

@@ -113,10 +113,15 @@ feature/dream   DreamsService (phase 5)
 - Sleep window: `isSleepMinute` (start inclusive, end exclusive, overnight wraps).
   `sleepWindowActive` is false when the toggle is on but start == end; the settings UI shows the
   duration and an inline warning instead of silently correcting it. The player ticks it every 15 s;
-  while sleeping it renders black + dim `NightClock` (tap wakes 30 s), pauses images and videos, and
-  the dream counts sleeping as night. The dream passes `sleepOverlay = false` and draws its own
-  clock. Burn-in (`burnInDrift`) is compositor-only on the overlay clusters and the sleep/dream
-  clock — never on the media stage.
+  while sleeping it renders black + `NightClock`, pauses images and videos, and the dream counts
+  sleeping as night. The window always shows the clock; ambient light only scales the clock
+  brightness (`nightBrightness`, 0.02–0.25 panel level, log ramp with smoothing). Outside the window
+  the "Dim when dark" toggle still needs confirmed darkness (≤5 lux for 30 s). Both the dream and
+  the app player override the window brightness; the app restores it on leave. Tap wakes for 30 s
+  via `sleepOverridden` (media resumes), then back to the clock. `NightClock` is sized from the
+  window width (~1/3, 48–210 dp, font scale ignored). The dream passes `sleepOverlay = false` and
+  draws its own clock. Burn-in (`burnInDrift`) is compositor-only on the overlay clusters and the
+  sleep/dream clock — never on the media stage.
 - Media scope: one source group at a time — `Whole library`, `Favorites`, any number of albums, people or
   tags. Groups are exclusive (picking an album drops people/tags/favorites), entries within a group are
   OR-ed. The picker shows the group as a single-choice list and only the active group's checkbox entries. Plus an optional year cutoff, all narrowing the same query. Legacy cross-group selections collapse

@@ -29,9 +29,9 @@ class DreamNightModeTest {
     }
 
     @Test
-    fun sleepWindowOnlyDimsWhenTheRoomIsDark() {
-        // Ein nur halb heller Raum ist kein "dunkel": der Tag bleibt sichtbar.
-        assertFalse(
+    fun sleepWindowShowsTheClockWhateverTheLight() {
+        // Das Fenster zeigt die Uhr; das Umgebungslicht regelt nur deren Helligkeit.
+        assertTrue(
             dreamNightMode(
                 nightDimEnabled = false,
                 dark = false,
