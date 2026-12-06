@@ -18,6 +18,17 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.roborazzi)
 }
+
+// Robolectric resolves android-all itself at test runtime into ~/.m2 unless a directory is given.
+// Parallel test JVMs then read a half-copied jar and the native runtime aborts ("Class not found").
+// Resolving the jar through Gradle keeps it atomic and checksum-verified; the version is pinned
+// as robolectricAndroidAll in gradle/libs.versions.toml and tracks @Config(sdk = [36]).
+val robolectricJars = configurations.create("robolectricJars") {
+    isCanBeConsumed = false
+    isCanBeResolved = true
+    isTransitive = false
+}
+
 android {
     namespace = "app.atrium"
     compileSdk = libs.versions.compileSdk.get().toInt()
@@ -95,6 +106,7 @@ dependencies {
     debugImplementation(libs.compose.ui.test.manifest)
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
+    add("robolectricJars", libs.robolectric.android.all)
     testImplementation(libs.roborazzi)
     testImplementation(libs.roborazzi.compose)
     testImplementation(libs.androidx.test.ext.junit)
@@ -116,5 +128,19 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach 
 // Screenshot-Ausgabe liegt in app/src/test/screenshots (relative Pfade aus den Tests, nicht versioniert).
 roborazzi {
     outputDir.set(file("src/test/screenshots"))
+}
+
+val robolectricJarDir = layout.buildDirectory.dir("robolectric-jars")
+
+val prepareRobolectricJars = tasks.register<Copy>("prepareRobolectricJars") {
+    from(robolectricJars) { include("*.jar") }
+    into(robolectricJarDir)
+}
+
+tasks.withType<Test>().configureEach {
+    dependsOn(prepareRobolectricJars)
+    systemProperty("robolectric.dependency.dir", robolectricJarDir.get().asFile.absolutePath)
+    // One native graphics runtime per JVM: the screenshot suite is fast enough for a single fork.
+    maxParallelForks = 1
 }
 
