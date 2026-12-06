@@ -18,6 +18,20 @@
     <string name="player_cd_pause_play">Pause/Play</string>
     <string name="player_cd_next">Next</string>
     <string name="player_cd_settings">Settings</string>
+    <string name="player_cd_albums">Albums</string>
+    <string name="player_albums_title">Albums</string>
+    <string name="player_albums_playing">Playing %1$s</string>
+    <string name="player_albums_back">All photos</string>
+    <string name="player_albums_empty">No albums yet</string>
+    <string name="player_albums_empty_hint">Create an album in Immich to play it on demand here.</string>
+    <plurals name="player_albums_count">
+        <item quantity="one">%d album</item>
+        <item quantity="other">%d albums</item>
+    </plurals>
+    <plurals name="player_albums_asset_count">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d items</item>
+    </plurals>
     <string name="player_swipe_hint">Swipe left or right to change photo</string>
     <string name="source_badge_favorite">Favorite</string>
     <string name="source_badge_album">Album</string>

@@ -3,6 +3,7 @@ package app.atrium.feature.player
 import app.atrium.core.common.AppDispatchers
 import app.atrium.core.model.Album
 import app.atrium.core.model.AppSettings
+import app.atrium.core.model.AssetOrdering
 import app.atrium.core.model.AssetPage
 import app.atrium.core.model.AssetQuery
 import app.atrium.core.model.FaceBox
@@ -676,5 +677,53 @@ class AssetFeedTest {
         }
         runs += size
         return runs
+    }
+
+    @Test
+    fun `Album-Session spielt alles in Geschichte-Reihenfolge`() = runBlocking {
+        val chronological = listOf(
+            asset("old", takenAt = "2020-01-01T10:00:00.000Z"),
+            asset("mid", takenAt = "2022-05-05T10:00:00.000Z"),
+            asset("new", takenAt = "2024-09-09T10:00:00.000Z", kind = MediaKind.VIDEO),
+        )
+        val repo = FakeRepo(search = { chronological })
+        val album = Album("al1", "Trips", 3)
+
+        val page = feed(repo).albumSession(album, quietVideos()).nextPage().getOrThrow()
+
+        val query = repo.queries.single()
+        assertEquals(listOf("al1"), query.albumIds)
+        assertEquals(AssetOrdering.OLDEST_FIRST, query.order)
+        assertNull(query.mediaKind)
+        assertTrue(repo.randomQueries.isEmpty())
+        assertEquals(0, repo.memoryCalls)
+        assertEquals(listOf("old", "mid", "new"), page.assets.map { it.id })
+        assertTrue(page.assets.all { it.source?.kind == MediaSourceKind.ALBUM })
+        assertTrue(page.assets.all { it.source?.label == "Trips" })
+    }
+
+    @Test
+    fun `Album-Session folgt dem Cursor und ignoriert die Historie`() = runBlocking {
+        val repo = FakeRepo(
+            searchPage = { query ->
+                when (query.cursor) {
+                    null -> AssetPage(listOf(asset("a1"), asset("a2")), "next")
+                    else -> AssetPage(listOf(asset("a3")), null)
+                }
+            },
+        )
+        val history = FakeHistory(setOf("a1", "a2", "a3"))
+        val session = feed(repo, history).albumSession(Album("al1", "Trips", 3), quietVideos())
+
+        val first = session.nextPage().getOrThrow()
+        val second = session.nextPage().getOrThrow()
+
+        assertEquals(listOf("a1", "a2"), first.assets.map { it.id })
+        assertTrue(first.hasMore)
+        assertEquals(listOf("a3"), second.assets.map { it.id })
+        assertFalse(second.hasMore)
+        assertNull(repo.queries[0].cursor)
+        assertEquals("next", repo.queries[1].cursor)
+        assertTrue(history.recorded.isEmpty())
     }
 }

@@ -1,6 +1,7 @@
 package app.atrium.feature.player
 
 import android.content.Context
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -114,6 +115,10 @@ fun PlayerScreen(
     }
     NightWindowBrightness(active = sleepOverlay && state.sleepActive)
 
+    BackHandler(enabled = state.albumBrowserOpen || state.album != null) {
+        viewModel.back()
+    }
+
     LaunchedEffect(state.showControls) {
         if (state.showControls) {
             delay(3_000)
@@ -150,14 +155,17 @@ fun PlayerScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black)
-            .pointerInput(Unit) {
-                detectTapGestures(onTap = {
-                    val controlsVisible = state.showControls
-                    viewModel.onInput(DisplayInput.Tap)
-                    if (controlsVisible) swipeHintLinger = false
-                })
+            .pointerInput(state.albumBrowserOpen) {
+                if (!state.albumBrowserOpen) {
+                    detectTapGestures(onTap = {
+                        val controlsVisible = state.showControls
+                        viewModel.onInput(DisplayInput.Tap)
+                        if (controlsVisible) swipeHintLinger = false
+                    })
+                }
             }
-            .pointerInput(swipeThresholdPx) {
+            .pointerInput(swipeThresholdPx, state.albumBrowserOpen) {
+                if (state.albumBrowserOpen) return@pointerInput
                 // Kumulierte Drag-Distanz: pro Event sind die Deltas zu klein für einen Threshold
                 var dragDistance = 0f
                 var triggered = false
@@ -541,10 +549,10 @@ fun PlayerScreen(
             }
         }
 
-        // Settings-Zahnrad oben links, nur solange die Controls sichtbar sind.
-        // Es bekommt einen eigenen Kreis-Scrim, damit es auch ohne obere Leiste lesbar ist.
-        // Nur vertikale Safe-Insets, damit das Zahnrad an derselben 28-dp-Kante sitzt wie
-        // Chips und Uhr — horizontale Cutout-Insets würden es nach rechts schieben.
+        // Settings-Zahnrad und Album-Auswahl oben links, nur solange die Controls sichtbar sind.
+        // Jedes Icon bekommt einen eigenen Kreis-Scrim, damit es auch ohne obere Leiste lesbar ist.
+        // Nur vertikale Safe-Insets, damit die Leiste an derselben 28-dp-Kante sitzt wie
+        // Chips und Uhr — horizontale Cutout-Insets würden sie nach rechts schieben.
         AnimatedVisibility(
             visible = state.showControls && !state.sleepActive,
             enter = controlsEnterTransition,
@@ -552,27 +560,24 @@ fun PlayerScreen(
             modifier = Modifier.fillMaxSize(),
         ) {
             Box(Modifier.fillMaxSize()) {
-                IconButton(
-                    onClick = onOpenSettings,
+                Row(
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical))
-                        .padding(horizontal = horizontalInset, vertical = verticalInset)
-                        .alpha(0.65f),
+                        .padding(horizontal = horizontalInset, vertical = verticalInset),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .background(Color.Black.copy(alpha = 0.35f), CircleShape)
-                            .padding(10.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            painter = painterResource(LucideR.drawable.lucide_ic_settings),
-                            contentDescription = stringResource(R.string.player_cd_settings),
-                            tint = Color.White,
-                            modifier = Modifier.size(22.dp),
-                        )
-                    }
+                    ChromeIconButton(
+                        icon = LucideR.drawable.lucide_ic_settings,
+                        contentDescription = stringResource(R.string.player_cd_settings),
+                        onClick = onOpenSettings,
+                    )
+                    ChromeIconButton(
+                        icon = LucideR.drawable.lucide_ic_images,
+                        contentDescription = stringResource(R.string.player_cd_albums),
+                        onClick = viewModel::openAlbumBrowser,
+                        active = state.album != null,
+                    )
                 }
             }
         }
@@ -622,6 +627,48 @@ fun PlayerScreen(
                     modifier = Modifier.padding(horizontal = 24.dp),
                 )
             }
+        }
+
+        // Album-Auswahl über allem: eigene Aufgabe, deshalb Theme-Flächen statt Foto-Scrim.
+        if (state.albumBrowserOpen) {
+            AlbumBrowser(
+                albums = state.albums,
+                loading = state.albumsLoading,
+                error = state.albumsError,
+                activeAlbum = state.album,
+                imageLoader = imageLoader,
+                onClose = viewModel::closeAlbumBrowser,
+                onRetry = viewModel::retryAlbums,
+                onPlay = viewModel::playAlbum,
+                onExitAlbum = viewModel::exitAlbum,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ChromeIconButton(
+    icon: Int,
+    contentDescription: String,
+    onClick: () -> Unit,
+    active: Boolean = false,
+) {
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier.alpha(if (active) 1f else 0.65f),
+    ) {
+        Box(
+            modifier = Modifier
+                .background(Color.Black.copy(alpha = 0.35f), CircleShape)
+                .padding(10.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painter = painterResource(icon),
+                contentDescription = contentDescription,
+                tint = Color.White,
+                modifier = Modifier.size(22.dp),
+            )
         }
     }
 }

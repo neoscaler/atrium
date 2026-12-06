@@ -4,6 +4,10 @@ data class Album(
     val id: String,
     val name: String,
     val assetCount: Long,
+    /** Immich album cover (`albumThumbnailAssetId`). */
+    val coverUrl: String? = null,
+    /** Newest asset in the album (ISO), for chronological album ordering. */
+    val latestAssetAt: String? = null,
 )
 
 data class Person(
@@ -15,6 +19,9 @@ data class Tag(
     val id: String,
     val name: String,
 )
+
+/** Capture-date order of a query result. */
+enum class AssetOrdering { NEWEST_FIRST, OLDEST_FIRST }
 
 data class AssetQuery(
     val albumIds: List<String>? = null,
@@ -38,6 +45,8 @@ data class AssetQuery(
     val excludedTagIds: Set<String> = emptySet(),
     /** Minimum EXIF rating; null = off. */
     val minRating: Int? = null,
+    /** Album story order is oldest first; everything else defaults to newest first. */
+    val order: AssetOrdering = AssetOrdering.NEWEST_FIRST,
 )
 
 data class AssetPage(

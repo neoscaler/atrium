@@ -2,7 +2,9 @@ package app.atrium.feature.player
 
 import app.atrium.core.common.AppDispatchers
 import app.atrium.core.common.AppLogger
+import app.atrium.core.model.Album
 import app.atrium.core.model.AppSettings
+import app.atrium.core.model.AssetOrdering
 import app.atrium.core.model.AssetQuery
 import app.atrium.core.model.MEMORY_BLOCK_SIZE
 import app.atrium.core.model.MediaAsset
@@ -55,10 +57,23 @@ class AssetFeed @Inject constructor(
         now: LocalDateTime = LocalDateTime.now(),
     ): Session = Session(settings, random, now)
 
+    /**
+     * Album slideshow: every asset of one album, oldest first. Deliberately no
+     * video mix, no memory blocks, no random endpoint and no show history — an
+     * explicitly chosen album must play completely and in story order.
+     */
+    fun albumSession(
+        album: Album,
+        settings: AppSettings,
+        random: Random = Random.Default,
+        now: LocalDateTime = LocalDateTime.now(),
+    ): Session = Session(settings, random, now, album)
+
     inner class Session internal constructor(
         private val settings: AppSettings,
         private val random: Random,
         private val now: LocalDateTime,
+        private val album: Album? = null,
     ) {
         private val seen = HashSet<String>()
         private var recent: Set<String> = emptySet()
@@ -73,6 +88,8 @@ class AssetFeed @Inject constructor(
         private var imageLabel: MediaSource? = null
         private var memoriesLoaded = false
         private var memoryPool: List<MediaAsset> = emptyList()
+        private var albumCursor: String? = null
+        private var albumExhausted = false
         private val recentBuffer = ArrayDeque<MediaAsset>()
         private val videoQueue = ArrayDeque<MediaAsset>()
         private var videoCarry = 0.0
@@ -80,27 +97,54 @@ class AssetFeed @Inject constructor(
 
         suspend fun nextPage(): Result<FeedPage> = withContext(dispatchers.io) {
             try {
-                loadHistory()
-                var page: List<MediaAsset> = emptyList()
-                var attempt = 0
-                while (attempt < MAX_PAGE_ATTEMPTS) {
-                    page = buildPage(respectHistory = !ignoreHistory)
-                    if (page.isNotEmpty() || !hasMore()) break
-                    attempt++
+                if (album != null) {
+                    Result.success(nextAlbumPage(album))
+                } else {
+                    loadHistory()
+                    var page: List<MediaAsset> = emptyList()
+                    var attempt = 0
+                    while (attempt < MAX_PAGE_ATTEMPTS) {
+                        page = buildPage(respectHistory = !ignoreHistory)
+                        if (page.isNotEmpty() || !hasMore()) break
+                        attempt++
+                    }
+                    if (page.isEmpty() && imagesExhausted && !ignoreHistory && recent.isNotEmpty()) {
+                        // Historie deckt den sichtbaren Bereich: einmal ohne Sichtfenster neu scannen.
+                        ignoreHistory = true
+                        resetCursors()
+                        page = buildPage(respectHistory = false)
+                    }
+                    if (page.isEmpty() && isPoolExhausted()) randomExhausted = true
+                    Result.success(FeedPage(page, hasMore = page.isNotEmpty() && hasMore()))
                 }
-                if (page.isEmpty() && imagesExhausted && !ignoreHistory && recent.isNotEmpty()) {
-                    // Historie deckt den sichtbaren Bereich: einmal ohne Sichtfenster neu scannen.
-                    ignoreHistory = true
-                    resetCursors()
-                    page = buildPage(respectHistory = false)
-                }
-                if (page.isEmpty() && isPoolExhausted()) randomExhausted = true
-                Result.success(FeedPage(page, hasMore = page.isNotEmpty() && hasMore()))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Result.failure(e)
             }
+        }
+
+        private suspend fun nextAlbumPage(album: Album): FeedPage {
+            if (albumExhausted) return FeedPage(emptyList(), hasMore = false)
+            val page = repository.searchAssets(
+                AssetQuery(
+                    albumIds = listOf(album.id),
+                    size = ALBUM_PAGE_SIZE.toLong(),
+                    cursor = albumCursor,
+                    withExif = settings.needsExif,
+                    withPeople = settings.showPeople,
+                    order = AssetOrdering.OLDEST_FIRST,
+                ),
+            )
+            albumCursor = page.nextCursor
+            albumExhausted = page.nextCursor == null
+            val assets = page.items
+                .filter { it.id !in seen }
+                .map { asset ->
+                    seen += asset.id
+                    asset.copy(source = MediaSource(MediaSourceKind.ALBUM, album.name))
+                }
+            return FeedPage(assets, hasMore = !albumExhausted)
         }
 
         private suspend fun buildPage(respectHistory: Boolean): List<MediaAsset> {
@@ -455,6 +499,8 @@ class AssetFeed @Inject constructor(
         const val PAGE_SIZE = 100
         const val RECENT_PART = 66
         const val RANDOM_PART = PAGE_SIZE - RECENT_PART
+        /** Album page size; a whole album is walked cursor by cursor, oldest first. */
+        const val ALBUM_PAGE_SIZE = 100
         /** Neueste Fotos pro Mischblock; verteilt einen Schub neuer Aufnahmen über Seiten. */
         const val RECENT_BUFFER_SIZE = 300
         const val VIDEO_ONLY_PAGE_SIZE = 20

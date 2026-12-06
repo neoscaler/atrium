@@ -127,6 +127,12 @@ feature/dream   DreamsService (phase 5)
   OR-ed. The picker shows the group as a single-choice list and only the active group's checkbox entries. Plus an optional year cutoff, all narrowing the same query. Legacy cross-group selections collapse
   to one group on read (`AppSettings.collapseSources`). Memories and videos are mixed into the pool
   by the mix model above; defaults live in `AppSettings`.
+- Album mode is transient and lives only in `PlayerViewModel` — no settings key. The album icon beside
+  the settings icon opens a full-screen grid filled from `albums()` (cover from `albumThumbnailAssetId`,
+  newest album first via `Album.latestAssetAt` from Immich `endDate`). Picking an album plays every
+  asset of it oldest first (`AssetQuery.order = OLDEST_FIRST`, `AssetFeed.albumSession`): no video mix,
+  no memory blocks, no show history and no source/year/rating filter. Back restores the parked main
+  feed position from the in-memory snapshot; the sleep window closes the grid.
 - Weather always uses the **device location** (`ACCESS_FINE_LOCATION`/`ACCESS_COARSE_LOCATION` in
   `data:location` manifest). Runtime permission is requested when the Weather toggle is switched on
   (rationale on repeat denial, app-settings link on "don't ask again") — never at app start.

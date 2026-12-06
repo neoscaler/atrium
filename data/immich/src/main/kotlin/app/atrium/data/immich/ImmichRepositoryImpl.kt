@@ -2,6 +2,7 @@ package app.atrium.data.immich
 
 import app.atrium.core.common.AppDispatchers
 import app.atrium.core.model.Album
+import app.atrium.core.model.AssetOrdering
 import app.atrium.core.model.AssetPage
 import app.atrium.core.model.AssetQuery
 import app.atrium.core.model.FaceBox
@@ -32,9 +33,24 @@ class ImmichRepositoryImpl @Inject constructor(
 ) : ImmichRepository {
 
     override suspend fun albums(): List<Album> = withContext(dispatchers.io) {
-        clients.current().albums.getAllAlbums().unwrap().map { dto ->
-            Album(id = dto.id, name = dto.albumName, assetCount = dto.assetCount)
-        }
+        val c = clients.current()
+        c.albums.getAllAlbums().unwrap()
+            .map { dto ->
+                Album(
+                    id = dto.id,
+                    name = dto.albumName,
+                    assetCount = dto.assetCount,
+                    coverUrl = dto.albumThumbnailAssetId?.let { assetId ->
+                        "${c.baseUrl}/api/assets/$assetId/thumbnail?size=preview"
+                    },
+                    latestAssetAt = dto.endDate,
+                )
+            }
+            // Newest album first; albums without assets stay at the end.
+            .sortedWith(
+                compareByDescending<Album> { it.latestAssetAt.orEmpty() }
+                    .thenBy { it.name.lowercase() },
+            )
     }
 
     override suspend fun people(): List<Person> = withContext(dispatchers.io) {
@@ -51,7 +67,13 @@ class ImmichRepositoryImpl @Inject constructor(
         val c = clients.current()
         val request = MetadataSearchDto(
             filter = query.toSearchFilter(),
-            orderBy = SearchOrder(field = SearchOrderField.LOCAL_DATE_TIME, direction = AssetOrder.DESC),
+            orderBy = SearchOrder(
+                field = SearchOrderField.LOCAL_DATE_TIME,
+                direction = when (query.order) {
+                    AssetOrdering.NEWEST_FIRST -> AssetOrder.DESC
+                    AssetOrdering.OLDEST_FIRST -> AssetOrder.ASC
+                },
+            ),
             size = query.size,
             cursor = query.cursor,
             withExif = query.withExif,

@@ -3,6 +3,7 @@ package app.atrium.demo
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.atrium.core.model.AssetOrdering
 import app.atrium.core.model.AssetQuery
 import app.atrium.core.model.MemoryKind
 import kotlinx.coroutines.runBlocking
@@ -68,5 +69,18 @@ class FakeImmichRepositoryTest {
         assertTrue(repo.albums().isNotEmpty())
         assertTrue(repo.people().isNotEmpty())
         assertFalse(repo.albums().isEmpty())
+    }
+
+    @Test
+    fun `Album-Suche liefert nur Mitglieder in Geschichte-Reihenfolge`() = runBlocking {
+        val albums = repo.albums()
+        assertEquals(listOf("demo-album-staedte", "demo-album-alpen"), albums.map { it.id })
+        assertTrue(albums.all { it.coverUrl != null })
+        assertTrue(albums.all { it.latestAssetAt != null })
+
+        val items = repo.searchAssets(
+            AssetQuery(albumIds = listOf("demo-album-alpen"), order = AssetOrdering.OLDEST_FIRST),
+        ).items
+        assertEquals(listOf("demo-3", "demo-6", "demo-1"), items.map { it.id })
     }
 }

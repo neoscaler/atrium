@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import app.atrium.core.common.AppDispatchers
 import app.atrium.core.common.AppLogger
 import app.atrium.core.input.DisplayInput
+import app.atrium.core.model.Album
 import app.atrium.core.model.AppError
 import app.atrium.core.model.AppSettings
 import app.atrium.core.model.FaceBox
@@ -62,6 +63,12 @@ class PlayerViewModel @Inject constructor(
         val settings: AppSettings = AppSettings(),
         val weather: WeatherNow? = null,
         val windowLandscape: Boolean = false,
+        /** Album slideshow is active; [albumBrowserOpen] shows the album grid instead. */
+        val album: Album? = null,
+        val albums: List<Album> = emptyList(),
+        val albumsLoading: Boolean = false,
+        val albumsError: AppError? = null,
+        val albumBrowserOpen: Boolean = false,
     ) {
         val page: PlayerPage? get() = pages.getOrNull(index)
         val current: MediaAsset? get() = page?.first
@@ -79,6 +86,17 @@ class PlayerViewModel @Inject constructor(
     private var feedGeneration = 0
     private var feedExhausted = false
     private var lastWeatherLoad = 0L
+    /** Main slideshow parked while an album plays; restoring it keeps the exact position. */
+    private var mainFeed: MainFeed? = null
+
+    private data class MainFeed(
+        val assets: List<MediaAsset>,
+        val index: Int,
+        val direction: Int,
+        val currentId: String?,
+        val session: AssetFeed.Session?,
+        val exhausted: Boolean,
+    )
 
     companion object {
         const val WEATHER_REFRESH_MS = 10 * 60 * 1000L
@@ -97,6 +115,9 @@ class PlayerViewModel @Inject constructor(
                 _state.update { it.copy(settings = settings) }
                 if (key != feedKey) {
                     feedKey = key
+                    // A changed pool invalidates the parked main feed; album playback restarts
+                    // with the new settings and leaving the album rebuilds the main slideshow.
+                    if (_state.value.album != null) mainFeed = null
                     reload()
                 }
             }
@@ -111,7 +132,7 @@ class PlayerViewModel @Inject constructor(
                         delay(ERROR_RETRY_MS)
                         if (_state.value.error != null && !_state.value.loading) reload()
                     }
-                    s.isPlaying && !s.nightDim && !s.sleepActive &&
+                    s.isPlaying && !s.nightDim && !s.sleepActive && !s.albumBrowserOpen &&
                         current != null && current.kind == MediaKind.IMAGE -> {
                         delay(s.settings.displayIntervalSeconds * 1000L)
                         if (_state.value.isPlaying && !_state.value.sleepActive &&
@@ -199,8 +220,112 @@ class PlayerViewModel @Inject constructor(
             DisplayInput.Previous -> previous()
             DisplayInput.Tap -> _state.update { it.copy(showControls = !it.showControls) }
             DisplayInput.Center -> _state.update { it.copy(showControls = !it.showControls) }
-            DisplayInput.Back -> _state.update { it.copy(showControls = false) }
+            DisplayInput.Back -> if (!back()) _state.update { it.copy(showControls = false) }
         }
+    }
+
+    /** Closes the album grid, leaves album mode, or reports that back is not ours. */
+    fun back(): Boolean {
+        val state = _state.value
+        return when {
+            state.albumBrowserOpen -> {
+                closeAlbumBrowser()
+                true
+            }
+            state.album != null -> {
+                exitAlbum()
+                true
+            }
+            else -> false
+        }
+    }
+
+    fun openAlbumBrowser() {
+        _state.update { it.copy(albumBrowserOpen = true, showControls = false) }
+        loadAlbums()
+    }
+
+    fun closeAlbumBrowser() = _state.update { it.copy(albumBrowserOpen = false) }
+
+    fun retryAlbums() = loadAlbums()
+
+    /** Refreshed on every open: albums are created in Immich, not here. */
+    private fun loadAlbums() {
+        if (_state.value.albumsLoading) return
+        _state.update { it.copy(albumsLoading = true, albumsError = null) }
+        viewModelScope.launch(dispatchers.io) {
+            runCatching { repository.albums() }
+                .onSuccess { albums ->
+                    _state.update {
+                        it.copy(albums = albums, albumsLoading = false, albumsError = null)
+                    }
+                }
+                .onFailure { e ->
+                    if (e is CancellationException) return@onFailure
+                    AppLogger.e("Player", "album catalog failed", e)
+                    _state.update { it.copy(albumsLoading = false, albumsError = AppError.from(e)) }
+                }
+        }
+    }
+
+    /** Parks the main slideshow on the first album and restarts on album switches. */
+    fun playAlbum(album: Album) {
+        val state = _state.value
+        if (state.album == null) {
+            mainFeed = MainFeed(
+                assets = state.assets,
+                index = state.index,
+                direction = state.direction,
+                currentId = state.current?.id,
+                session = session,
+                exhausted = feedExhausted,
+            )
+        }
+        _state.update {
+            it.copy(
+                album = album,
+                albumBrowserOpen = false,
+                showControls = false,
+                error = null,
+                noMedia = false,
+            )
+        }
+        reload()
+    }
+
+    fun exitAlbum() {
+        if (_state.value.album == null) return
+        val snapshot = mainFeed
+        mainFeed = null
+        ++feedGeneration
+        feedJob?.cancel()
+        feedJob = null
+        session = snapshot?.session
+        feedExhausted = snapshot?.exhausted ?: false
+        val assets = snapshot?.assets.orEmpty()
+        // Pages are rebuilt in the current orientation: the window may have rotated
+        // while the album was playing, and the parked pair layout would be stale.
+        val pages = PlayerPages.build(assets, _state.value.windowLandscape)
+        val restored = snapshot?.currentId
+            ?.let { id -> pages.indexOfFirst { it.first.id == id }.takeIf { it >= 0 } }
+        _state.update { state ->
+            state.copy(
+                album = null,
+                albumBrowserOpen = false,
+                showControls = false,
+                error = null,
+                noMedia = false,
+                facesById = emptyMap(),
+                assets = assets,
+                pages = pages,
+                index = restored
+                    ?: snapshot?.index?.coerceIn(0, pages.lastIndex.coerceAtLeast(0))
+                    ?: 0,
+                direction = snapshot?.direction ?: 1,
+                loading = snapshot == null || assets.isEmpty(),
+            )
+        }
+        if (snapshot == null || assets.isEmpty()) reload()
     }
 
     fun togglePause() = _state.update { it.copy(isPlaying = !it.isPlaying) }
@@ -276,7 +401,9 @@ class PlayerViewModel @Inject constructor(
         val generation = ++feedGeneration
         feedJob?.cancel()
         feedExhausted = false
-        val newSession = feed.session(settings)
+        val newSession = _state.value.album
+            ?.let { album -> feed.albumSession(album, settings) }
+            ?: feed.session(settings)
         session = newSession
         feedJob = viewModelScope.launch(dispatchers.io) {
             _state.update { st ->

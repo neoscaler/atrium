@@ -2,6 +2,7 @@ package app.atrium.demo
 
 import android.content.Context
 import app.atrium.core.model.Album
+import app.atrium.core.model.AssetOrdering
 import app.atrium.core.model.AssetPage
 import app.atrium.core.model.AssetQuery
 import app.atrium.core.model.FaceBox
@@ -112,10 +113,31 @@ class FakeImmichRepository @Inject constructor(
         ),
     )
 
-    override suspend fun albums(): List<Album> = listOf(
-        Album(id = "demo-album-alpen", name = "Alpen 2023", assetCount = 3),
-        Album(id = "demo-album-staedte", name = "Städte", assetCount = 3),
+    private data class DemoAlbum(val id: String, val name: String, val assetIds: Set<String>)
+
+    private val demoAlbums = listOf(
+        DemoAlbum("demo-album-alpen", "Alpen 2023", setOf("demo-1", "demo-3", "demo-6")),
+        DemoAlbum("demo-album-staedte", "Städte", setOf("demo-2", "demo-4", "demo-5")),
     )
+
+    private fun members(album: DemoAlbum): List<MediaAsset> =
+        assets.filter { it.id in album.assetIds }
+
+    override suspend fun albums(): List<Album> = demoAlbums
+        .map { album ->
+            val members = members(album)
+            Album(
+                id = album.id,
+                name = album.name,
+                assetCount = members.size.toLong(),
+                coverUrl = members.firstOrNull()?.thumbnailUrl,
+                latestAssetAt = members.maxOfOrNull { it.takenAt.orEmpty() },
+            )
+        }
+        .sortedWith(
+            compareByDescending<Album> { it.latestAssetAt.orEmpty() }
+                .thenBy { it.name.lowercase() },
+        )
 
     override suspend fun people(): List<Person> = listOf(
         Person(id = "demo-person-1", name = "Demo Person"),
@@ -129,16 +151,23 @@ class FakeImmichRepository @Inject constructor(
 
     override suspend fun searchAssets(query: AssetQuery): AssetPage {
         val takenAfter = captureInstant(query.takenAfter)
-        // Ausschlüsse bleiben im Demo-Modus ohne Wirkung: die Beispieldaten haben keine
-        // Album-/Personen-/Tag-Zugehörigkeit. Die Mindestbewertung lässt sich zeigen.
+        val albumIds = query.albumIds?.flatMapTo(HashSet()) { id ->
+            demoAlbums.firstOrNull { it.id == id }?.assetIds.orEmpty()
+        }
+        // Ausschlüsse bleiben im Demo-Modus ohne Wirkung; die Mindestbewertung lässt sich zeigen.
         val items = assets.filter { asset ->
             val taken = captureInstant(asset.takenAt)
             (query.mediaKind == null || asset.kind == query.mediaKind) &&
                 (query.isFavorite == null || asset.isFavorite == query.isFavorite) &&
                 (takenAfter == null || (taken != null && !taken.isBefore(takenAfter))) &&
-                (query.minRating?.let { (asset.rating ?: -1) >= it } ?: true)
+                (query.minRating?.let { (asset.rating ?: -1) >= it } ?: true) &&
+                (albumIds == null || asset.id in albumIds)
         }
-        return AssetPage(items = items, nextCursor = null)
+        val ordered = when (query.order) {
+            AssetOrdering.NEWEST_FIRST -> items.sortedByDescending { it.takenAt.orEmpty() }
+            AssetOrdering.OLDEST_FIRST -> items.sortedBy { it.takenAt.orEmpty() }
+        }
+        return AssetPage(items = ordered, nextCursor = null)
     }
 
     override suspend fun randomAssets(query: AssetQuery): List<MediaAsset> =
