@@ -1,0 +1,6 @@
+New: player: Trim settings and album buttons to 80 dp
+New: player: Enlarge settings and album buttons to 88 dp
+New: player: Make settings and album buttons full opacity, 68 dp
+New: player: Enlarge settings and album icons further
+Fixed: player: Keep portrait slides still
+Maintenance: player: Screenshot Pixel Tablet frame with controls
