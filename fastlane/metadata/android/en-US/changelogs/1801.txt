@@ -1,0 +1,2 @@
+Fixed: player: Align the clock date with the time and its exif size
+Maintenance: agents: Record the overlay alignment rules
