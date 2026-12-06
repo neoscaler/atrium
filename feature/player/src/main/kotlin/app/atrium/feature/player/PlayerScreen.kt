@@ -93,8 +93,8 @@ private val PAIR_GAP = 2.dp
 private val SLEEP_WAKE_MS = 30_000L
 
 /** Chrome buttons sit on top of arbitrary photos, so their hit target is generous. */
-private val CHROME_BUTTON_SIZE = 88.dp
-private val CHROME_ICON_SIZE = 44.dp
+private val CHROME_BUTTON_SIZE = 80.dp
+private val CHROME_ICON_SIZE = 40.dp
 
 @Composable
 fun PlayerScreen(
