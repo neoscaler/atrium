@@ -1,0 +1,5 @@
+New: dream: Make the night clock large, adaptive and dim
+Maintenance: readme: Show module structure as tree
+Maintenance: readme: Add stars badge
+Maintenance: readme: Add kotlin language badge
+Maintenance: readme: Add download and platform badges
