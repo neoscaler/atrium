@@ -9,7 +9,7 @@ import kotlin.math.ln
  */
 class NightDimPolicy(
     private val enterLux: Float = 5f,
-    private val exitLux: Float = 20f,
+    private val exitLux: Float = 10f,
     private val enterHoldMs: Long = 30_000L,
     private val exitHoldMs: Long = 10_000L,
 ) {

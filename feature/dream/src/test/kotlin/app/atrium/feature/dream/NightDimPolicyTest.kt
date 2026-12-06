@@ -51,6 +51,17 @@ class NightDimPolicyTest {
     }
 
     @Test
+    fun litRoomEndsTheDimWithTheDefaultThresholds() {
+        // 10–19 lux is what a normally lit room reads on the tablet sensor.
+        val defaults = NightDimPolicy()
+        assertFalse(defaults.onLux(3f, 0))
+        assertTrue(defaults.onLux(3f, 30_000))
+        assertTrue(defaults.onLux(12f, 31_000))
+        assertTrue(defaults.onLux(12f, 40_000))
+        assertFalse(defaults.onLux(12f, 41_000))
+    }
+
+    @Test
     fun brightnessStaysAtTheFloorWithoutLight() {
         assertEquals(NIGHT_BRIGHTNESS_FLOOR, nightBrightness(null), 0.001f)
         assertEquals(NIGHT_BRIGHTNESS_FLOOR, nightBrightness(0f), 0.001f)

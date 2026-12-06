@@ -72,7 +72,9 @@ class NightWatcher(context: Context) : SensorEventListener {
         val smoothed = smoothedLux?.let { it + (lux - it) * LUX_SMOOTHING } ?: lux
         smoothedLux = smoothed
         _lux.value = smoothed
-        _isDim.value = policy.onLux(lux, SystemClock.elapsedRealtime())
+        // Geglättet in die Hysterese: ein einzelner Flackerwert unter der Schwelle
+        // setzt sonst die Haltezeit zurück und der Dim endet nie.
+        _isDim.value = policy.onLux(smoothed, SystemClock.elapsedRealtime())
     }
 
     private companion object {

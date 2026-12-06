@@ -9,6 +9,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -32,7 +33,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.Icon
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
-import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -46,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -54,6 +55,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -88,7 +90,11 @@ private const val SWIPE_HINT_LINGER_MS = 3_000L
 /** Sichtbare Naht zwischen den beiden Bildern eines Querformat-Paars. */
 private val PAIR_GAP = 2.dp
 
-private const val SLEEP_WAKE_MS = 30_000L
+private val SLEEP_WAKE_MS = 30_000L
+
+/** Chrome buttons sit on top of arbitrary photos, so their hit target is generous. */
+private val CHROME_BUTTON_SIZE = 88.dp
+private val CHROME_ICON_SIZE = 44.dp
 
 @Composable
 fun PlayerScreen(
@@ -564,7 +570,7 @@ fun PlayerScreen(
                         .align(Alignment.TopStart)
                         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical))
                         .padding(horizontal = horizontalInset, vertical = verticalInset),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     ChromeIconButton(
                         icon = LucideR.drawable.lucide_ic_settings,
@@ -652,20 +658,20 @@ private fun ChromeIconButton(
     onClick: () -> Unit,
     active: Boolean = false,
 ) {
-    IconButton(onClick = onClick) {
-        Box(
-            modifier = Modifier
-                .background(Color.Black.copy(alpha = if (active) 0.55f else 0.35f), CircleShape)
-                .padding(14.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                painter = painterResource(icon),
-                contentDescription = contentDescription,
-                tint = Color.White,
-                modifier = Modifier.size(40.dp),
-            )
-        }
+    Box(
+        modifier = Modifier
+            .size(CHROME_BUTTON_SIZE)
+            .clip(CircleShape)
+            .background(Color.Black.copy(alpha = if (active) 0.55f else 0.35f))
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = contentDescription,
+            tint = Color.White,
+            modifier = Modifier.size(CHROME_ICON_SIZE),
+        )
     }
 }
 
