@@ -92,12 +92,13 @@ private fun OverlaySize.clockSuffixStyle(): TextStyle = when (this) {
     OverlaySize.Large -> MaterialTheme.typography.headlineMediumEmphasized
 }.onPhoto()
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+// Wetter ist ein Wert, kein Zeit-Suffix: halbe Uhrhöhe statt AM/PM-Niveau. Die
+// nicht-emphasized Rollen lassen die leichte Uhr die schwerste Schrift behalten.
 @Composable
 private fun OverlaySize.weatherStyle(): TextStyle = when (this) {
     OverlaySize.Compact -> MaterialTheme.typography.titleMedium
-    OverlaySize.Regular -> MaterialTheme.typography.headlineSmall
-    OverlaySize.Large -> MaterialTheme.typography.headlineMediumEmphasized
+    OverlaySize.Regular -> MaterialTheme.typography.displaySmall
+    OverlaySize.Large -> MaterialTheme.typography.displayMedium
 }.onPhoto()
 
 @Composable
@@ -499,21 +500,21 @@ fun WeatherOverlay(
         horizontalArrangement = Arrangement.spacedBy(
             when (size) {
                 OverlaySize.Compact -> 6.dp
-                OverlaySize.Regular -> 8.dp
-                OverlaySize.Large -> 10.dp
+                OverlaySize.Regular -> 10.dp
+                OverlaySize.Large -> 12.dp
             },
         ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            painter = painterResource(kind.iconRes()),
+            painter = painterResource(kind.iconRes(weather.isDay)),
             contentDescription = null,
             tint = Color.White,
             modifier = Modifier.size(
                 when (size) {
                     OverlaySize.Compact -> 18.dp
-                    OverlaySize.Regular -> 24.dp
-                    OverlaySize.Large -> 28.dp
+                    OverlaySize.Regular -> 30.dp
+                    OverlaySize.Large -> 36.dp
                 },
             ),
         )
@@ -526,10 +527,13 @@ fun WeatherOverlay(
     }
 }
 
-private fun app.atrium.core.model.WeatherKind.iconRes(): Int = when (this) {
-    app.atrium.core.model.WeatherKind.CLEAR -> LucideR.drawable.lucide_ic_sun
-    app.atrium.core.model.WeatherKind.MAINLY_CLEAR -> LucideR.drawable.lucide_ic_cloud_sun
-    app.atrium.core.model.WeatherKind.PARTLY_CLOUDY -> LucideR.drawable.lucide_ic_cloud_sun
+private fun app.atrium.core.model.WeatherKind.iconRes(isDay: Boolean): Int = when (this) {
+    app.atrium.core.model.WeatherKind.CLEAR ->
+        if (isDay) LucideR.drawable.lucide_ic_sun else LucideR.drawable.lucide_ic_moon
+    app.atrium.core.model.WeatherKind.MAINLY_CLEAR ->
+        if (isDay) LucideR.drawable.lucide_ic_cloud_sun else LucideR.drawable.lucide_ic_moon
+    app.atrium.core.model.WeatherKind.PARTLY_CLOUDY ->
+        if (isDay) LucideR.drawable.lucide_ic_cloud_sun else LucideR.drawable.lucide_ic_cloud_moon
     app.atrium.core.model.WeatherKind.OVERCAST -> LucideR.drawable.lucide_ic_cloud
     app.atrium.core.model.WeatherKind.FOG -> LucideR.drawable.lucide_ic_cloud_fog
     app.atrium.core.model.WeatherKind.DRIZZLE -> LucideR.drawable.lucide_ic_cloud_drizzle

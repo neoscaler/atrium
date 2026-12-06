@@ -100,6 +100,7 @@ class PlayerScreenshotTest {
             showMemoryBadge = true,
             poolMix = PoolMix.RECENT,
         ),
+        weather: WeatherNow = WeatherNow(temperatureC = 18.5, weatherCode = 2, isDay = true),
     ): PlayerViewModel {
         val settingsFlow = MutableStateFlow(settings)
         val settingsRepo = object : AppSettingsRepository {
@@ -110,7 +111,7 @@ class PlayerScreenshotTest {
         }
         val weatherRepo = object : WeatherRepository {
             override suspend fun currentWeather(latitude: Double, longitude: Double): Result<WeatherNow> =
-                Result.success(WeatherNow(temperatureC = 18.5, weatherCode = 2, isDay = true))
+                Result.success(weather)
         }
         val locationRepo = object : LocationRepository {
             override suspend fun currentLocation(): Result<Pair<Double, Double>> =
@@ -239,6 +240,22 @@ class PlayerScreenshotTest {
         )
         val viewModel = makeViewModel(context, repository)
         snap("player/tablet_landscape.png") { render(viewModel, ImageLoader.Builder(context).build(), noopExoPlayer())() }
+    }
+
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp-160dpi")
+    fun `weather at night`() {
+        val repository = unsplashRepository(
+            listOf(
+                unsplashAsset("u-landscape", "landscape-1", 1800, 1125, "2024-06-01T10:00:00Z", "Alaska", "USA"),
+            ),
+        )
+        val viewModel = makeViewModel(
+            context,
+            repository,
+            weather = WeatherNow(temperatureC = 8.0, weatherCode = 0, isDay = false),
+        )
+        snap("player/tablet_weather_night.png") { render(viewModel, ImageLoader.Builder(context).build(), noopExoPlayer())() }
     }
 
     @Test
