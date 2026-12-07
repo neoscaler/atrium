@@ -27,7 +27,7 @@ roborazzi = "1.81.0"
 robolectric = "4.18.1"
 # Robolectric's pre-instrumented android-all jar for SDK 36 (Baklava), see DefaultSdkProvider.
 # Bump together with robolectric: <androidVersion>-robolectric-<robolectricVersion>-i<preinstrumented>.
-robolectricAndroidAll = "16-robolectric-13921718-2-i7"
+robolectricAndroidAll = "17-robolectric-16653203-i7"
 testExtJunit = "1.3.0"
 testCore = "1.7.0"
 minSdk = "28"
