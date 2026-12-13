@@ -139,6 +139,11 @@ data class AppSettings(
     val sleepStartMinute: Int = 22 * 60,
     /** Minuten seit Mitternacht; 07:00. */
     val sleepEndMinute: Int = 7 * 60,
+    /**
+     * Im Bildschirmschoner das Display abschalten lassen, sobald die Nacht ansteht:
+     * der Dream beendet sich, danach darf das System schlafen.
+     */
+    val screenOffWhenDark: Boolean = false,
     val burnInProtectionEnabled: Boolean = true,
     val albumIds: Set<String> = emptySet(),
     val personIds: Set<String> = emptySet(),

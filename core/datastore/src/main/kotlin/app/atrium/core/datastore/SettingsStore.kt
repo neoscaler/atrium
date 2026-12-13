@@ -85,6 +85,7 @@ class SettingsStore @Inject constructor(
         sleepWindowEnabled = this[Keys.SLEEP_WINDOW_ENABLED] ?: false,
         sleepStartMinute = (this[Keys.SLEEP_START_MINUTE] ?: 22 * 60).coerceIn(0, 1439),
         sleepEndMinute = (this[Keys.SLEEP_END_MINUTE] ?: 7 * 60).coerceIn(0, 1439),
+        screenOffWhenDark = this[Keys.SCREEN_OFF_WHEN_DARK] ?: false,
         burnInProtectionEnabled = this[Keys.BURN_IN_PROTECTION] ?: true,
         albumIds = this[Keys.ALBUM_IDS] ?: emptySet(),
         personIds = this[Keys.PERSON_IDS] ?: emptySet(),
@@ -159,6 +160,7 @@ class SettingsStore @Inject constructor(
         prefs[Keys.SLEEP_WINDOW_ENABLED] = sleepWindowEnabled
         prefs[Keys.SLEEP_START_MINUTE] = sleepStartMinute
         prefs[Keys.SLEEP_END_MINUTE] = sleepEndMinute
+        prefs[Keys.SCREEN_OFF_WHEN_DARK] = screenOffWhenDark
         prefs[Keys.BURN_IN_PROTECTION] = burnInProtectionEnabled
         prefs[Keys.ALBUM_IDS] = albumIds
         prefs[Keys.PERSON_IDS] = personIds
@@ -196,6 +198,7 @@ class SettingsStore @Inject constructor(
         val SLEEP_WINDOW_ENABLED = booleanPreferencesKey("sleep_window_enabled")
         val SLEEP_START_MINUTE = intPreferencesKey("sleep_start_minute")
         val SLEEP_END_MINUTE = intPreferencesKey("sleep_end_minute")
+        val SCREEN_OFF_WHEN_DARK = booleanPreferencesKey("screen_off_when_dark")
         val BURN_IN_PROTECTION = booleanPreferencesKey("burn_in_protection")
         val ALBUM_IDS = stringSetPreferencesKey("album_ids")
         val PERSON_IDS = stringSetPreferencesKey("person_ids")

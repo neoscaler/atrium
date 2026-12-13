@@ -337,6 +337,17 @@ internal fun ScreensaverNightSection(
         )
 
         ToggleRow(
+            label = stringResource(R.string.settings_screen_off_dark),
+            checked = settings.screenOffWhenDark,
+            enabled = hasLightSensor || settings.sleepWindowEnabled,
+        ) { onUpdate { s -> s.copy(screenOffWhenDark = it) } }
+        Text(
+            text = stringResource(R.string.settings_screen_off_dark_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
+        ToggleRow(
             label = stringResource(R.string.settings_burn_in),
             checked = settings.burnInProtectionEnabled,
         ) { onUpdate { s -> s.copy(burnInProtectionEnabled = it) } }

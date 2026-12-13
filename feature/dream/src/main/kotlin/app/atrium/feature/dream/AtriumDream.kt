@@ -112,6 +112,7 @@ class AtriumDream : DreamService() {
                     val lux by nightWatcher.lux.collectAsState()
                     val hasLightSensor = remember { nightWatcher.hasLightSensor }
                     val playerState by playerViewModel.state.collectAsState()
+                    val screenOffWhenDark = settings?.screenOffWhenDark == true
                     // Antippen weckt für 30 s: hell, Fotos laufen weiter, dann zurück in die Nacht.
                     var forceAwake by remember { mutableStateOf(false) }
                     val sleeping = playerState.sleeping
@@ -135,6 +136,13 @@ class AtriumDream : DreamService() {
                         playerViewModel.setSleepOverridden(sleeping && !nightMode)
                         setNightBrightness(nightMode, lux)
                     }
+                    // Display abschalten statt Uhr: der Dream beendet sich, danach darf das
+                    // System schlafen. Den nächsten Start macht das Inaktivitäts-Timeout.
+                    LaunchedEffect(nightMode, screenOffWhenDark) {
+                        if (!nightMode || !screenOffWhenDark) return@LaunchedEffect
+                        delay(NIGHT_SCREEN_OFF_DELAY_MS)
+                        finish()
+                    }
 
                     Box(Modifier.fillMaxSize()) {
                         PlayerScreen(
@@ -154,7 +162,7 @@ class AtriumDream : DreamService() {
                         )
                         AnimatedVisibility(
                             visible = nightMode,
-                            enter = fadeIn(tween(NIGHT_FADE_IN_MS)),
+                            enter = fadeIn(tween(if (screenOffWhenDark) 0 else NIGHT_FADE_IN_MS)),
                             exit = fadeOut(tween(NIGHT_FADE_OUT_MS)),
                             modifier = Modifier.fillMaxSize(),
                         ) {
@@ -221,5 +229,6 @@ class AtriumDream : DreamService() {
         const val NIGHT_WAKE_MS = 30_000L
         const val NIGHT_FADE_IN_MS = 2_000
         const val NIGHT_FADE_OUT_MS = 1_200
+        const val NIGHT_SCREEN_OFF_DELAY_MS = 2_000L
     }
 }

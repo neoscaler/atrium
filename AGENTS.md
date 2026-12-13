@@ -122,6 +122,11 @@ feature/dream   DreamsService (phase 5)
   window width (~1/3, 48–210 dp, font scale ignored). The dream passes `sleepOverlay = false` and
   draws its own clock. Burn-in (`burnInDrift`) is compositor-only on the overlay clusters and the
   sleep/dream clock — never on the media stage.
+- Screen off at night (`screenOffWhenDark`, default off): in the dream the night state (darkness or
+  the sleep window) fades to black instantly and then calls `DreamService.finish()`; DreamManager
+  then lets the device sleep, so the panel really switches off. The system starts the dream again at
+  the next idle timeout, and a tap wakes to the lock screen instead of the 30 s wake. The app player
+  is unaffected — no public API turns the panel off from an Activity.
 - Media scope: one source group at a time — `Whole library`, `Favorites`, any number of albums, people or
   tags. Groups are exclusive (picking an album drops people/tags/favorites), entries within a group are
   OR-ed. The picker shows the group as a single-choice list and only the active group's checkbox entries. Plus an optional year cutoff, all narrowing the same query. Legacy cross-group selections collapse
@@ -143,7 +148,7 @@ feature/dream   DreamsService (phase 5)
 - 24/7: Coil memory cache 10 % heap, disk 512 MB, one ExoPlayer instance, state holds only IDs/URLs.
 - Settings keys added with the exclusions/night work: `excluded_album_ids`, `excluded_person_ids`,
   `excluded_tag_ids`, `min_rating` (absent = off, 1..5), `sleep_window_enabled`, `sleep_start_minute`
-  (1320), `sleep_end_minute` (420), `burn_in_protection` (true). Mix work adds `video_mix`,
+  (1320), `sleep_end_minute` (420), `screen_off_when_dark` (false), `burn_in_protection` (true). Mix work adds `video_mix`,
   `memory_cadence_minutes`, `photo_place_date`, `photo_people`, `photo_camera`,
   `photo_description`; the old `show_videos`, `video_share_percent`, `memory_share_percent`,
   `show_exif`, `show_people`, `show_camera`, `show_description` keys are read-only migration input,
