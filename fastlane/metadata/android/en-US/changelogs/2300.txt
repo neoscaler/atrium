@@ -1,0 +1,3 @@
+New: dream: Let the system switch the display off at night
+New: player: Shrink settings and album buttons by 30 percent
+Maintenance: readme: Refresh tablet screenshots
