@@ -32,6 +32,8 @@ window that happens to be full-screen.
 > pace, and check the [Releases](https://github.com/neoscaler/atrium/releases)
 > notes before updating.
 
+<img src="assets/demo.gif" alt="atrium slideshow: a pair of portrait photos and a full-bleed landscape photo, with clock, weather and photo details" width="800">
+
 ## Why atrium
 
 - **Native, not a wrapped web app.** Kotlin + Compose, direct HTTP calls to
