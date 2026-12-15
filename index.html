@@ -378,6 +378,101 @@
         margin-top: 10px;
       }
 
+      .table-scroll {
+        overflow-x: auto;
+        margin-bottom: 24px;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 15px;
+        min-width: 720px;
+      }
+
+      thead th {
+        text-align: left;
+        padding: 0 16px 12px;
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--ink-muted);
+        border-bottom: 1px solid var(--line);
+      }
+
+      tbody th {
+        text-align: left;
+        padding: 14px 16px;
+        font-weight: 620;
+        font-size: 15px;
+        color: var(--ink);
+        border-bottom: 1px solid var(--line);
+        width: 22%;
+      }
+
+      tbody td {
+        padding: 14px 16px;
+        color: var(--ink-muted);
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+      }
+
+      tbody td.own {
+        color: var(--ink);
+        background: var(--surface);
+      }
+
+      thead th.own {
+        color: var(--ink);
+      }
+
+      @media (max-width: 700px) {
+        .table-scroll {
+          overflow: visible;
+        }
+
+        table,
+        thead,
+        tbody,
+        tr,
+        th,
+        td {
+          display: block;
+          min-width: 0;
+        }
+
+        thead {
+          display: none;
+        }
+
+        tbody tr {
+          background: var(--surface);
+          border: 1px solid var(--line);
+          border-radius: 16px;
+          padding: 16px;
+          margin-bottom: 14px;
+        }
+
+        tbody th {
+          padding: 0 0 10px;
+          border-bottom: 0;
+          width: auto;
+        }
+
+        tbody td {
+          padding: 5px 0;
+          border-bottom: 0;
+          background: none;
+        }
+
+        tbody td::before {
+          content: attr(data-col) ": ";
+          font-weight: 620;
+          color: var(--ink);
+        }
+      }
+
       .note {
         background: var(--surface-alt);
         border-radius: 14px;
@@ -419,6 +514,7 @@
           <a href="#install">Install</a>
           <a href="#setup">Setup</a>
           <a href="#features">Features</a>
+          <a href="#compare">Compare</a>
           <a href="#screenshots">Screenshots</a>
           <a href="https://github.com/neoscaler/atrium">Source</a>
         </nav>
@@ -539,6 +635,80 @@
             <li><strong>Weather.</strong> Open-Meteo for the tablet's location, no API key.</li>
             <li><strong>Built for 24/7.</strong> Capped image caches, one video player, ID-only state.</li>
           </ul>
+        </div>
+      </section>
+
+      <section id="compare">
+        <div class="wrap">
+          <h2>Next to Immich Kiosk and ImmichFrame</h2>
+          <p class="section-lede">
+            Both are mature projects and the obvious choice when the screen already runs a browser: Immich Kiosk
+            for a Raspberry Pi, a TV or a preset URL per device, ImmichFrame for a container serving browsers,
+            Android, Android TV and Apple TV. The albums, videos and slide timing are covered by all three. What
+            differs is where the slideshow runs and how the screen starts.
+          </p>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col"></th>
+                  <th scope="col" class="own">atrium</th>
+                  <th scope="col">Immich Kiosk</th>
+                  <th scope="col">ImmichFrame</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Where the slideshow runs</th>
+                  <td class="own" data-col="atrium">Native Android app on the tablet itself</td>
+                  <td data-col="Immich Kiosk">A service that renders slideshows as web pages</td>
+                  <td data-col="ImmichFrame">A container that serves browsers and its own apps</td>
+                </tr>
+                <tr>
+                  <th scope="row">Extra server or container</th>
+                  <td class="own" data-col="atrium">None</td>
+                  <td data-col="Immich Kiosk">Docker image or binary</td>
+                  <td data-col="ImmichFrame">Docker container</td>
+                </tr>
+                <tr>
+                  <th scope="row">How the screen starts</th>
+                  <td class="own" data-col="atrium">
+                    Android starts it as the screensaver (DreamService) when the tablet is docked or charging
+                  </td>
+                  <td data-col="Immich Kiosk">A kiosk browser kept on the slideshow page</td>
+                  <td data-col="ImmichFrame">A browser or one of its apps kept on the frame view</td>
+                </tr>
+                <tr>
+                  <th scope="row">Screens it can drive</th>
+                  <td class="own" data-col="atrium">Android 9+ tablets</td>
+                  <td data-col="Immich Kiosk">Any supported browser: Pi, TV, old tablet, desktop</td>
+                  <td data-col="ImmichFrame">Browsers plus Android, Android TV and Apple TV apps</td>
+                </tr>
+                <tr>
+                  <th scope="row">Where the settings live</th>
+                  <td class="own" data-col="atrium">In the app, on the tablet</td>
+                  <td data-col="Immich Kiosk">Environment variables, YAML, URL parameters per device</td>
+                  <td data-col="ImmichFrame">Settings file or admin UI on the server</td>
+                </tr>
+                <tr>
+                  <th scope="row">Typical fit</th>
+                  <td class="own" data-col="atrium">
+                    A tablet that stays on a shelf or in a dock and should need no maintenance
+                  </td>
+                  <td data-col="Immich Kiosk">
+                    One configuration serving many devices, each with its own album or person preset
+                  </td>
+                  <td data-col="ImmichFrame">
+                    Mixed screens, including e-ink displays, driven from one container
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="note">
+            If your display runs a browser, both of them are the shorter path — this table is not a ranking, it
+            is about which piece of hardware does the work.
+          </p>
         </div>
       </section>
 
