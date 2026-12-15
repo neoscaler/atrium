@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>atrium — Immich photo frame and Android screensaver</title>
+    <meta
+      name="description"
+      content="atrium turns an Android tablet into a photo frame for your Immich library: a native app and a real Android screensaver, talking to your server directly. No WebView, no middleware, no extra container."
+    />
+    <meta name="theme-color" content="#1E2630" />
+    <meta property="og:title" content="atrium — Immich photo frame and Android screensaver" />
+    <meta
+      property="og:description"
+      content="A native Android photo frame and DreamService screensaver for your Immich library. Direct API access, read-only, built for 24/7."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://neoscaler.github.io/atrium/" />
+    <meta property="og:image" content="https://neoscaler.github.io/atrium/assets/screenshots/tablet-landscape.jpg" />
+    <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+    <style>
+      :root {
+        --ground: #fbf8f0;
+        --surface: #ffffff;
+        --surface-alt: #f0e8d8;
+        --ink: #1e2630;
+        --ink-muted: #5c5749;
+        --accent: #8c5a00;
+        --accent-soft: #f6e2b8;
+        --line: #d2c7b2;
+        --shadow: 0 1px 2px rgb(20 26 34 / 6%), 0 12px 32px rgb(20 26 34 / 8%);
+        color-scheme: light dark;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --ground: #141a22;
+          --surface: #1e2630;
+          --surface-alt: #28323d;
+          --ink: #efe9dc;
+          --ink-muted: #b9b4a6;
+          --accent: #e2a93b;
+          --accent-soft: #4a3712;
+          --line: #333e4b;
+          --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 16px 40px rgb(0 0 0 / 35%);
+        }
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        -webkit-text-size-adjust: 100%;
+      }
+
+      body {
+        margin: 0;
+        background: var(--ground);
+        color: var(--ink);
+        font-family:
+          ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        font-size: 17px;
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      a {
+        color: var(--accent);
+        text-decoration-thickness: 1px;
+        text-underline-offset: 3px;
+      }
+
+      a:hover {
+        text-decoration-thickness: 2px;
+      }
+
+      .wrap {
+        width: 100%;
+        max-width: 1080px;
+        margin: 0 auto;
+        padding: 0 24px;
+      }
+
+      header {
+        padding: 20px 0;
+      }
+
+      .bar {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .bar img {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+      }
+
+      .wordmark {
+        font-size: 20px;
+        font-weight: 650;
+        letter-spacing: -0.01em;
+      }
+
+      .bar nav {
+        margin-left: auto;
+        display: flex;
+        gap: 20px;
+        font-size: 15px;
+      }
+
+      .bar nav a {
+        color: var(--ink-muted);
+        text-decoration: none;
+      }
+
+      .bar nav a:hover {
+        color: var(--ink);
+      }
+
+      @media (max-width: 620px) {
+        .bar nav {
+          display: none;
+        }
+      }
+
+      .hero {
+        display: grid;
+        gap: 40px;
+        padding: 32px 0 48px;
+        align-items: center;
+      }
+
+      @media (min-width: 900px) {
+        .hero {
+          grid-template-columns: 1fr 1.15fr;
+          padding: 56px 0 64px;
+        }
+      }
+
+      .eyebrow {
+        display: inline-block;
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--accent);
+        background: var(--accent-soft);
+        padding: 4px 10px;
+        border-radius: 999px;
+        margin-bottom: 20px;
+      }
+
+      h1 {
+        font-size: clamp(2rem, 5vw, 3.25rem);
+        line-height: 1.1;
+        letter-spacing: -0.025em;
+        font-weight: 680;
+        margin: 0 0 20px;
+      }
+
+      .lede {
+        font-size: clamp(1.02rem, 1.6vw, 1.15rem);
+        color: var(--ink-muted);
+        margin: 0 0 28px;
+        max-width: 46ch;
+      }
+
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 18px;
+      }
+
+      .button {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 13px 22px;
+        border-radius: 999px;
+        font-weight: 600;
+        font-size: 15px;
+        text-decoration: none;
+        border: 1px solid transparent;
+        transition:
+          transform 120ms ease,
+          background 120ms ease;
+      }
+
+      .button:active {
+        transform: scale(0.98);
+      }
+
+      .button-primary {
+        background: var(--accent);
+        color: #fff7e8;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        .button-primary {
+          color: #2a1e00;
+        }
+      }
+
+      .button-secondary {
+        border-color: var(--line);
+        color: var(--ink);
+        background: var(--surface);
+      }
+
+      .facts {
+        font-size: 14px;
+        color: var(--ink-muted);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 14px;
+      }
+
+      .shot {
+        display: block;
+        width: 100%;
+        height: auto;
+        border-radius: 18px;
+        box-shadow: var(--shadow);
+        border: 1px solid var(--line);
+      }
+
+      section {
+        padding: 56px 0;
+        border-top: 1px solid var(--line);
+      }
+
+      h2 {
+        font-size: clamp(1.4rem, 2.6vw, 1.9rem);
+        letter-spacing: -0.02em;
+        margin: 0 0 8px;
+        font-weight: 650;
+      }
+
+      .section-lede {
+        color: var(--ink-muted);
+        margin: 0 0 32px;
+        max-width: 62ch;
+      }
+
+      .cards {
+        display: grid;
+        gap: 16px;
+      }
+
+      @media (min-width: 800px) {
+        .cards {
+          grid-template-columns: repeat(3, 1fr);
+        }
+      }
+
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        padding: 22px;
+      }
+
+      .card h3 {
+        margin: 0 0 6px;
+        font-size: 17px;
+        font-weight: 650;
+      }
+
+      .card p {
+        margin: 0 0 14px;
+        font-size: 15px;
+        color: var(--ink-muted);
+      }
+
+      .card p:last-child {
+        margin-bottom: 0;
+      }
+
+      code {
+        font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+        font-size: 13px;
+        background: var(--surface-alt);
+        padding: 2px 6px;
+        border-radius: 6px;
+        overflow-wrap: anywhere;
+      }
+
+      .code-block {
+        display: block;
+        background: var(--surface-alt);
+        border-radius: 10px;
+        padding: 12px;
+        font-size: 12.5px;
+        line-height: 1.5;
+        overflow-wrap: anywhere;
+        color: var(--ink);
+        margin-bottom: 14px;
+      }
+
+      ol.steps,
+      ul.list {
+        margin: 0;
+        padding-left: 22px;
+        color: var(--ink-muted);
+      }
+
+      ol.steps li,
+      ul.list li {
+        margin-bottom: 12px;
+      }
+
+      ol.steps li strong,
+      ul.list li strong {
+        color: var(--ink);
+        font-weight: 620;
+      }
+
+      .features {
+        display: grid;
+        gap: 14px 32px;
+        padding: 0;
+        margin: 0;
+        list-style: none;
+        font-size: 15px;
+      }
+
+      @media (min-width: 700px) {
+        .features {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+
+      .features li {
+        color: var(--ink-muted);
+        padding-left: 22px;
+        position: relative;
+      }
+
+      .features li::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 0.62em;
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: var(--accent);
+        opacity: 0.85;
+      }
+
+      .features strong {
+        color: var(--ink);
+        font-weight: 620;
+      }
+
+      .gallery {
+        display: grid;
+        gap: 20px;
+      }
+
+      @media (min-width: 780px) {
+        .gallery {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+
+      figure {
+        margin: 0;
+      }
+
+      figcaption {
+        font-size: 14px;
+        color: var(--ink-muted);
+        margin-top: 10px;
+      }
+
+      .note {
+        background: var(--surface-alt);
+        border-radius: 14px;
+        padding: 16px 20px;
+        font-size: 15px;
+        color: var(--ink-muted);
+      }
+
+      footer {
+        padding: 40px 0 64px;
+        border-top: 1px solid var(--line);
+        font-size: 14px;
+        color: var(--ink-muted);
+      }
+
+      footer .links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 20px;
+        margin-bottom: 12px;
+      }
+
+      footer a {
+        color: var(--ink);
+        text-decoration: none;
+      }
+
+      footer a:hover {
+        text-decoration: underline;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <img src="assets/icon.svg" alt="" width="36" height="36" />
+        <span class="wordmark">atrium</span>
+        <nav>
+          <a href="#install">Install</a>
+          <a href="#setup">Setup</a>
+          <a href="#features">Features</a>
+          <a href="#screenshots">Screenshots</a>
+          <a href="https://github.com/neoscaler/atrium">Source</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <div class="wrap hero">
+        <div>
+          <span class="eyebrow">Immich photo frame</span>
+          <h1>A tablet, your own photos, no cloud.</h1>
+          <p class="lede">
+            atrium turns an Android tablet into a full-screen display for your Immich library. The same player
+            runs as a normal app and as a real Android screensaver that the system starts when the tablet is
+            docked or charging. It talks to your server directly — no WebView, no middleware, no extra container.
+          </p>
+          <div class="actions">
+            <a class="button button-primary" href="#install">Install</a>
+            <a class="button button-secondary" href="https://github.com/neoscaler/atrium">Source on GitHub</a>
+          </div>
+          <p class="facts">
+            <span>MIT</span>
+            <span>Android 9+</span>
+            <span>Kotlin &amp; Jetpack Compose</span>
+            <span>Read-only API key</span>
+          </p>
+        </div>
+        <div>
+          <img
+            class="shot"
+            src="assets/demo.gif"
+            alt="atrium slideshow: a pair of portrait photos and a full-bleed landscape photo, with clock, weather and photo details"
+            width="880"
+            height="550"
+          />
+        </div>
+      </div>
+
+      <section id="install">
+        <div class="wrap">
+          <h2>Install</h2>
+          <p class="section-lede">
+            The same developer-signed APK is published here, on GitHub Releases and through Obtainium, so
+            updates work across all three. Pick whichever you already use.
+          </p>
+          <div class="cards">
+            <div class="card">
+              <h3>F-Droid repository</h3>
+              <p>Add this to F-Droid itself, Neo Store or Droid-ify under Settings → Repositories.</p>
+              <code class="code-block"
+                >https://neoscaler.github.io/atrium/repo?fingerprint=9ab14cf2ab4fd0df0d22a51ebcf51743b34e77e01d489fd8906265585e3989a6</code
+              >
+              <p><a href="https://neoscaler.github.io/atrium/repo">Open the repository</a></p>
+            </div>
+            <div class="card">
+              <h3>Obtainium</h3>
+              <p>Tracks the GitHub releases directly, so every new version arrives without a store.</p>
+              <p>
+                <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/neoscaler/atrium"
+                  >Add atrium to Obtainium</a
+                >
+              </p>
+            </div>
+            <div class="card">
+              <h3>Direct APK</h3>
+              <p>Download the release APK and install it manually. Updates are then manual too.</p>
+              <p><a href="https://github.com/neoscaler/atrium/releases/latest">Latest release</a></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="setup">
+        <div class="wrap">
+          <h2>Setup</h2>
+          <p class="section-lede">
+            Three steps. atrium never writes to your library, so the key only needs read permissions.
+          </p>
+          <ol class="steps">
+            <li>
+              <strong>Create an API key</strong> in Immich with the read scopes <code>asset.read</code>,
+              <code>asset.view</code>, <code>asset.download</code>, <code>album.read</code>,
+              <code>person.read</code> and <code>memory.read</code>. Add <code>tag.read</code> for tag sources and
+              <code>asset.statistics</code> for library counts.
+            </li>
+            <li>
+              <strong>Connect the tablet.</strong> atrium scans your LAN for the server, or takes the address and
+              key by hand, or from a QR code on your phone. The key is stored in the Android keystore and never
+              logged.
+            </li>
+            <li>
+              <strong>Pick what plays.</strong> Whole library, favorites, albums, people or tags, plus a year
+              cutoff and exclusions. Then set atrium as the screensaver in Android's display settings, and the
+              dock takes it from there.
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section id="features">
+        <div class="wrap">
+          <h2>What it does</h2>
+          <p class="section-lede">
+            A wall display has different needs than a gallery app: it runs for months, unattended, and should
+            never leave a mark on the panel.
+          </p>
+          <ul class="features">
+            <li><strong>Real screensaver.</strong> Registers a DreamService, so Android starts it — not a fake fullscreen activity.</li>
+            <li><strong>One player, two modes.</strong> Sources, timing, overlays and gestures behave the same in app and dream.</li>
+            <li><strong>No server component.</strong> No container, no reverse proxy, no companion service.</li>
+            <li><strong>Tablet-native framing.</strong> Portrait pairs side by side instead of pillarboxing, full-bleed with a blurred fill on portrait screens.</li>
+            <li><strong>Smart crop.</strong> Face boxes from Immich keep the subject in frame.</li>
+            <li><strong>Memories and album stories.</strong> On-this-day blocks with a badge, and any album played as a story, oldest first.</li>
+            <li><strong>Video mix.</strong> Videos play muted to the end, then the slideshow continues.</li>
+            <li><strong>Night window.</strong> Black panel with a dim clock between your sleep hours, brightness driven by ambient light.</li>
+            <li><strong>Burn-in protection.</strong> The overlay clusters drift subtly; the media stage never moves.</li>
+            <li><strong>Photo details.</strong> Place, date, people, camera and description — each line switchable.</li>
+            <li><strong>Weather.</strong> Open-Meteo for the tablet's location, no API key.</li>
+            <li><strong>Built for 24/7.</strong> Capped image caches, one video player, ID-only state.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="screenshots">
+        <div class="wrap">
+          <h2>Screenshots</h2>
+          <p class="section-lede">Tablet layout at 1280 × 800, overlays on. Sample photos from Unsplash.</p>
+          <div class="gallery">
+            <figure>
+              <img
+                class="shot"
+                src="assets/screenshots/tablet-pair.jpg"
+                alt="Tablet landscape: two portrait photos side by side with clock, weather and photo details"
+                width="1280"
+                height="800"
+                loading="lazy"
+              />
+              <figcaption>Portrait pair — two portrait photos kept face-in-frame.</figcaption>
+            </figure>
+            <figure>
+              <img
+                class="shot"
+                src="assets/screenshots/tablet-landscape.jpg"
+                alt="Tablet landscape: full-bleed landscape photo with clock, weather and photo details"
+                width="1280"
+                height="800"
+                loading="lazy"
+              />
+              <figcaption>Full-bleed — one landscape photo filling the panel.</figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section id="requirements">
+        <div class="wrap">
+          <h2>Requirements</h2>
+          <ul class="list">
+            <li><strong>Android 9 or newer</strong> on a tablet, ideally one that stays docked or charging.</li>
+            <li><strong>An Immich server</strong> reachable from the tablet, on your LAN or through your own reverse proxy. atrium speaks the v3 API.</li>
+            <li><strong>Read-only API key.</strong> No write scopes are requested, and the app has no upload or delete path.</li>
+          </ul>
+          <p class="note">
+            atrium is under active development. Screens, settings and the setup flow change between releases;
+            check the release notes before updating.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        <div class="links">
+          <a href="https://github.com/neoscaler/atrium">Source</a>
+          <a href="https://github.com/neoscaler/atrium/releases">Releases</a>
+          <a href="https://neoscaler.github.io/atrium/repo">F-Droid repository</a>
+          <a href="https://github.com/neoscaler/atrium/blob/main/LICENSE">MIT license</a>
+        </div>
+        <div>atrium — an Immich photo frame for Android tablets. Built with Kotlin and Jetpack Compose.</div>
+      </div>
+    </footer>
+  </body>
+</html>
