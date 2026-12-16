@@ -12,7 +12,7 @@ Features:
 * Clock and date overlay
 * Location, EXIF capture date and "N years ago" memory badge
 * Weather for the tablet's location, no API key needed (Open-Meteo)
-* Calendar card above the clock: upcoming events from Google, local and CalDAV calendars synced on the tablet, read-only
+* Calendar card in the top right: a swipeable stack of 1–5 upcoming events from Google, local and CalDAV calendars synced on the tablet, read-only
 * Face-aware crop keeps faces in frame; landscape screens pair two portraits side by side
 * API key stored encrypted with the Android Keystore, never logged
 * Setup by LAN discovery, manual entry, QR scan or deep link

@@ -209,8 +209,8 @@ data class AppSettings(
         const val DEFAULT_DISPLAY_INTERVAL_SECONDS = 30
         const val DEFAULT_CALENDAR_MAX_EVENTS = 2
 
-        /** Erlaubte Zeilenzahl der Kalender-Karte. */
-        val calendarMaxEventsChoices = listOf(1, 2)
+        /** Erlaubte Kartenzahl der Kalender-Karte. */
+        val calendarMaxEventsChoices = listOf(1, 2, 3, 4, 5)
 
         /** Erlaubte Stufen für die Anzeigedauer: 5 s bis 10 min. */
         val displayIntervalChoices = listOf(5, 10, 20, 30, 60, 120, 300, 600)

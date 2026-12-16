@@ -367,6 +367,7 @@ class PlayerScreenshotTest {
                 photoInfo = PhotoInfo.MINIMAL,
                 poolMix = PoolMix.RECENT,
                 showCalendar = true,
+                calendarMaxEvents = 4,
             ),
             calendarEvents = calendarDemoEvents(),
         )
@@ -387,6 +388,7 @@ class PlayerScreenshotTest {
                 photoInfo = PhotoInfo.OFF,
                 poolMix = PoolMix.RECENT,
                 showCalendar = true,
+                calendarMaxEvents = 4,
             ),
             calendarEvents = calendarDemoEvents(),
         )
@@ -418,6 +420,20 @@ class PlayerScreenshotTest {
                 title = "Abendessen mit Anna",
                 start = Instant.parse("2024-11-21T18:00:00Z"),
                 end = Instant.parse("2024-11-21T20:00:00Z"),
+                allDay = false,
+            ),
+            CalendarEvent(
+                id = 4L,
+                title = "Konzert",
+                start = Instant.parse("2024-11-23T19:30:00Z"),
+                end = Instant.parse("2024-11-23T22:00:00Z"),
+                allDay = false,
+            ),
+            CalendarEvent(
+                id = 5L,
+                title = "Wanderung",
+                start = Instant.parse("2024-11-27T08:00:00Z"),
+                end = Instant.parse("2024-11-27T12:00:00Z"),
                 allDay = false,
             ),
         )

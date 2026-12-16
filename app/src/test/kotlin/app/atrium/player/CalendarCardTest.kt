@@ -1,0 +1,94 @@
+package app.atrium.player
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.atrium.core.designsystem.AtriumTheme
+import app.atrium.core.model.CalendarEvent
+import app.atrium.feature.player.CalendarOverlay
+import app.atrium.feature.player.LocalClock
+import app.atrium.feature.player.OverlaySize
+import java.time.LocalDateTime
+import java.time.ZoneId
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36])
+class CalendarCardTest {
+
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    @Before
+    fun freezeClock() {
+        composeRule.mainClock.autoAdvance = false
+    }
+
+    private fun event(id: Long, title: String, startLocal: LocalDateTime): CalendarEvent {
+        val start = startLocal.atZone(ZoneId.systemDefault()).toInstant()
+        return CalendarEvent(
+            id = id,
+            title = title,
+            start = start,
+            end = start.plusSeconds(3_600),
+            allDay = false,
+        )
+    }
+
+    @Test
+    fun `swiping up advances through the stack and down returns`() {
+        val events = listOf(
+            event(1, "First event", LocalDateTime.of(2024, 11, 21, 11, 15)),
+            event(2, "Second event", LocalDateTime.of(2024, 11, 22, 10, 0)),
+            event(3, "Third event", LocalDateTime.of(2024, 11, 23, 10, 0)),
+        )
+        composeRule.setContent {
+            CompositionLocalProvider(LocalClock provides { LocalDateTime.of(2024, 11, 21, 9, 41) }) {
+                AtriumTheme(darkTheme = true) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopEnd) {
+                        CalendarOverlay(
+                            events = events,
+                            size = OverlaySize.Regular,
+                            maxEvents = 3,
+                            hideTitles = false,
+                        )
+                    }
+                }
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("First event").assertExists()
+        composeRule.onNodeWithText("11:15", substring = true).assertExists()
+        composeRule.onNodeWithText("Nov", substring = true).assertExists()
+
+        composeRule.onNodeWithText("First event").performTouchInput {
+            swipe(start = center, end = Offset(center.x, center.y - 300f), durationMillis = 200)
+        }
+        composeRule.mainClock.advanceTimeBy(500)
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Second event").assertExists()
+        composeRule.onNodeWithText("First event").assertDoesNotExist()
+
+        composeRule.onNodeWithText("Second event").performTouchInput {
+            swipe(start = center, end = Offset(center.x, center.y + 300f), durationMillis = 200)
+        }
+        composeRule.mainClock.advanceTimeBy(500)
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("First event").assertExists()
+    }
+}

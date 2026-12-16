@@ -363,7 +363,6 @@ fun PlayerScreen(
         val showBottomBar = state.settings.showClock ||
             (state.settings.showWeather && weather != null) ||
             (details && current != null) ||
-            calendarVisible ||
             state.showControls
         if (showTopBar) {
             Box(
@@ -389,9 +388,8 @@ fun PlayerScreen(
                     .fillMaxWidth()
                     .height(
                         when {
-                            compact -> if (calendarVisible) 240.dp else 200.dp
-                            largeCanvas -> if (calendarVisible) 400.dp else 320.dp
-                            calendarVisible -> 340.dp
+                            compact -> 200.dp
+                            largeCanvas -> 320.dp
                             else -> 260.dp
                         },
                     )
@@ -440,6 +438,27 @@ fun PlayerScreen(
                     }
                 }
             }
+        }
+
+        if (calendarVisible) {
+            CalendarOverlay(
+                events = state.events,
+                size = overlaySize,
+                maxEvents = state.settings.calendarMaxEvents,
+                hideTitles = state.settings.calendarHideTitles,
+                clockFormat = state.settings.clockFormat,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .windowInsetsPadding(
+                        WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.End),
+                    )
+                    .padding(horizontal = horizontalInset)
+                    .padding(
+                        top = verticalInset + if (compact && showTopBar) 44.dp else 0.dp,
+                        bottom = verticalInset,
+                    )
+                    .burnInDrift(state.settings.burnInProtectionEnabled),
+            )
         }
 
         // Untere Leiste: Uhr mit Wetter links, EXIF rechts, beide unten verankert (Alignment.Bottom).
@@ -510,38 +529,15 @@ fun PlayerScreen(
                         }
                     }
                 } else {
-                    if (calendarVisible || state.settings.showClock || clockWeather != null) {
-                        // Karte über der Uhr, gleiche linke Kante: wächst nach oben, die
-                        // Uhr-Baseline bleibt Bezugspunkt für die EXIF-Ausrichtung.
-                        Column(
-                            verticalArrangement = Arrangement.spacedBy(
-                                if (overlaySize == OverlaySize.Large) 18.dp else 12.dp,
-                            ),
-                        ) {
-                            if (calendarVisible) {
-                                CalendarOverlay(
-                                    events = state.events,
-                                    size = overlaySize,
-                                    maxEvents = if (compact) {
-                                        1
-                                    } else {
-                                        state.settings.calendarMaxEvents
-                                    },
-                                    hideTitles = state.settings.calendarHideTitles,
-                                    clockFormat = state.settings.clockFormat,
-                                )
-                            }
-                            if (state.settings.showClock || clockWeather != null) {
-                                ClockOverlay(
-                                    size = overlaySize,
-                                    weather = clockWeather,
-                                    showClock = state.settings.showClock,
-                                    temperatureUnit = temperatureUnit,
-                                    clockFormat = state.settings.clockFormat,
-                                    dateSize = overlaySize,
-                                )
-                            }
-                        }
+                    if (state.settings.showClock || clockWeather != null) {
+                        ClockOverlay(
+                            size = overlaySize,
+                            weather = clockWeather,
+                            showClock = state.settings.showClock,
+                            temperatureUnit = temperatureUnit,
+                            clockFormat = state.settings.clockFormat,
+                            dateSize = overlaySize,
+                        )
                     }
                     if (details && current != null) {
                         Spacer(Modifier.weight(1f))

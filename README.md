@@ -73,7 +73,7 @@ both with clock, weather and location/EXIF overlays. Sample photos from
 - 📍 **Photo details**: location, date, people, camera and description — each toggleable, also on memory slides
 - 🏷️ **Memory badge**: “N years ago” on memory slides
 - 🌦️ **Weather**: current conditions for the tablet’s location (Open-Meteo, no API key)
-- 🗓️ **Calendar card**: upcoming events from the calendars synced on the tablet — Google, local and CalDAV (for example via DAVx5) — shown read-only above the clock
+- 🗓️ **Calendar card**: upcoming events from the calendars synced on the tablet — Google, local and CalDAV (for example via DAVx5) — shown read-only in the top right as a swipeable stack of cards (1–5 events from the next 12 days)
 - 📊 **Library stats**: photo/video/album/person/tag counts and how many assets match your current selection (asset counts need the `asset.statistics` scope)
 - 🌙 **Sleep window**: a black stage with a dim clock between set hours, tap wakes for 30 s
 - 🛡️ **Burn-in protection**: moves the clock and overlays a few pixels every few minutes
@@ -153,8 +153,8 @@ tags, memories and faces.
 5. Optional: enable Weather in Settings and allow location access (only asked
    when you switch it on).
 6. Optional: enable *Overlays → Calendar* and allow calendar access to show the
-   next events above the clock (read-only, from the calendars already synced on
-   the tablet).
+   next events as a swipeable card stack in the top right (read-only, from the
+   calendars already synced on the tablet).
 
 ## Partner libraries
 

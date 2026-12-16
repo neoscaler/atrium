@@ -46,5 +46,4 @@
         <item quantity="other">%d years ago</item>
     </plurals>
     <string name="calendar_all_day">All day</string>
-    <string name="calendar_up_next">Up next</string>
 </resources>

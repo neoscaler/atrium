@@ -2,15 +2,23 @@ package app.atrium.feature.player
 
 import android.text.format.DateFormat as AndroidDateFormat
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
@@ -18,7 +26,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -26,6 +33,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -34,6 +43,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -149,7 +160,7 @@ fun exifBottomLift(clockSize: OverlaySize, exifSize: OverlaySize): Dp {
 /**
  * Wall clock for the overlay. Screenshots pin it to a fixed instant so goldens
  * do not change every minute. Bewusst neben dem Wetter: die obere rechte Ecke
- * bleibt frei für System-Overlays (z. B. das Cast-Symbol im Pixel-Tablet-Hub-Modus).
+ * gehört der Terminkarte und System-Overlays (z. B. dem Cast-Symbol im Pixel-Tablet-Hub-Modus).
  */
 val LocalClock = staticCompositionLocalOf<() -> LocalDateTime> { { LocalDateTime.now() } }
 
@@ -567,8 +578,9 @@ fun WeatherOverlay(
 }
 
 /**
- * Terminkarte: Zeit und Titel der nächsten Einträge aus dem Geräte-Kalender.
- * Der Takt liegt hier, damit eine Zeile von selbst verschwindet, wenn ihr Termin
+ * Terminkarte: der nächste Termin steht offen, weitere Karten aus den nächsten
+ * zwölf Tagen stecken gestapelt dahinter und lassen sich per Wischen durchblättern.
+ * Der Takt liegt hier, damit eine Karte von selbst verschwindet, wenn ihr Termin
  * endet; die Auswahl selbst bleibt reine Logik in [upcomingEvents].
  */
 @Composable
@@ -596,172 +608,249 @@ fun CalendarOverlay(
     val timeFormatter = remember(use24Hour, locale) {
         DateTimeFormatter.ofPattern(clockTimePattern(use24Hour), locale)
     }
-    val weekdayFormatter = remember(locale) {
-        DateTimeFormatter.ofPattern("EEE", locale)
+    val dateFormatter = remember(locale) {
+        DateTimeFormatter.ofPattern("EEE, d. MMM", locale)
     }
     val zone = remember { ZoneId.systemDefault() }
     val instant = now.atZone(zone).toInstant()
     val upcoming = upcomingEvents(
         events = events,
         now = instant,
-        until = instant.plus(Duration.ofHours(CALENDAR_CARD_WINDOW_HOURS)),
+        until = instant.plus(Duration.ofDays(CALENDAR_CARD_WINDOW_DAYS)),
         zone = zone,
         max = maxEvents,
     )
     if (upcoming.isEmpty()) return
 
     val allDayText = stringResource(R.string.calendar_all_day)
-    val today = now.toLocalDate()
     val rows = upcoming.map { event ->
         val startDay = event.allDayStart
+        val date = if (startDay != null) {
+            startDay.format(dateFormatter)
+        } else {
+            event.start.atZone(zone).toLocalDate().format(dateFormatter)
+        }
         val time = if (startDay != null) {
             allDayText
         } else {
-            val local = event.start.atZone(zone)
-            val clockText = local.format(timeFormatter)
-            // Nur der Tag fehlt: die Karte deckt 24 h ab, "14:30" allein wäre morgen mehrdeutig.
-            if (local.toLocalDate() == today) clockText else "${local.format(weekdayFormatter)} $clockText"
+            event.start.atZone(zone).format(timeFormatter)
         }
-        CalendarCardRow(time = time, title = if (hideTitles) null else event.title)
+        CalendarCardRow(
+            id = event.id,
+            date = date,
+            time = time,
+            title = if (hideTitles) null else event.title,
+        )
     }
 
-    AnimatedContent(
-        targetState = rows,
-        transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(120)) },
-        label = "calendarCard",
+    var selectedId by remember { mutableStateOf(rows.first().id) }
+    val selectedIndex = rows.indexOfFirst { it.id == selectedId }.takeIf { it >= 0 } ?: 0
+    LaunchedEffect(rows) {
+        if (rows.none { it.id == selectedId }) selectedId = rows.first().id
+    }
+
+    CalendarCardStack(
+        current = rows[selectedIndex],
+        behindCount = rows.lastIndex - selectedIndex,
+        canPrevious = selectedIndex > 0,
+        canNext = selectedIndex < rows.lastIndex,
+        size = size,
+        onNext = {
+            rows.getOrNull(selectedIndex + 1)?.let { selectedId = it.id }
+        },
+        onPrevious = {
+            rows.getOrNull(selectedIndex - 1)?.let { selectedId = it.id }
+        },
         modifier = modifier,
-    ) { visible ->
-        CalendarCard(rows = visible, size = size)
-    }
+    )
 }
 
-private data class CalendarCardRow(val time: String, val title: String?)
+private data class CalendarCardRow(
+    val id: Long,
+    val date: String,
+    val time: String,
+    val title: String?,
+)
 
-/**
- * Eigene Karte mit Kopfzeile und einer hervorgehobenen ersten Zeile statt einer
- * Badge-Reihe. Hierarchie: Titel ist der Inhalt, die Uhrzeit die Beiinformation.
- */
+private const val CALENDAR_CARD_WINDOW_DAYS = 12L
+private val CALENDAR_SWIPE_THRESHOLD = 48.dp
+private val CALENDAR_SWIPE_VELOCITY_THRESHOLD = 420.dp
+private val CALENDAR_SWIPE_OUT = 140.dp
+
 @Composable
-private fun CalendarCard(rows: List<CalendarCardRow>, size: OverlaySize) {
-    val large = size == OverlaySize.Large
-    Surface(
-        shape = MaterialTheme.shapes.extraLarge,
-        color = Color.Black.copy(alpha = 0.55f),
-        contentColor = Color.White,
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.1f)),
-    ) {
-        Column(
-            modifier = Modifier
-                .widthIn(
-                    max = when (size) {
-                        OverlaySize.Compact -> 224.dp
-                        OverlaySize.Regular -> 288.dp
-                        OverlaySize.Large -> 344.dp
-                    },
-                )
-                .padding(
-                    horizontal = if (large) 18.dp else 14.dp,
-                    vertical = if (large) 16.dp else 12.dp,
+private fun CalendarCardStack(
+    current: CalendarCardRow,
+    behindCount: Int,
+    canPrevious: Boolean,
+    canNext: Boolean,
+    size: OverlaySize,
+    onNext: () -> Unit,
+    onPrevious: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val density = LocalDensity.current
+    val shape = MaterialTheme.shapes.extraLarge
+    val cardWidth = when (size) {
+        OverlaySize.Compact -> 224.dp
+        OverlaySize.Regular -> 288.dp
+        OverlaySize.Large -> 344.dp
+    }
+    val peek = when (size) {
+        OverlaySize.Compact -> 12.dp
+        OverlaySize.Regular -> 14.dp
+        OverlaySize.Large -> 16.dp
+    }
+    val layerInset = when (size) {
+        OverlaySize.Compact -> 6.dp
+        OverlaySize.Regular -> 8.dp
+        OverlaySize.Large -> 10.dp
+    }
+    val stackPeek by animateDpAsState(
+        targetValue = peek * behindCount,
+        label = "calendarStackPeek",
+    )
+    val thresholdPx = with(density) { CALENDAR_SWIPE_THRESHOLD.toPx() }
+    val velocityThresholdPx = with(density) { CALENDAR_SWIPE_VELOCITY_THRESHOLD.toPx() }
+    val swipeOutPx = with(density) { CALENDAR_SWIPE_OUT.toPx() }
+    var dragOffset by remember { mutableFloatStateOf(0f) }
+    var cardHeightPx by remember { mutableIntStateOf(0) }
+    val cardHeight = with(density) { cardHeightPx.toDp() }
+
+    LaunchedEffect(current.id) { dragOffset = 0f }
+
+    val dragState = rememberDraggableState { delta ->
+        dragOffset = (dragOffset + delta).coerceIn(-swipeOutPx, swipeOutPx)
+    }
+
+    Box(modifier = modifier.width(cardWidth)) {
+        for (depth in behindCount downTo 1) {
+            val inset = layerInset * depth
+            Surface(
+                shape = shape,
+                color = Color.Black.copy(
+                    alpha = (0.30f + (behindCount - depth + 1) * 0.04f).coerceAtMost(0.46f),
                 ),
-            verticalArrangement = Arrangement.spacedBy(if (large) 12.dp else 10.dp),
-        ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .offset(y = stackPeek - peek * depth)
+                    .width((cardWidth - inset * 2).coerceAtLeast(0.dp))
+                    .height(cardHeight),
+            ) {}
+        }
+        Box(Modifier.fillMaxWidth().padding(top = stackPeek)) {
+            Surface(
+                shape = shape,
+                color = Color.Black.copy(alpha = 0.55f),
+                contentColor = Color.White,
+                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onSizeChanged { cardHeightPx = it.height }
+                    .draggable(
+                        state = dragState,
+                        orientation = Orientation.Vertical,
+                        onDragStopped = { velocity ->
+                            val advance = canNext &&
+                                (dragOffset < -thresholdPx || velocity < -velocityThresholdPx)
+                            val retreat = canPrevious &&
+                                (dragOffset > thresholdPx || velocity > velocityThresholdPx)
+                            when {
+                                advance -> {
+                                    animate(
+                                        initialValue = dragOffset,
+                                        targetValue = -swipeOutPx,
+                                        animationSpec = tween(140),
+                                    ) { value, _ -> dragOffset = value }
+                                    onNext()
+                                    dragOffset = 0f
+                                }
+                                retreat -> {
+                                    animate(
+                                        initialValue = dragOffset,
+                                        targetValue = swipeOutPx,
+                                        animationSpec = tween(140),
+                                    ) { value, _ -> dragOffset = value }
+                                    onPrevious()
+                                    dragOffset = 0f
+                                }
+                                else -> animate(
+                                    initialValue = dragOffset,
+                                    targetValue = 0f,
+                                    animationSpec = tween(180),
+                                ) { value, _ -> dragOffset = value }
+                            }
+                        },
+                    )
+                    .graphicsLayer { translationY = dragOffset },
             ) {
-                Icon(
-                    painter = painterResource(LucideR.drawable.lucide_ic_calendar_days),
-                    contentDescription = null,
-                    tint = Color.White.copy(alpha = 0.65f),
-                    modifier = Modifier.size(if (large) 16.dp else 14.dp),
-                )
-                Text(
-                    text = stringResource(R.string.calendar_up_next),
-                    style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.2.sp),
-                    color = Color.White.copy(alpha = 0.65f),
-                    maxLines = 1,
-                )
-            }
-
-            PrimaryEvent(row = rows.first(), size = size)
-
-            rows.drop(1).forEach { row ->
-                HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
-                SecondaryEvent(row = row, size = size)
+                AnimatedContent(
+                    targetState = current,
+                    transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) },
+                    label = "calendarCard",
+                ) { row ->
+                    CalendarCardContent(row = row, size = size)
+                }
             }
         }
     }
 }
 
-/** Der nächste Termin: der Titel trägt die Karte, die Uhrzeit steht als Overline darüber. */
 @Composable
-private fun PrimaryEvent(row: CalendarCardRow, size: OverlaySize) {
+private fun CalendarCardContent(row: CalendarCardRow, size: OverlaySize) {
+    val large = size == OverlaySize.Large
     val title = row.title
-    val timeStyle = if (title == null) {
-        size.primaryTitleStyle()
-    } else {
-        MaterialTheme.typography.labelLarge
-    }
-    Surface(
-        shape = MaterialTheme.shapes.large,
-        color = Color.White.copy(alpha = 0.1f),
-        modifier = Modifier.fillMaxWidth(),
+    Column(
+        modifier = Modifier.padding(
+            horizontal = if (large) 18.dp else 14.dp,
+            vertical = if (large) 16.dp else 12.dp,
+        ),
+        verticalArrangement = Arrangement.spacedBy(if (large) 10.dp else 8.dp),
     ) {
-        Column(
-            modifier = Modifier.padding(
-                horizontal = if (size == OverlaySize.Large) 14.dp else 12.dp,
-                vertical = if (size == OverlaySize.Large) 14.dp else 10.dp,
-            ),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
+            Icon(
+                painter = painterResource(LucideR.drawable.lucide_ic_calendar_days),
+                contentDescription = null,
+                tint = Color.White.copy(alpha = 0.65f),
+                modifier = Modifier.size(if (large) 16.dp else 14.dp),
+            )
             Text(
-                text = row.time,
-                style = timeStyle.copy(fontFeatureSettings = "tnum"),
-                color = if (title == null) Color.White else Color.White.copy(alpha = 0.72f),
+                text = row.date,
+                style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                color = Color.White.copy(alpha = 0.72f),
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
             )
             if (title != null) {
                 Text(
-                    text = title,
-                    style = size.primaryTitleStyle(),
-                    color = Color.White,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+                    text = row.time,
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontWeight = FontWeight.SemiBold,
+                        fontFeatureSettings = "tnum",
+                    ),
+                    color = Color.White.copy(alpha = 0.92f),
+                    maxLines = 1,
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun SecondaryEvent(row: CalendarCardRow, size: OverlaySize) {
-    val title = row.title
-    // Ohne Titel ist die Uhrzeit der Inhalt und rückt eine Stufe hoch.
-    val timeStyle = if (title == null) {
-        MaterialTheme.typography.labelLarge
-    } else {
-        MaterialTheme.typography.labelMedium
-    }
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = row.time,
-            style = timeStyle.copy(fontFeatureSettings = "tnum"),
-            color = Color.White.copy(alpha = if (title == null) 0.9f else 0.7f),
-            maxLines = 1,
-        )
         if (title != null) {
             Text(
                 text = title,
-                style = when (size) {
-                    OverlaySize.Compact -> MaterialTheme.typography.bodyMedium
-                    OverlaySize.Regular, OverlaySize.Large -> MaterialTheme.typography.bodyLarge
-                },
-                color = Color.White.copy(alpha = 0.95f),
-                maxLines = 1,
+                style = size.primaryTitleStyle(),
+                color = Color.White,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
+            )
+        } else {
+            Text(
+                text = row.time,
+                style = size.primaryTitleStyle().copy(fontFeatureSettings = "tnum"),
+                color = Color.White,
+                maxLines = 1,
             )
         }
     }
@@ -772,8 +861,6 @@ private fun OverlaySize.primaryTitleStyle(): TextStyle = when (this) {
     OverlaySize.Compact -> MaterialTheme.typography.titleLargeEmphasized
     OverlaySize.Regular, OverlaySize.Large -> MaterialTheme.typography.headlineSmallEmphasized
 }
-
-private const val CALENDAR_CARD_WINDOW_HOURS = 24L
 
 private fun app.atrium.core.model.WeatherKind.iconRes(isDay: Boolean): Int = when (this) {
     app.atrium.core.model.WeatherKind.CLEAR ->

@@ -98,6 +98,12 @@ class AppSettingsTest {
     }
 
     @Test
+    fun calendarMaxEventsChoices_coverOneToFive() {
+        assertEquals(listOf(1, 2, 3, 4, 5), AppSettings.calendarMaxEventsChoices)
+        assertTrue(AppSettings().calendarMaxEvents in AppSettings.calendarMaxEventsChoices)
+    }
+
+    @Test
     fun displayIntervalChoices_spanFiveSecondsToTenMinutes() {
         assertEquals(5, AppSettings.displayIntervalChoices.first())
         assertEquals(600, AppSettings.displayIntervalChoices.last())
