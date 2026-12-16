@@ -19,6 +19,20 @@
     <string name="player_cd_pause_play">Pause/Wiedergabe</string>
     <string name="player_cd_next">Weiter</string>
     <string name="player_cd_settings">Einstellungen</string>
+    <string name="player_cd_albums">Alben</string>
+    <string name="player_albums_title">Alben</string>
+    <string name="player_albums_playing">Spiele %1$s</string>
+    <string name="player_albums_back">Alle Fotos</string>
+    <string name="player_albums_empty">Noch keine Alben</string>
+    <string name="player_albums_empty_hint">Lege in Immich ein Album an, um es hier auf Abruf abzuspielen.</string>
+    <plurals name="player_albums_count">
+        <item quantity="one">%d Album</item>
+        <item quantity="other">%d Alben</item>
+    </plurals>
+    <plurals name="player_albums_asset_count">
+        <item quantity="one">%d Element</item>
+        <item quantity="other">%d Elemente</item>
+    </plurals>
     <string name="player_swipe_hint">Nach links oder rechts wischen, um das Foto zu wechseln</string>
     <string name="source_badge_favorite">Favorit</string>
     <string name="source_badge_album">Album</string>
