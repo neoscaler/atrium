@@ -1,0 +1,3 @@
+New: player: Make the calendar card title first
+New: player: Show upcoming calendar events as a card above the clock
+Maintenance: readme: Add slideshow animation to the intro
