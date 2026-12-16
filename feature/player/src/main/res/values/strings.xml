@@ -46,4 +46,7 @@
         <item quantity="other">%d years ago</item>
     </plurals>
     <string name="calendar_all_day">All day</string>
+    <string name="calendar_position">%1$d / %2$d</string>
+    <string name="calendar_next_event">Next event</string>
+    <string name="calendar_previous_event">Previous event</string>
 </resources>

@@ -75,6 +75,7 @@ class CalendarCardTest {
         composeRule.onNodeWithText("First event").assertExists()
         composeRule.onNodeWithText("11:15", substring = true).assertExists()
         composeRule.onNodeWithText("Nov", substring = true).assertExists()
+        composeRule.onNodeWithText("1 / 3").assertExists()
 
         composeRule.onNodeWithText("First event").performTouchInput {
             swipe(start = center, end = Offset(center.x, center.y - 300f), durationMillis = 200)
@@ -83,6 +84,7 @@ class CalendarCardTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Second event").assertExists()
         composeRule.onNodeWithText("First event").assertDoesNotExist()
+        composeRule.onNodeWithText("2 / 3").assertExists()
 
         composeRule.onNodeWithText("Second event").performTouchInput {
             swipe(start = center, end = Offset(center.x, center.y + 300f), durationMillis = 200)

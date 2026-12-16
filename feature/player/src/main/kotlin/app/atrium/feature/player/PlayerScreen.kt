@@ -454,7 +454,7 @@ fun PlayerScreen(
                     )
                     .padding(horizontal = horizontalInset)
                     .padding(
-                        top = verticalInset + if (compact && showTopBar) 44.dp else 0.dp,
+                        top = verticalInset + if (compact) 44.dp else 0.dp,
                         bottom = verticalInset,
                     )
                     .burnInDrift(state.settings.burnInProtectionEnabled),
