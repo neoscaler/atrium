@@ -1,0 +1,6 @@
+atrium 1.2.0 refines the calendar stack and its swipe behavior.
+
+* More breathing room inside the calendar cards and slightly wider cards so date, time and pills never truncate
+* Swiping switches events immediately with a short slide and fade instead of flashing empty dark cards
+* The stack wraps around: all selected events stay stacked and swiping always advances one event, even past the last
+* In the screensaver the card stays clear of the Android top gesture zone, so swiping no longer pulls down quick settings
