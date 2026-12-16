@@ -112,13 +112,16 @@ jobs:
             -n atrium-test -k "system-images;android-36;google_apis;x86_64" \
             --device pixel_6 --force
           "$ANDROID_HOME/emulator/emulator" -avd atrium-test \
-            -no-window -no-audio -no-boot-anim -no-snapshot \
+            -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics \
             -gpu swiftshader_indirect -camera-back none -enable-kvm \
             > "$RUNNER_TEMP/emulator.log" 2>&1 &
           EMULATOR_PID=$!
           trap 'kill "$EMULATOR_PID" 2>/dev/null || true' EXIT
           export ADB="$ANDROID_HOME/platform-tools/adb"
-          timeout 120 "$ADB" wait-for-device
+          if ! timeout 600 "$ADB" wait-for-device; then
+            cat "$RUNNER_TEMP/emulator.log" >&2
+            exit 1
+          fi
           timeout 600 bash -c 'until [ "$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
           "$ADB" shell input keyevent 82 || true
           ./gradlew :app:connectedDebugAndroidTest --no-daemon
