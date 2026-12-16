@@ -3,6 +3,7 @@ package app.atrium
 import android.content.Intent
 import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -82,6 +83,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         handleDeepLink(intent)
         enableEdgeToEdge()
+        // App mode keeps the panel awake while foreground; the dream is managed by the system.
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val initialThemeMode = appearanceHint.themeMode
         val initialDark = initialThemeMode.isDark(resources.configuration.isDarkTheme())
         window.setBackgroundDrawable(ColorDrawable(AtriumWindowBackground.of(initialDark)))

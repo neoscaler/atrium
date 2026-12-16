@@ -1,5 +1,6 @@
 package app.atrium.feature.player
 
+import android.os.SystemClock
 import androidx.annotation.OptIn
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
@@ -44,6 +45,7 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.composables.icons.lucide.R as LucideR
+import kotlinx.coroutines.delay
 
 /** Subtle fade-in when Coil delivers the bitmap (AsyncImage has none built in). */
 private const val LOAD_FADE_MS = 300
@@ -255,6 +257,21 @@ fun AssetVideo(
     // Nachtmodus hält das Video an, statt es hinter dem schwarzen Overlay weiterzudekodieren.
     LaunchedEffect(paused) {
         if (paused) exoPlayer.pause() else exoPlayer.play()
+    }
+    val stallWatchdog = remember(asset.id) { VideoStallWatchdog() }
+    LaunchedEffect(asset.id, paused, exoPlayer) {
+        if (paused) return@LaunchedEffect
+        stallWatchdog.reset(SystemClock.elapsedRealtime())
+        while (true) {
+            delay(VIDEO_WATCHDOG_POLL_MS)
+            val now = SystemClock.elapsedRealtime()
+            if (stallWatchdog.onSample(exoPlayer.currentPosition, now)) {
+                loadError = true
+                AppLogger.e("Player", "video stalled: ${asset.videoUrl}")
+                onSkipped()
+                break
+            }
+        }
     }
 }
 
