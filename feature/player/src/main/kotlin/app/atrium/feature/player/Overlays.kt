@@ -2,7 +2,6 @@ package app.atrium.feature.player
 
 import android.text.format.DateFormat as AndroidDateFormat
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateDpAsState
@@ -10,6 +9,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.gestures.Orientation
@@ -686,6 +686,7 @@ private const val CALENDAR_CARD_WINDOW_HOURS = 24L
 private val CALENDAR_SWIPE_THRESHOLD = 48.dp
 private val CALENDAR_SWIPE_VELOCITY_THRESHOLD = 420.dp
 private val CALENDAR_SWIPE_OUT = 140.dp
+private val CALENDAR_DRAG_VISUAL = 24.dp
 private val CALENDAR_PEEK_HINT = 4.dp
 
 @Composable
@@ -703,9 +704,9 @@ private fun CalendarCardStack(
     val density = LocalDensity.current
     val shape = MaterialTheme.shapes.extraLarge
     val cardWidth = when (size) {
-        OverlaySize.Compact -> 248.dp
-        OverlaySize.Regular -> 288.dp
-        OverlaySize.Large -> 344.dp
+        OverlaySize.Compact -> 260.dp
+        OverlaySize.Regular -> 300.dp
+        OverlaySize.Large -> 352.dp
     }
     val peek = when (size) {
         OverlaySize.Compact -> 12.dp
@@ -726,15 +727,16 @@ private fun CalendarCardStack(
     val velocityThresholdPx = with(density) { CALENDAR_SWIPE_VELOCITY_THRESHOLD.toPx() }
     val swipeOutPx = with(density) { CALENDAR_SWIPE_OUT.toPx() }
     val peekPx = with(density) { peek.toPx() }
+    val visualLimitPx = with(density) { CALENDAR_DRAG_VISUAL.toPx() }
     val hintPx = with(density) { CALENDAR_PEEK_HINT.toPx() }
     var dragOffset by remember { mutableFloatStateOf(0f) }
     var cardHeightPx by remember { mutableIntStateOf(0) }
     var hasSwiped by remember { mutableStateOf(false) }
+    var swipeDirection by remember { mutableIntStateOf(1) }
     val cardHeight = with(density) { cardHeightPx.toDp() }
     val hintLift = remember { Animatable(0f) }
     val settleSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
 
-    LaunchedEffect(current.id) { dragOffset = 0f }
     LaunchedEffect(totalCount, hasSwiped) {
         if (totalCount > 1 && !hasSwiped) {
             try {
@@ -750,6 +752,7 @@ private fun CalendarCardStack(
         dragOffset = (dragOffset + delta).coerceIn(-swipeOutPx, swipeOutPx)
     }
     val dragFraction = (dragOffset / swipeOutPx).coerceIn(-1f, 1f)
+    val visualOffset = dragFraction * visualLimitPx
     val upProgress = (-dragFraction).coerceIn(0f, 1f)
     val dragMagnitude = abs(dragFraction)
 
@@ -807,7 +810,6 @@ private fun CalendarCardStack(
                 modifier = Modifier
                     .fillMaxWidth()
                     .shadow(elevation = if (size == OverlaySize.Large) 16.dp else 10.dp, shape = shape, clip = false)
-                    .animateContentSize(animationSpec = tween(180))
                     .onSizeChanged { cardHeightPx = it.height }
                     .then(cardSemantics)
                     .draggable(
@@ -821,22 +823,14 @@ private fun CalendarCardStack(
                                 (dragOffset > thresholdPx || velocity > velocityThresholdPx)
                             when {
                                 advance -> {
-                                    animate(
-                                        initialValue = dragOffset,
-                                        targetValue = -swipeOutPx,
-                                        animationSpec = settleSpec,
-                                    ) { value, _ -> dragOffset = value }
-                                    onNext()
+                                    swipeDirection = 1
                                     dragOffset = 0f
+                                    onNext()
                                 }
                                 retreat -> {
-                                    animate(
-                                        initialValue = dragOffset,
-                                        targetValue = swipeOutPx,
-                                        animationSpec = settleSpec,
-                                    ) { value, _ -> dragOffset = value }
-                                    onPrevious()
+                                    swipeDirection = -1
                                     dragOffset = 0f
+                                    onPrevious()
                                 }
                                 else -> animate(
                                     initialValue = dragOffset,
@@ -847,15 +841,21 @@ private fun CalendarCardStack(
                         },
                     )
                     .graphicsLayer {
-                        translationY = dragOffset
-                        scaleX = 1f - dragMagnitude * 0.04f
+                        translationY = visualOffset
+                        scaleX = 1f - dragMagnitude * 0.03f
                         scaleY = scaleX
-                        alpha = 1f - dragMagnitude * 0.22f
                     },
             ) {
                 AnimatedContent(
                     targetState = current,
-                    transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) },
+                    transitionSpec = {
+                        val direction = if (swipeDirection > 0) 1 else -1
+                        val enter = fadeIn(tween(150)) +
+                            slideInVertically(tween(210)) { height -> direction * height / 5 }
+                        val exit = fadeOut(tween(90)) +
+                            slideOutVertically(tween(170)) { height -> -direction * height / 5 }
+                        enter togetherWith exit
+                    },
                     label = "calendarCard",
                 ) { row ->
                     CalendarCardContent(
@@ -882,11 +882,11 @@ private fun CalendarCardContent(
     Column(
         modifier = Modifier.padding(
             horizontal = when (size) {
-                OverlaySize.Compact -> 12.dp
-                OverlaySize.Regular -> 14.dp
-                OverlaySize.Large -> 18.dp
+                OverlaySize.Compact -> 16.dp
+                OverlaySize.Regular -> 18.dp
+                OverlaySize.Large -> 22.dp
             },
-            vertical = if (large) 16.dp else 12.dp,
+            vertical = if (large) 20.dp else 14.dp,
         ),
         verticalArrangement = Arrangement.spacedBy(if (large) 10.dp else 8.dp),
     ) {

@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.media3.exoplayer.ExoPlayer
 import app.atrium.core.common.AppDispatchers
@@ -171,6 +172,9 @@ class AtriumDream : DreamService() {
                             viewModel = playerViewModel,
                             // Der Dream zeichnet seine eigene Uhr über schwarzem Grund.
                             sleepOverlay = false,
+                            // Keep the calendar stack clear of the system top gesture zone
+                            // (swiping there otherwise pulls down quick settings in the dream).
+                            calendarTopInset = 32.dp,
                         )
                         AnimatedVisibility(
                             visible = nightMode,

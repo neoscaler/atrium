@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.Icon
@@ -104,6 +105,7 @@ fun PlayerScreen(
     exoPlayer: ExoPlayer,
     viewModel: PlayerViewModel = hiltViewModel(),
     sleepOverlay: Boolean = true,
+    calendarTopInset: androidx.compose.ui.unit.Dp = 0.dp,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     // Antippen weckt aus dem Schlafffenster für 30 s, danach wieder schwarz. Im Dream
@@ -454,10 +456,11 @@ fun PlayerScreen(
                     )
                     .padding(horizontal = horizontalInset)
                     .padding(
-                        top = verticalInset + if (compact) 44.dp else 0.dp,
+                        top = verticalInset + (if (compact) 44.dp else 0.dp) + calendarTopInset,
                         bottom = verticalInset,
                     )
-                    .burnInDrift(state.settings.burnInProtectionEnabled),
+                    .burnInDrift(state.settings.burnInProtectionEnabled)
+                    .systemGestureExclusion(),
             )
         }
 
