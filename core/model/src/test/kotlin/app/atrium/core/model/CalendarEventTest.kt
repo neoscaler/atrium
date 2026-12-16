@@ -84,23 +84,6 @@ class CalendarEventTest {
     }
 
     @Test
-    fun `twelve day window includes later events and drops the day after`() {
-        val soon = timed(1, "2024-11-21T09:00:00Z")
-        val nextWeek = timed(2, "2024-11-28T10:00:00Z")
-        val tooLate = timed(3, "2024-12-04T10:00:00Z")
-
-        val visible = upcomingEvents(
-            listOf(soon, nextWeek, tooLate),
-            now,
-            now.plus(Duration.ofDays(12)),
-            zone,
-            max = 5,
-        )
-
-        assertEquals(listOf(1L, 2L), visible.map { it.id })
-    }
-
-    @Test
     fun `recurring instances stay distinct rows`() {
         val first = timed(11, "2024-11-21T09:00:00Z", minutes = 30)
         val second = timed(12, "2024-11-21T10:00:00Z", minutes = 30)

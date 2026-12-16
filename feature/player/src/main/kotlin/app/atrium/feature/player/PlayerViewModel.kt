@@ -111,7 +111,7 @@ class PlayerViewModel @Inject constructor(
     companion object {
         const val WEATHER_REFRESH_MS = 10 * 60 * 1000L
         const val CALENDAR_REFRESH_MS = 15 * 60 * 1000L
-        const val CALENDAR_WINDOW_DAYS = 12L
+        const val CALENDAR_WINDOW_HOURS = 24L
         const val ERROR_RETRY_MS = 30_000L
         /** Next page is requested this many slides before the end of the list. */
         const val APPEND_THRESHOLD = 20
@@ -238,7 +238,7 @@ class PlayerViewModel @Inject constructor(
         if (now - lastCalendarLoad < CALENDAR_REFRESH_MS) return
         lastCalendarLoad = now
         val from = Instant.ofEpochMilli(now)
-        val to = from.plus(Duration.ofDays(CALENDAR_WINDOW_DAYS))
+        val to = from.plus(Duration.ofHours(CALENDAR_WINDOW_HOURS))
         val calendarIds = s.settings.calendarIds
         viewModelScope.launch(dispatchers.io) {
             calendarRepository.upcoming(from, to, calendarIds)

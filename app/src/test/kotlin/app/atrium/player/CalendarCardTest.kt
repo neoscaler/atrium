@@ -53,8 +53,8 @@ class CalendarCardTest {
     fun `swiping up advances through the stack and down returns`() {
         val events = listOf(
             event(1, "First event", LocalDateTime.of(2024, 11, 21, 11, 15)),
-            event(2, "Second event", LocalDateTime.of(2024, 11, 22, 10, 0)),
-            event(3, "Third event", LocalDateTime.of(2024, 11, 23, 10, 0)),
+            event(2, "Second event", LocalDateTime.of(2024, 11, 21, 18, 0)),
+            event(3, "Third event", LocalDateTime.of(2024, 11, 22, 8, 0)),
         )
         composeRule.setContent {
             CompositionLocalProvider(LocalClock provides { LocalDateTime.of(2024, 11, 21, 9, 41) }) {

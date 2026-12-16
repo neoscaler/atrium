@@ -155,12 +155,12 @@ feature/dream   DreamsService host (same player as app mode)
   toggle is switched on, same rationale flow). That covers Google, local and CalDAV calendars (DAVx5)
   in one path — no OAuth, no ICS, no own RRULE engine, and the provider expands recurrences. Cancelled
   and self-declined instances are filtered in the query; `Instances` needs a begin/end path, so the
-  player asks for a 12-day window every 15 min (like weather) and the card re-derives its stack from a
+  player asks for a 24 h window every 15 min (like weather) and the card re-derives its stack from a
   local 30 s tick. Empty `calendarIds` means all visible calendars; a missing permission yields an
   empty list, never an error. The card is a translucent photo overlay (black + white type, the
   documented exception) in the top right, hidden in duo cells and absent when nothing is upcoming.
   It shows one open card at a time with date, time and title; up to 5 events (`calendarMaxEvents`
-  1..5) from the next 12 days sit behind it as stylized stacked cards peeking above, and a vertical
+  1..5) from the next 24 hours sit behind it as stylized stacked cards peeking above, and a vertical
   swipe moves through the stack. On Compact it drops below the top badge row to avoid overlap.
 - UI: Material 3 Expressive. One `TopAppBar` (back + logo + title) on every width, no navigation rail —
   settings has no sibling destinations, back is an action, not a destination.

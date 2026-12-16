@@ -579,7 +579,7 @@ fun WeatherOverlay(
 
 /**
  * Terminkarte: der nächste Termin steht offen, weitere Karten aus den nächsten
- * zwölf Tagen stecken gestapelt dahinter und lassen sich per Wischen durchblättern.
+ * 24 Stunden stecken gestapelt dahinter und lassen sich per Wischen durchblättern.
  * Der Takt liegt hier, damit eine Karte von selbst verschwindet, wenn ihr Termin
  * endet; die Auswahl selbst bleibt reine Logik in [upcomingEvents].
  */
@@ -616,7 +616,7 @@ fun CalendarOverlay(
     val upcoming = upcomingEvents(
         events = events,
         now = instant,
-        until = instant.plus(Duration.ofDays(CALENDAR_CARD_WINDOW_DAYS)),
+        until = instant.plus(Duration.ofHours(CALENDAR_CARD_WINDOW_HOURS)),
         zone = zone,
         max = maxEvents,
     )
@@ -672,7 +672,7 @@ private data class CalendarCardRow(
     val title: String?,
 )
 
-private const val CALENDAR_CARD_WINDOW_DAYS = 12L
+private const val CALENDAR_CARD_WINDOW_HOURS = 24L
 private val CALENDAR_SWIPE_THRESHOLD = 48.dp
 private val CALENDAR_SWIPE_VELOCITY_THRESHOLD = 420.dp
 private val CALENDAR_SWIPE_OUT = 140.dp
