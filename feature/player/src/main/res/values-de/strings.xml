@@ -13,6 +13,7 @@
     <string name="player_error_unauthorized_title">API-Key ungültig</string>
     <string name="player_error_not_configured_title">Nicht eingerichtet</string>
     <string name="player_error_http_title">Serverfehler</string>
+    <string name="player_error_unsupported_server_title">Immich v3 nötig</string>
     <string name="player_error_unknown_title">Unerwarteter Fehler</string>
     <string name="player_cd_back">Zurück</string>
     <string name="player_cd_pause_play">Pause/Wiedergabe</string>

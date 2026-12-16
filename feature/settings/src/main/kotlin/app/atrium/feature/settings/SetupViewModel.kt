@@ -189,6 +189,7 @@ class SetupViewModel @Inject constructor(
                         AppError.Timeout -> context.getString(DesignR.string.error_timeout)
                         AppError.Unauthorized -> context.getString(DesignR.string.error_unauthorized)
                         is AppError.Http -> context.getString(DesignR.string.error_http, appError.statusCode)
+                        is AppError.UnsupportedServer -> context.getString(DesignR.string.error_server_version, appError.version)
                         AppError.NotConfigured -> context.getString(DesignR.string.error_not_configured)
                         is AppError.Unknown -> context.getString(R.string.vm_connection_failed, appError.message)
                     }

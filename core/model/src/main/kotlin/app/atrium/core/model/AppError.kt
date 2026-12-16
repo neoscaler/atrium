@@ -13,6 +13,7 @@ sealed class AppError(
     data object Timeout : AppError("Request timed out")
     data object Unauthorized : AppError("API key invalid, expired or missing scopes")
     data class Http(val statusCode: Int) : AppError("HTTP $statusCode")
+    data class UnsupportedServer(val version: String) : AppError("Immich v3+ required, server reports $version")
     data class Unknown(
         override val message: String,
         override val cause: Throwable? = null,

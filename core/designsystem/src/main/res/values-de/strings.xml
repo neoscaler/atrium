@@ -5,5 +5,6 @@
     <string name="error_unauthorized">API-Schlüssel ungültig oder abgelaufen — in den Einstellungen neu konfigurieren.</string>
     <string name="error_http">Server antwortete mit HTTP %1$d.</string>
     <string name="error_not_configured">Noch nicht konfiguriert — Einstellungen öffnen.</string>
+    <string name="error_server_version">Immich v3 oder neuer wird benötigt — Server meldet %1$s.</string>
     <string name="error_unknown">Fehler: %1$s</string>
 </resources>

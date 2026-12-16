@@ -62,7 +62,9 @@ internal fun AppErrorPanel(
                 icon = LucideR.drawable.lucide_ic_refresh_cw,
                 onClick = onRetry,
             )
-            if (error is AppError.Unauthorized || error is AppError.NotConfigured) {
+            if (error is AppError.Unauthorized || error is AppError.NotConfigured ||
+                error is AppError.UnsupportedServer
+            ) {
                 SecondaryAction(
                     text = stringResource(R.string.player_open_settings),
                     icon = LucideR.drawable.lucide_ic_settings,
@@ -267,5 +269,9 @@ private fun AppError.visual(): ErrorVisual = when (this) {
     AppError.Unauthorized -> ErrorVisual(R.string.player_error_unauthorized_title, LucideR.drawable.lucide_ic_key_round)
     AppError.NotConfigured -> ErrorVisual(R.string.player_error_not_configured_title, LucideR.drawable.lucide_ic_server_off)
     is AppError.Http -> ErrorVisual(R.string.player_error_http_title, LucideR.drawable.lucide_ic_server_crash)
+    is AppError.UnsupportedServer -> ErrorVisual(
+        R.string.player_error_unsupported_server_title,
+        LucideR.drawable.lucide_ic_server_off,
+    )
     is AppError.Unknown -> ErrorVisual(R.string.player_error_unknown_title, LucideR.drawable.lucide_ic_triangle_alert)
 }

@@ -5,5 +5,6 @@
     <string name="error_unauthorized">API key invalid or expired — reconfigure in Settings.</string>
     <string name="error_http">Server answered with HTTP %1$d.</string>
     <string name="error_not_configured">Not configured yet — open Settings.</string>
+    <string name="error_server_version">Immich v3 or newer is required — server reports %1$s.</string>
     <string name="error_unknown">Error: %1$s</string>
 </resources>

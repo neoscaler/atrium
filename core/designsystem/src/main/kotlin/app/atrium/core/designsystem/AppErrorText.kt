@@ -12,5 +12,6 @@ fun AppError.localizedText(): String = when (this) {
     AppError.Timeout -> stringResource(R.string.error_timeout)
     AppError.Unauthorized -> stringResource(R.string.error_unauthorized)
     is AppError.Http -> stringResource(R.string.error_http, statusCode)
+    is AppError.UnsupportedServer -> stringResource(R.string.error_server_version, version)
     is AppError.Unknown -> stringResource(R.string.error_unknown, message)
 }
