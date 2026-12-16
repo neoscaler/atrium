@@ -1,0 +1,7 @@
+atrium 1.1.0 gives the calendar card a cleaner M3 Expressive stack in the top right.
+
+* Calendar card shows one open event with later events from the next 24 hours stacked behind it
+* Swipe up or down through up to 5 events; choose 1 to 5 in Calendar settings
+* Each card shows the full date, time and title, plus an all-day pill and event counter
+* Refined stacked cards with tonal depth, larger typography and expressive swipe motion
+* Fixed compact placement below the top badge row; TalkBack can move between events
