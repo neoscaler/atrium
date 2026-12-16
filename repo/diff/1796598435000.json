@@ -1,15 +1,67 @@
 {
   "repo": {
-    "timestamp": 1797417946000
+    "timestamp": 1797420170000
   },
   "packages": {
     "io.github.neoscaler.atrium": {
       "metadata": {
-        "lastUpdated": 1797417942000
+        "lastUpdated": 1797420167000
       },
       "versions": {
+        "a5bda5df17db8edb8df2c9be331d1594d3eb455d1a40849eacb8215f58a10455": null,
         "41ae7783604ac429f86580885f03f458cf1baf432fa9a4980c86a53ce0dfee9d": null,
         "07d4f75f6ad8de91b519929f0cf5535cab14880cdc0918c7da339e84afccfdd3": null,
+        "b1d4d603ef09566c747ca139c0c52ce16636e1787b881e42f63cab9d11246685": {
+          "added": 1797420167000,
+          "file": {
+            "name": "/atrium-1.0.0.apk",
+            "sha256": "b1d4d603ef09566c747ca139c0c52ce16636e1787b881e42f63cab9d11246685",
+            "size": 6793950
+          },
+          "manifest": {
+            "nativecode": [
+              "arm64-v8a",
+              "armeabi-v7a"
+            ],
+            "versionName": "1.0.0",
+            "versionCode": 10000,
+            "usesSdk": {
+              "minSdkVersion": 28,
+              "targetSdkVersion": 36
+            },
+            "signer": {
+              "sha256": [
+                "cca35ce9afcd150bd17dc9925b260d8c761bc81fc22959a71b515ab57c723ac3"
+              ]
+            },
+            "usesPermission": [
+              {
+                "name": "android.permission.INTERNET"
+              },
+              {
+                "name": "android.permission.ACCESS_NETWORK_STATE"
+              },
+              {
+                "name": "android.permission.CAMERA"
+              },
+              {
+                "name": "android.permission.READ_CALENDAR"
+              },
+              {
+                "name": "android.permission.ACCESS_FINE_LOCATION"
+              },
+              {
+                "name": "android.permission.ACCESS_COARSE_LOCATION"
+              },
+              {
+                "name": "android.permission.WAKE_LOCK"
+              },
+              {
+                "name": "io.github.neoscaler.atrium.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+              }
+            ]
+          }
+        },
         "1d5925e8991717b943c17c8f68456bd8ebb82f78ef129e7df2689e4776d62d88": {
           "added": 1797417942000,
           "file": {
