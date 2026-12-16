@@ -1,14 +1,66 @@
 {
   "repo": {
-    "timestamp": 1797454451000
+    "timestamp": 1797456918000
   },
   "packages": {
     "io.github.neoscaler.atrium": {
       "metadata": {
-        "lastUpdated": 1797454447000
+        "lastUpdated": 1797456914000
       },
       "versions": {
+        "1d5925e8991717b943c17c8f68456bd8ebb82f78ef129e7df2689e4776d62d88": null,
         "fd4c8f278c614e8ccfd85b22e487252332ec3b474ce8c963a435bc4022e01a66": null,
+        "d3fc8182a682f6c9092ee56abba8318b253902e35268783b8303fad120daaccc": {
+          "added": 1797456914000,
+          "file": {
+            "name": "/atrium-1.2.0.apk",
+            "sha256": "d3fc8182a682f6c9092ee56abba8318b253902e35268783b8303fad120daaccc",
+            "size": 6811218
+          },
+          "manifest": {
+            "nativecode": [
+              "arm64-v8a",
+              "armeabi-v7a"
+            ],
+            "versionName": "1.2.0",
+            "versionCode": 10200,
+            "usesSdk": {
+              "minSdkVersion": 28,
+              "targetSdkVersion": 36
+            },
+            "signer": {
+              "sha256": [
+                "cca35ce9afcd150bd17dc9925b260d8c761bc81fc22959a71b515ab57c723ac3"
+              ]
+            },
+            "usesPermission": [
+              {
+                "name": "android.permission.INTERNET"
+              },
+              {
+                "name": "android.permission.ACCESS_NETWORK_STATE"
+              },
+              {
+                "name": "android.permission.CAMERA"
+              },
+              {
+                "name": "android.permission.READ_CALENDAR"
+              },
+              {
+                "name": "android.permission.ACCESS_FINE_LOCATION"
+              },
+              {
+                "name": "android.permission.ACCESS_COARSE_LOCATION"
+              },
+              {
+                "name": "android.permission.WAKE_LOCK"
+              },
+              {
+                "name": "io.github.neoscaler.atrium.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+              }
+            ]
+          }
+        },
         "6e6fb59b8cb144fd44f524c7cfce3fdad532749278a51f44db733e26315b70f8": {
           "added": 1797454447000,
           "file": {
