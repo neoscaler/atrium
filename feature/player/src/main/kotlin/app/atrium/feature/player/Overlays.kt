@@ -661,14 +661,18 @@ fun CalendarOverlay(
         current = rows[selectedIndex],
         position = selectedIndex,
         totalCount = rows.size,
-        canPrevious = selectedIndex > 0,
-        canNext = selectedIndex < rows.lastIndex,
+        canPrevious = rows.size > 1,
+        canNext = rows.size > 1,
         size = size,
         onNext = {
-            rows.getOrNull(selectedIndex + 1)?.let { selectedId = it.id }
+            if (rows.size > 1) {
+                selectedId = rows[(selectedIndex + 1) % rows.size].id
+            }
         },
         onPrevious = {
-            rows.getOrNull(selectedIndex - 1)?.let { selectedId = it.id }
+            if (rows.size > 1) {
+                selectedId = rows[(selectedIndex - 1 + rows.size) % rows.size].id
+            }
         },
         modifier = modifier,
     )
@@ -718,7 +722,7 @@ private fun CalendarCardStack(
         OverlaySize.Regular -> 8.dp
         OverlaySize.Large -> 10.dp
     }
-    val behindCount = totalCount - position - 1
+    val behindCount = if (totalCount > 1) totalCount - 1 else 0
     val stackPeek by animateDpAsState(
         targetValue = peek * behindCount,
         label = "calendarStackPeek",
@@ -815,6 +819,7 @@ private fun CalendarCardStack(
                     .draggable(
                         state = dragState,
                         orientation = Orientation.Vertical,
+                        enabled = totalCount > 1,
                         onDragStarted = { hasSwiped = true },
                         onDragStopped = { velocity ->
                             val advance = canNext &&

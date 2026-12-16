@@ -87,10 +87,27 @@ class CalendarCardTest {
         composeRule.onNodeWithText("2 / 3").assertExists()
 
         composeRule.onNodeWithText("Second event").performTouchInput {
-            swipe(start = center, end = Offset(center.x, center.y + 300f), durationMillis = 200)
+            swipe(start = center, end = Offset(center.x, center.y - 300f), durationMillis = 200)
+        }
+        composeRule.mainClock.advanceTimeBy(500)
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Third event").assertExists()
+        composeRule.onNodeWithText("3 / 3").assertExists()
+
+        composeRule.onNodeWithText("Third event").performTouchInput {
+            swipe(start = center, end = Offset(center.x, center.y - 300f), durationMillis = 200)
         }
         composeRule.mainClock.advanceTimeBy(500)
         composeRule.waitForIdle()
         composeRule.onNodeWithText("First event").assertExists()
+        composeRule.onNodeWithText("1 / 3").assertExists()
+
+        composeRule.onNodeWithText("First event").performTouchInput {
+            swipe(start = center, end = Offset(center.x, center.y + 300f), durationMillis = 200)
+        }
+        composeRule.mainClock.advanceTimeBy(500)
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Third event").assertExists()
+        composeRule.onNodeWithText("3 / 3").assertExists()
     }
 }

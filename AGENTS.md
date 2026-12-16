@@ -161,7 +161,8 @@ feature/dream   DreamsService host (same player as app mode)
   documented exception) in the top right, hidden in duo cells and absent when nothing is upcoming.
   It shows one open card at a time with date, time and title; up to 5 events (`calendarMaxEvents`
   1..5) from the next 24 hours sit behind it as stylized stacked cards peeking above, and a vertical
-  swipe moves through the stack. On Compact it drops below the top badge row to avoid overlap.
+  swipe moves through the stack in a wrap-around cycle, so all selected cards stay stacked
+  behind the open one. On Compact it drops below the top badge row to avoid overlap.
 - UI: Material 3 Expressive. One `TopAppBar` (back + logo + title) on every width, no navigation rail —
   settings has no sibling destinations, back is an action, not a destination.
   Tablet (expanded): section cards in two columns (max 1200 dp); phone: single column (max 840 dp).
