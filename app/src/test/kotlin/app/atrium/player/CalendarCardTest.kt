@@ -16,8 +16,11 @@ import app.atrium.core.model.CalendarEvent
 import app.atrium.feature.player.CalendarOverlay
 import app.atrium.feature.player.LocalClock
 import app.atrium.feature.player.OverlaySize
+import java.time.Duration
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
+import java.time.ZoneOffset
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -109,5 +112,39 @@ class CalendarCardTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Third event").assertExists()
         composeRule.onNodeWithText("3 / 3").assertExists()
+    }
+
+    @Test
+    fun `multi-day all-day event shows the remaining last day, not the past start`() {
+        // Tuesday to Thursday all-day event, viewed on Wednesday evening.
+        val start = LocalDate.of(2024, 11, 19).atStartOfDay(ZoneOffset.UTC).toInstant()
+        val trip = CalendarEvent(
+            id = 1,
+            title = "Trip",
+            start = start,
+            end = start.plus(Duration.ofDays(3)),
+            allDay = true,
+        )
+        composeRule.setContent {
+            CompositionLocalProvider(
+                LocalClock provides { LocalDateTime.of(2024, 11, 20, 20, 0) },
+            ) {
+                AtriumTheme(darkTheme = true) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopEnd) {
+                        CalendarOverlay(
+                            events = listOf(trip),
+                            size = OverlaySize.Regular,
+                            maxEvents = 5,
+                            hideTitles = false,
+                        )
+                    }
+                }
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Until Thu").assertExists()
+        composeRule.onNodeWithText("All day").assertExists()
+        composeRule.onNodeWithText("Tue", substring = true).assertDoesNotExist()
     }
 }

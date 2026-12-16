@@ -73,6 +73,7 @@ import app.atrium.core.model.MediaAsset
 import app.atrium.core.model.MediaSourceKind
 import app.atrium.core.model.TemperatureUnit
 import app.atrium.core.model.WeatherNow
+import app.atrium.core.model.allDayEnd
 import app.atrium.core.model.allDayStart
 import app.atrium.core.model.clockSuffixPattern
 import app.atrium.core.model.clockTimePattern
@@ -618,6 +619,9 @@ fun CalendarOverlay(
     val dateFormatter = remember(locale) {
         DateTimeFormatter.ofPattern("EEE, d. MMM", locale)
     }
+    val weekdayFormatter = remember(locale) {
+        DateTimeFormatter.ofPattern("EEE", locale)
+    }
     val zone = remember { ZoneId.systemDefault() }
     val instant = now.atZone(zone).toInstant()
     val upcoming = upcomingEvents(
@@ -630,10 +634,27 @@ fun CalendarOverlay(
     if (upcoming.isEmpty()) return
 
     val allDayText = stringResource(R.string.calendar_all_day)
+    val allDayUntilFormat = stringResource(R.string.calendar_all_day_until)
+    val allDayRangeFormat = stringResource(R.string.calendar_all_day_range)
+    val today = now.toLocalDate()
     val rows = upcoming.map { event ->
         val startDay = event.allDayStart
         val date = if (startDay != null) {
-            startDay.format(dateFormatter)
+            val lastDay = (event.allDayEnd ?: startDay.plusDays(1)).minusDays(1)
+            when {
+                !startDay.isAfter(today) -> {
+                    if (lastDay == today) {
+                        today.format(dateFormatter)
+                    } else {
+                        allDayUntilFormat.format(lastDay.format(weekdayFormatter))
+                    }
+                }
+                startDay == lastDay -> startDay.format(dateFormatter)
+                else -> allDayRangeFormat.format(
+                    startDay.format(weekdayFormatter),
+                    lastDay.format(weekdayFormatter),
+                )
+            }
         } else {
             event.start.atZone(zone).toLocalDate().format(dateFormatter)
         }
