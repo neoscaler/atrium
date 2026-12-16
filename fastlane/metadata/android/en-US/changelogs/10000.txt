@@ -1,0 +1,7 @@
+atrium 1.0 is ready for the dock.
+
+* App mode keeps the screen awake instead of falling asleep to the lock screen
+* A stalled video is skipped automatically so the slideshow never hangs
+* Setup rejects Immich servers older than v3 with a clear message
+* Restoring a backup no longer fails on the encrypted server key
+* Complete German translations for the album browser and appearance settings

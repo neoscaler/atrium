@@ -275,7 +275,11 @@ jobs:
           PY
 
           mkdir -p "$(dirname "$CHANGELOG")"
-          cp "$RUNNER_TEMP/changelog.txt" "$CHANGELOG"
+          if [ -s "$CHANGELOG" ]; then
+            echo "Keeping curated changelog $CHANGELOG"
+          else
+            cp "$RUNNER_TEMP/changelog.txt" "$CHANGELOG"
+          fi
 
           git config user.name "atrium release"
           git config user.email "release@users.noreply.github.com"
