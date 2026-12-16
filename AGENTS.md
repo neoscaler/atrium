@@ -40,6 +40,7 @@ core/media      ImmichMediaFactory: Coil ImageLoader + Media3 DataSource with x-
 domain          Repository interfaces (SecureConfigRepository, AppSettingsRepository, ImmichRepository)
 data/immich     generated API client (src/generated, from official spec) + ImmichRepositoryImpl + Mapper
 data/weather    Open-Meteo (planned)
+data/calendar   Android calendar provider behind READ_CALENDAR: Google, local and CalDAV (sync adapter)
 data/settings   Repository implementations
 data/immich/codegen  own Gradle 9 build: Immich spec → Kotlin/Ktor client (see codegen/README.md)
 feature/settings  Setup (LAN scan, fields, QR scan, deep link, validateToken) + Settings (M3 Expressive, rail on tablets)
@@ -87,12 +88,12 @@ feature/dream   DreamsService (phase 5)
 - Memories: `searchMemories(type = ON_THIS_DAY)`, badge "N years ago"; shown as blocks, see above.
 - Features individually toggleable in Settings: Ken Burns, crossfade, clock, photo info
   (place & date, people, camera, description, each independent), memory badge, recent badge
-  (default off), weather, burn-in.
+  (default off), weather, calendar card, burn-in.
 - Presets `Calm / Balanced / Lively` set only interval, video mix and memory cadence; sources,
   exclusions and night stay untouched.
 - Settings IA: six cards (`What plays`, `Timing & motion`, `Screensaver & night`, `Overlays`,
   `Appearance`, `Server`); phone order as listed, tablet splits into those two columns. Sub-pages are
-  `Source`, `Exclusions`, `Mix` (single level, `SettingsStep`). Shared picker UI lives in
+  `Source`, `Exclusions`, `Mix`, `Calendar` (single level, `SettingsStep`). Shared picker UI lives in
   `PickerComponents.kt`, cards in `SettingsSections.kt`. The Mix card detail is a cadence sentence
   ("Photos 30 s · video ≈ every 25 min · memories ≈ hourly"), never percentages.
 - Pool exclusions live on one page: year cutoff, minimum rating, excluded albums/people/tags.
@@ -142,6 +143,16 @@ feature/dream   DreamsService (phase 5)
 - Weather always uses the **device location** (`ACCESS_FINE_LOCATION`/`ACCESS_COARSE_LOCATION` in
   `data:location` manifest). Runtime permission is requested when the Weather toggle is switched on
   (rationale on repeat denial, app-settings link on "don't ask again") — never at app start.
+- Calendar events come **only from the Android calendar provider** (`READ_CALENDAR`, requested when the
+  toggle is switched on, same rationale flow). That covers Google, local and CalDAV calendars (DAVx5)
+  in one path — no OAuth, no ICS, no own RRULE engine, and the provider expands recurrences. Cancelled
+  and self-declined instances are filtered in the query; `Instances` needs a begin/end path, so the
+  player asks for a 24 h window every 15 min (like weather) and the card re-derives its rows from a
+  local 30 s tick. Empty `calendarIds` means all visible calendars; a missing permission yields an
+  empty list, never an error. The card is a translucent photo overlay (black + white type, the
+  documented exception): `Up next` header, the next event promoted into its own tile, the second as a
+  quiet row with a divider. It stacks above the clock on the optical left edge, one event on Compact,
+  hidden in duo cells, and no card at all when nothing is upcoming.
 - UI: Material 3 Expressive. One `TopAppBar` (back + logo + title) on every width, no navigation rail —
   settings has no sibling destinations, back is an action, not a destination.
   Tablet (expanded): section cards in two columns (max 1200 dp); phone: single column (max 840 dp).
@@ -152,7 +163,8 @@ feature/dream   DreamsService (phase 5)
   `memory_cadence_minutes`, `photo_place_date`, `photo_people`, `photo_camera`,
   `photo_description`; the old `show_videos`, `video_share_percent`, `memory_share_percent`,
   `show_exif`, `show_people`, `show_camera`, `show_description` keys are read-only migration input,
-  same as the short-lived `photo_info` enum key. Additive only, unknown keys ignored.
+  same as the short-lived `photo_info` enum key. Calendar work adds `calendar_enabled`, `calendar_ids`,
+  `calendar_max_events`, `calendar_hide_titles`. Additive only, unknown keys ignored.
 
 ## Design system (M3 Expressive)
 
