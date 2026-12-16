@@ -1,0 +1,5 @@
+atrium 1.2.1 fixes how multi-day all-day events are labeled on the calendar card.
+
+* Multi-day all-day events now show the remaining end day (for example "Until Thu") instead of their past start day
+* Future multi-day all-day events show a short weekday range
+* Single-day and timed events keep their existing date and time display
