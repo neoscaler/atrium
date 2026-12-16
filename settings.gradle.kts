@@ -31,6 +31,7 @@ include(
     ":core:input",
     ":core:media",
     ":domain",
+    ":data:calendar",
     ":data:immich",
     ":data:location",
     ":data:weather",

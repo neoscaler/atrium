@@ -8,6 +8,7 @@ import app.atrium.core.input.DisplayInput
 import app.atrium.core.model.Album
 import app.atrium.core.model.AppError
 import app.atrium.core.model.AppSettings
+import app.atrium.core.model.CalendarEvent
 import app.atrium.core.model.FaceBox
 import app.atrium.core.model.MediaAsset
 import app.atrium.core.model.MediaKind
@@ -16,9 +17,12 @@ import app.atrium.core.model.isSleepMinute
 import app.atrium.core.model.sleepWindowActive
 import app.atrium.domain.WeatherRepository
 import app.atrium.domain.AppSettingsRepository
+import app.atrium.domain.CalendarRepository
 import app.atrium.domain.ImmichRepository
 import app.atrium.domain.LocationRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.Duration
+import java.time.Instant
 import java.time.LocalTime
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
@@ -37,6 +41,7 @@ class PlayerViewModel @Inject constructor(
     private val settingsRepository: AppSettingsRepository,
     private val weatherRepository: WeatherRepository,
     private val locationRepository: LocationRepository,
+    private val calendarRepository: CalendarRepository,
     private val dispatchers: AppDispatchers,
 ) : ViewModel() {
 
@@ -62,6 +67,8 @@ class PlayerViewModel @Inject constructor(
         val noMedia: Boolean = false,
         val settings: AppSettings = AppSettings(),
         val weather: WeatherNow? = null,
+        /** Termine im Anzeigefenster; die Karte wählt daraus mit der aktuellen Uhrzeit. */
+        val events: List<CalendarEvent> = emptyList(),
         val windowLandscape: Boolean = false,
         /** Album slideshow is active; [albumBrowserOpen] shows the album grid instead. */
         val album: Album? = null,
@@ -86,6 +93,9 @@ class PlayerViewModel @Inject constructor(
     private var feedGeneration = 0
     private var feedExhausted = false
     private var lastWeatherLoad = 0L
+    private var lastCalendarLoad = 0L
+    /** Kalenderauswahl der letzten Abfrage; ein Wechsel lädt sofort neu. */
+    private var calendarKey = ""
     /** Main slideshow parked while an album plays; restoring it keeps the exact position. */
     private var mainFeed: MainFeed? = null
 
@@ -100,6 +110,8 @@ class PlayerViewModel @Inject constructor(
 
     companion object {
         const val WEATHER_REFRESH_MS = 10 * 60 * 1000L
+        const val CALENDAR_REFRESH_MS = 15 * 60 * 1000L
+        const val CALENDAR_WINDOW_HOURS = 24L
         const val ERROR_RETRY_MS = 30_000L
         /** Next page is requested this many slides before the end of the list. */
         const val APPEND_THRESHOLD = 20
@@ -194,6 +206,7 @@ class PlayerViewModel @Inject constructor(
                     }
                 }
                 loadWeatherIfNeeded(s)
+                loadCalendarIfNeeded(s)
             }
         }
     }
@@ -211,6 +224,26 @@ class PlayerViewModel @Inject constructor(
             weatherRepository.currentWeather(location.first, location.second)
                 .onSuccess { weather -> _state.update { it.copy(weather = weather) } }
                 .onFailure { e -> AppLogger.e("Player", "weather load failed", e) }
+        }
+    }
+
+    private fun loadCalendarIfNeeded(s: UiState) {
+        if (!s.settings.showCalendar) return
+        val key = s.settings.calendarIds.joinToString(",")
+        if (key != calendarKey) {
+            calendarKey = key
+            lastCalendarLoad = 0L
+        }
+        val now = System.currentTimeMillis()
+        if (now - lastCalendarLoad < CALENDAR_REFRESH_MS) return
+        lastCalendarLoad = now
+        val from = Instant.ofEpochMilli(now)
+        val to = from.plus(Duration.ofHours(CALENDAR_WINDOW_HOURS))
+        val calendarIds = s.settings.calendarIds
+        viewModelScope.launch(dispatchers.io) {
+            calendarRepository.upcoming(from, to, calendarIds)
+                .onSuccess { events -> _state.update { it.copy(events = events) } }
+                .onFailure { e -> AppLogger.e("Player", "calendar load failed", e) }
         }
     }
 

@@ -78,6 +78,15 @@ class SettingsStore @Inject constructor(
         temperatureUnit = this[Keys.TEMPERATURE_UNIT]
             ?.let { runCatching { TemperatureUnit.valueOf(it) }.getOrNull() }
             ?: TemperatureUnit.AUTO,
+        showCalendar = this[Keys.SHOW_CALENDAR] ?: false,
+        calendarIds = this[Keys.CALENDAR_IDS]
+            ?.mapNotNull { it.toLongOrNull() }
+            ?.toSet()
+            ?: emptySet(),
+        calendarMaxEvents = (this[Keys.CALENDAR_MAX_EVENTS] ?: AppSettings.DEFAULT_CALENDAR_MAX_EVENTS)
+            .takeIf { it in AppSettings.calendarMaxEventsChoices }
+            ?: AppSettings.DEFAULT_CALENDAR_MAX_EVENTS,
+        calendarHideTitles = this[Keys.CALENDAR_HIDE_TITLES] ?: false,
         photoInfo = photoInfo(),
         showMemoryBadge = this[Keys.SHOW_MEMORY_BADGE] ?: true,
         showRecentBadge = this[Keys.SHOW_RECENT_BADGE] ?: false,
@@ -150,6 +159,10 @@ class SettingsStore @Inject constructor(
         prefs[Keys.CLOCK_FORMAT] = clockFormat.name
         prefs[Keys.SHOW_WEATHER] = showWeather
         prefs[Keys.TEMPERATURE_UNIT] = temperatureUnit.name
+        prefs[Keys.SHOW_CALENDAR] = showCalendar
+        prefs[Keys.CALENDAR_IDS] = calendarIds.map { it.toString() }.toSet()
+        prefs[Keys.CALENDAR_MAX_EVENTS] = calendarMaxEvents
+        prefs[Keys.CALENDAR_HIDE_TITLES] = calendarHideTitles
         prefs[Keys.PHOTO_PLACE_DATE] = photoInfo.placeDate
         prefs[Keys.PHOTO_PEOPLE] = photoInfo.people
         prefs[Keys.PHOTO_CAMERA] = photoInfo.camera
@@ -188,6 +201,10 @@ class SettingsStore @Inject constructor(
         val CLOCK_FORMAT = stringPreferencesKey("clock_format")
         val SHOW_WEATHER = booleanPreferencesKey("show_weather")
         val TEMPERATURE_UNIT = stringPreferencesKey("temperature_unit")
+        val SHOW_CALENDAR = booleanPreferencesKey("calendar_enabled")
+        val CALENDAR_IDS = stringSetPreferencesKey("calendar_ids")
+        val CALENDAR_MAX_EVENTS = intPreferencesKey("calendar_max_events")
+        val CALENDAR_HIDE_TITLES = booleanPreferencesKey("calendar_hide_titles")
         val PHOTO_PLACE_DATE = booleanPreferencesKey("photo_place_date")
         val PHOTO_PEOPLE = booleanPreferencesKey("photo_people")
         val PHOTO_CAMERA = booleanPreferencesKey("photo_camera")

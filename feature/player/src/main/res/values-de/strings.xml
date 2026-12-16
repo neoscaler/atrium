@@ -30,4 +30,6 @@
         <item quantity="one">vor %d Jahr</item>
         <item quantity="other">vor %d Jahren</item>
     </plurals>
+    <string name="calendar_all_day">Ganztägig</string>
+    <string name="calendar_up_next">Als Nächstes</string>
 </resources>

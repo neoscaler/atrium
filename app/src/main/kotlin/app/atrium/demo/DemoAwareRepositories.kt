@@ -4,6 +4,8 @@ import app.atrium.BuildConfig
 import app.atrium.core.model.Album
 import app.atrium.core.model.AssetPage
 import app.atrium.core.model.AssetQuery
+import app.atrium.core.model.CalendarEvent
+import app.atrium.core.model.CalendarRef
 import app.atrium.core.model.FaceBox
 import app.atrium.core.model.LibraryStats
 import app.atrium.core.model.MediaAsset
@@ -12,13 +14,16 @@ import app.atrium.core.model.MemoryKind
 import app.atrium.core.model.Person
 import app.atrium.core.model.Tag
 import app.atrium.core.model.WeatherNow
+import app.atrium.data.calendar.CalendarProviderRepository
 import app.atrium.data.immich.ImmichRepositoryImpl
 import app.atrium.data.location.LocationManagerRepository
 import app.atrium.data.weather.OpenMeteoRepository
 import app.atrium.domain.AppSettingsRepository
+import app.atrium.domain.CalendarRepository
 import app.atrium.domain.ImmichRepository
 import app.atrium.domain.LocationRepository
 import app.atrium.domain.WeatherRepository
+import java.time.Instant
 import javax.inject.Inject
 import kotlinx.coroutines.flow.first
 
@@ -85,5 +90,29 @@ class DemoAwareLocationRepository @Inject constructor(
             Result.success(48.2082 to 16.3738)
         } else {
             real.currentLocation()
+        }
+}
+
+/** Gleiches Prinzip für Kalender: im Demo-Modus Beispieltermine statt des Geräte-Providers. */
+class DemoAwareCalendarRepository @Inject constructor(
+    private val real: CalendarProviderRepository,
+    private val fake: FakeCalendarRepository,
+    private val settingsRepository: AppSettingsRepository,
+) : CalendarRepository {
+
+    private suspend fun demoActive() = BuildConfig.DEBUG && settingsRepository.settings.first().demoMode
+
+    override suspend fun calendars(): List<CalendarRef> =
+        if (demoActive()) fake.calendars() else real.calendars()
+
+    override suspend fun upcoming(
+        from: Instant,
+        to: Instant,
+        calendarIds: Set<Long>,
+    ): Result<List<CalendarEvent>> =
+        if (demoActive()) {
+            fake.upcoming(from, to, calendarIds)
+        } else {
+            real.upcoming(from, to, calendarIds)
         }
 }

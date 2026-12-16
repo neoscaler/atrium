@@ -15,6 +15,8 @@ import app.atrium.core.designsystem.AtriumTheme
 import app.atrium.core.model.AppSettings
 import app.atrium.core.model.AssetPage
 import app.atrium.core.model.AssetQuery
+import app.atrium.core.model.CalendarEvent
+import app.atrium.core.model.CalendarRef
 import app.atrium.core.model.FaceBox
 import app.atrium.core.model.MediaAsset
 import app.atrium.core.model.MediaKind
@@ -23,6 +25,7 @@ import app.atrium.core.model.VideoMix
 import app.atrium.core.model.WeatherNow
 import app.atrium.demo.FakeImmichRepository
 import app.atrium.domain.AppSettingsRepository
+import app.atrium.domain.CalendarRepository
 import app.atrium.domain.ImmichRepository
 import app.atrium.domain.LocationRepository
 import app.atrium.domain.ShowHistoryRepository
@@ -238,6 +241,14 @@ class PlayerFrameTest {
             override suspend fun currentLocation(): Result<Pair<Double, Double>> =
                 Result.success(48.1372 to 11.5756)
         }
+        val calendarRepo = object : CalendarRepository {
+            override suspend fun calendars(): List<CalendarRef> = emptyList()
+            override suspend fun upcoming(
+                from: java.time.Instant,
+                to: java.time.Instant,
+                calendarIds: Set<Long>,
+            ): Result<List<CalendarEvent>> = Result.success(emptyList())
+        }
         val dispatchers = AppDispatchers()
         val viewModel = PlayerViewModel(
             feed = AssetFeed(repository, dispatchers, NoHistory),
@@ -245,6 +256,7 @@ class PlayerFrameTest {
             settingsRepository = settingsRepo,
             weatherRepository = weatherRepo,
             locationRepository = locationRepo,
+            calendarRepository = calendarRepo,
             dispatchers = dispatchers,
         )
         val content = render {

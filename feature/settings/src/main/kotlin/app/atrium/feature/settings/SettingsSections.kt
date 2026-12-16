@@ -504,6 +504,8 @@ internal fun OverlaysSection(
     deviceCountry: String,
     onUpdate: ((AppSettings) -> AppSettings) -> Unit,
     onWeatherChecked: (Boolean) -> Unit,
+    calendarSummary: String,
+    onOpenCalendar: () -> Unit,
 ) {
     SectionCard(stringResource(R.string.settings_overlays_section)) {
         ToggleRow(stringResource(R.string.settings_clock), settings.showClock) { onUpdate { s -> s.copy(showClock = it) } }
@@ -592,6 +594,15 @@ internal fun OverlaysSection(
                 )
             }
         }
+
+        HorizontalDivider()
+
+        SectionLabel(stringResource(R.string.settings_calendar_title))
+        NavigationRow(
+            title = stringResource(R.string.settings_calendar_enable),
+            detail = calendarSummary,
+            onClick = onOpenCalendar,
+        )
     }
 }
 

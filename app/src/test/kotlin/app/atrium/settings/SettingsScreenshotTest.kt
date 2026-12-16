@@ -23,15 +23,19 @@ import app.atrium.core.designsystem.AtriumTheme
 import app.atrium.core.designsystem.LocalWindowWidthSizeClass
 import app.atrium.core.designsystem.widthSizeClassOf
 import app.atrium.core.model.AppSettings
+import app.atrium.core.model.CalendarEvent
+import app.atrium.core.model.CalendarRef
 import app.atrium.core.model.MemoryKind
 import app.atrium.core.model.ServerConfig
 import app.atrium.core.model.VideoMix
 import app.atrium.demo.FakeImmichRepository
 import app.atrium.domain.AppSettingsRepository
+import app.atrium.domain.CalendarRepository
 import app.atrium.domain.SecureConfigRepository
 import app.atrium.feature.settings.SettingsScreen
 import app.atrium.feature.settings.SettingsViewModel
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
+import java.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Before
@@ -86,11 +90,25 @@ class SettingsScreenshotTest {
         override suspend fun clear() {}
     }
 
+    private val demoCalendars = listOf(
+        CalendarRef(id = 1L, displayName = "Family", accountName = "demo@atrium.local"),
+        CalendarRef(id = 2L, displayName = "Work", accountName = "demo@atrium.local"),
+        CalendarRef(id = 3L, displayName = "Holidays", accountName = "caldav@atrium.local"),
+    )
+
     private fun makeViewModel(settings: AppSettings): SettingsViewModel {
         val viewModel = SettingsViewModel(
             settingsRepository = FakeSettingsRepository(settings),
             immichRepository = FakeImmichRepository(ApplicationProvider.getApplicationContext<Context>()),
             configRepository = FakeConfigRepository(ServerConfig("https://immich.home.lan:2283", "demo-key")),
+            calendarRepository = object : CalendarRepository {
+                override suspend fun calendars(): List<CalendarRef> = demoCalendars
+                override suspend fun upcoming(
+                    from: Instant,
+                    to: Instant,
+                    calendarIds: Set<Long>,
+                ): Result<List<CalendarEvent>> = Result.success(emptyList())
+            },
             dispatchers = AppDispatchers(),
         )
         viewModel.setState { it.copy(settings = settings) }
@@ -268,5 +286,27 @@ class SettingsScreenshotTest {
         composeRule.waitForIdle()
         composeRule.mainClock.advanceTimeByFrame()
         composeRule.snapStable("settings/settings_05_source_picker.png")
+    }
+
+    @Test
+    @Config(qualifiers = "w1920dp-h1440dp-xlarge-mdpi")
+    fun `calendar page`() {
+        snap("settings/settings_09_calendar_state.png") {
+            render(
+                makeViewModel(
+                    AppSettings(
+                        showCalendar = true,
+                        calendarIds = setOf(1L),
+                        calendarMaxEvents = 2,
+                        calendarHideTitles = true,
+                    ),
+                ),
+            )()
+        }
+        composeRule.onNodeWithText("Show upcoming events", substring = true).performClick()
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.waitForIdle()
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.snapStable("settings/settings_09_calendar_page.png")
     }
 }

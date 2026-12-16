@@ -15,6 +15,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -357,9 +358,12 @@ fun PlayerScreen(
         val showTopBar = badges.any { it != null }
         val details = state.settings.showExif || state.settings.showPeople ||
             state.settings.showCamera || state.settings.showDescription
+        // Terminkarte nur auf einem ganzen Bild: in einer Paar-Zelle fehlt die Höhe.
+        val calendarVisible = state.settings.showCalendar && !duo && state.events.isNotEmpty()
         val showBottomBar = state.settings.showClock ||
             (state.settings.showWeather && weather != null) ||
             (details && current != null) ||
+            calendarVisible ||
             state.showControls
         if (showTopBar) {
             Box(
@@ -385,8 +389,9 @@ fun PlayerScreen(
                     .fillMaxWidth()
                     .height(
                         when {
-                            compact -> 200.dp
-                            largeCanvas -> 320.dp
+                            compact -> if (calendarVisible) 240.dp else 200.dp
+                            largeCanvas -> if (calendarVisible) 400.dp else 320.dp
+                            calendarVisible -> 340.dp
                             else -> 260.dp
                         },
                     )
@@ -505,15 +510,38 @@ fun PlayerScreen(
                         }
                     }
                 } else {
-                    if (state.settings.showClock || clockWeather != null) {
-                        ClockOverlay(
-                            size = overlaySize,
-                            weather = clockWeather,
-                            showClock = state.settings.showClock,
-                            temperatureUnit = temperatureUnit,
-                            clockFormat = state.settings.clockFormat,
-                            dateSize = overlaySize,
-                        )
+                    if (calendarVisible || state.settings.showClock || clockWeather != null) {
+                        // Karte über der Uhr, gleiche linke Kante: wächst nach oben, die
+                        // Uhr-Baseline bleibt Bezugspunkt für die EXIF-Ausrichtung.
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(
+                                if (overlaySize == OverlaySize.Large) 18.dp else 12.dp,
+                            ),
+                        ) {
+                            if (calendarVisible) {
+                                CalendarOverlay(
+                                    events = state.events,
+                                    size = overlaySize,
+                                    maxEvents = if (compact) {
+                                        1
+                                    } else {
+                                        state.settings.calendarMaxEvents
+                                    },
+                                    hideTitles = state.settings.calendarHideTitles,
+                                    clockFormat = state.settings.clockFormat,
+                                )
+                            }
+                            if (state.settings.showClock || clockWeather != null) {
+                                ClockOverlay(
+                                    size = overlaySize,
+                                    weather = clockWeather,
+                                    showClock = state.settings.showClock,
+                                    temperatureUnit = temperatureUnit,
+                                    clockFormat = state.settings.clockFormat,
+                                    dateSize = overlaySize,
+                                )
+                            }
+                        }
                     }
                     if (details && current != null) {
                         Spacer(Modifier.weight(1f))

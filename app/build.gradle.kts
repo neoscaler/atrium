@@ -79,6 +79,7 @@ dependencies {
     implementation(project(":core:datastore"))
     implementation(project(":core:designsystem"))
     implementation(project(":domain"))
+    implementation(project(":data:calendar"))
     implementation(project(":data:immich"))
     implementation(project(":data:location"))
     implementation(project(":data:weather"))

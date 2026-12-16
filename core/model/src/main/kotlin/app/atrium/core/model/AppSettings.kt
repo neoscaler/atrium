@@ -128,6 +128,13 @@ data class AppSettings(
     val clockFormat: ClockFormat = ClockFormat.AUTO,
     val showWeather: Boolean = false,
     val temperatureUnit: TemperatureUnit = TemperatureUnit.AUTO,
+    /** Termine des Geräte-Kalenders als Karte über der Uhr. */
+    val showCalendar: Boolean = false,
+    /** Leer = alle sichtbaren Kalender des Geräts. */
+    val calendarIds: Set<Long> = emptySet(),
+    val calendarMaxEvents: Int = DEFAULT_CALENDAR_MAX_EVENTS,
+    /** Nur Uhrzeiten, keine Titel — das Gerät hängt im Wohnzimmer. */
+    val calendarHideTitles: Boolean = false,
     val photoInfo: PhotoInfo = PhotoInfo(),
     val showMemoryBadge: Boolean = true,
     /** Aktuelles-Badge für Aufnahmen der letzten vier Wochen. */
@@ -200,6 +207,10 @@ data class AppSettings(
 
     companion object {
         const val DEFAULT_DISPLAY_INTERVAL_SECONDS = 30
+        const val DEFAULT_CALENDAR_MAX_EVENTS = 2
+
+        /** Erlaubte Zeilenzahl der Kalender-Karte. */
+        val calendarMaxEventsChoices = listOf(1, 2)
 
         /** Erlaubte Stufen für die Anzeigedauer: 5 s bis 10 min. */
         val displayIntervalChoices = listOf(5, 10, 20, 30, 60, 120, 300, 600)

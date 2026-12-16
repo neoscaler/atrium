@@ -7,11 +7,13 @@ import app.atrium.core.common.AppLogger
 import app.atrium.core.model.Album
 import app.atrium.core.model.AppError
 import app.atrium.core.model.AppSettings
+import app.atrium.core.model.CalendarRef
 import app.atrium.core.model.LibraryStats
 import app.atrium.core.model.Person
 import app.atrium.core.model.ServerConfig
 import app.atrium.core.model.Tag
 import app.atrium.domain.AppSettingsRepository
+import app.atrium.domain.CalendarRepository
 import app.atrium.domain.ImmichRepository
 import app.atrium.domain.SecureConfigRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -37,6 +39,7 @@ class SettingsViewModel @Inject constructor(
     private val settingsRepository: AppSettingsRepository,
     private val immichRepository: ImmichRepository,
     private val configRepository: SecureConfigRepository,
+    private val calendarRepository: CalendarRepository,
     private val dispatchers: AppDispatchers,
 ) : ViewModel() {
 
@@ -55,6 +58,10 @@ class SettingsViewModel @Inject constructor(
         val catalogs: Map<CatalogKind, CatalogState> = emptyMap(),
         /** null when the API key lacks `asset.statistics` or the server is unreachable. */
         val libraryStats: LibraryStats? = null,
+        /** Kalender des Geräts für die Terminkarte; ohne Leserecht leer. */
+        val calendars: List<CalendarRef> = emptyList(),
+        val calendarsLoading: Boolean = false,
+        val calendarsError: AppError? = null,
     ) {
         fun catalog(kind: CatalogKind): CatalogState = catalogs[kind] ?: CatalogState()
     }
@@ -94,6 +101,28 @@ class SettingsViewModel @Inject constructor(
                         _state.update { it.copy(libraryStats = null) }
                     }
                 }
+        }
+    }
+
+    /** Läuft erst beim Öffnen der Kalender-Seite: ohne Leserecht gibt es keinen Provider-Zugriff. */
+    fun loadCalendars() {
+        if (_state.value.calendarsLoading) return
+        _state.update { it.copy(calendarsLoading = true, calendarsError = null) }
+        viewModelScope.launch(dispatchers.io) {
+            runCatching { calendarRepository.calendars() }.fold(
+                onSuccess = { calendars ->
+                    _state.update {
+                        it.copy(calendars = calendars, calendarsLoading = false, calendarsError = null)
+                    }
+                },
+                onFailure = { error ->
+                    if (error is CancellationException) return@fold
+                    AppLogger.e("Settings", "calendar catalog failed", error)
+                    _state.update {
+                        it.copy(calendarsLoading = false, calendarsError = AppError.from(error))
+                    }
+                },
+            )
         }
     }
 

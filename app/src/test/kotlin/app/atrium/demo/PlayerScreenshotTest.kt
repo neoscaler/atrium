@@ -13,6 +13,8 @@ import app.atrium.core.model.AppError
 import app.atrium.core.model.AppSettings
 import app.atrium.core.model.AssetPage
 import app.atrium.core.model.AssetQuery
+import app.atrium.core.model.CalendarEvent
+import app.atrium.core.model.CalendarRef
 import app.atrium.core.model.ClockFormat
 import app.atrium.core.model.MediaAsset
 import app.atrium.core.model.MemoryKind
@@ -21,6 +23,7 @@ import app.atrium.core.model.PoolMix
 import app.atrium.core.model.VideoMix
 import app.atrium.core.model.WeatherNow
 import app.atrium.domain.AppSettingsRepository
+import app.atrium.domain.CalendarRepository
 import app.atrium.domain.ImmichRepository
 import app.atrium.domain.LocationRepository
 import app.atrium.domain.ShowHistoryRepository
@@ -41,6 +44,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import coil3.ImageLoader
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import java.io.File
+import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -123,6 +127,7 @@ class PlayerScreenshotTest {
             poolMix = PoolMix.RECENT,
         ),
         weather: WeatherNow = WeatherNow(temperatureC = 18.5, weatherCode = 2, isDay = true),
+        calendarEvents: List<CalendarEvent> = emptyList(),
     ): PlayerViewModel {
         val settingsFlow = MutableStateFlow(settings)
         val settingsRepo = object : AppSettingsRepository {
@@ -139,6 +144,14 @@ class PlayerScreenshotTest {
             override suspend fun currentLocation(): Result<Pair<Double, Double>> =
                 Result.success(48.2082 to 16.3738)
         }
+        val calendarRepo = object : CalendarRepository {
+            override suspend fun calendars(): List<CalendarRef> = emptyList()
+            override suspend fun upcoming(
+                from: java.time.Instant,
+                to: java.time.Instant,
+                calendarIds: Set<Long>,
+            ): Result<List<CalendarEvent>> = Result.success(calendarEvents)
+        }
         val dispatchers = AppDispatchers()
         return PlayerViewModel(
             feed = AssetFeed(repository, dispatchers, NoHistory),
@@ -146,6 +159,7 @@ class PlayerScreenshotTest {
             settingsRepository = settingsRepo,
             weatherRepository = weatherRepo,
             locationRepository = locationRepo,
+            calendarRepository = calendarRepo,
             dispatchers = dispatchers,
         )
     }
@@ -332,6 +346,81 @@ class PlayerScreenshotTest {
             ),
         )
         snap("player/metadata_phone_compact.png") { render(viewModel, imageLoader, exoPlayer)() }
+    }
+
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp-160dpi")
+    fun `calendar card tablet`() {
+        val repository = unsplashRepository(
+            listOf(
+                unsplashAsset("u-landscape", "landscape-1", 1800, 1125, "2024-06-01T10:00:00Z", "Alaska", "USA"),
+            ),
+        )
+        val viewModel = makeViewModel(
+            context,
+            repository,
+            settings = AppSettings(
+                displayIntervalSeconds = 3600,
+                videoMix = VideoMix.OFF,
+                showClock = true,
+                showWeather = true,
+                photoInfo = PhotoInfo.MINIMAL,
+                poolMix = PoolMix.RECENT,
+                showCalendar = true,
+            ),
+            calendarEvents = calendarDemoEvents(),
+        )
+        snap("player/calendar_tablet.png") {
+            render(viewModel, newImageLoader(), noopExoPlayer())()
+        }
+    }
+
+    @Test
+    fun `calendar card phone`() {
+        val viewModel = makeViewModel(
+            context,
+            settings = AppSettings(
+                displayIntervalSeconds = 3600,
+                videoMix = VideoMix.OFF,
+                showClock = true,
+                showWeather = false,
+                photoInfo = PhotoInfo.OFF,
+                poolMix = PoolMix.RECENT,
+                showCalendar = true,
+            ),
+            calendarEvents = calendarDemoEvents(),
+        )
+        snap("player/calendar_phone.png") {
+            render(viewModel, newImageLoader(), noopExoPlayer())()
+        }
+    }
+
+    /** Datum passend zur festen [LocalClock] der Screenshots, nicht relativ zur Laufzeit. */
+    private fun calendarDemoEvents(): List<CalendarEvent> {
+        val base = Instant.parse("2024-11-21T00:00:00Z")
+        return listOf(
+            CalendarEvent(
+                id = 1L,
+                title = "Reinigung",
+                start = base,
+                end = base.plus(java.time.Duration.ofDays(1)),
+                allDay = true,
+            ),
+            CalendarEvent(
+                id = 2L,
+                title = "Zahnarzt",
+                start = Instant.parse("2024-11-21T11:15:00Z"),
+                end = Instant.parse("2024-11-21T12:00:00Z"),
+                allDay = false,
+            ),
+            CalendarEvent(
+                id = 3L,
+                title = "Abendessen mit Anna",
+                start = Instant.parse("2024-11-21T18:00:00Z"),
+                end = Instant.parse("2024-11-21T20:00:00Z"),
+                allDay = false,
+            ),
+        )
     }
 
     @Test

@@ -158,6 +158,16 @@ fun SettingsScreen(
                     modifier = pageModifier,
                 )
 
+                SettingsStep.CALENDAR -> CalendarPage(
+                    settings = state.settings,
+                    calendars = state.calendars,
+                    loading = state.calendarsLoading,
+                    error = state.calendarsError,
+                    onUpdate = viewModel::update,
+                    onLoadCalendars = viewModel::loadCalendars,
+                    modifier = pageModifier,
+                )
+
                 null -> SettingsContent(
                     settings = state.settings,
                     serverUrl = state.serverUrl,
@@ -329,6 +339,8 @@ private fun SettingsContent(
                 deviceCountry = deviceCountry,
                 onUpdate = onUpdate,
                 onWeatherChecked = ::onWeatherChecked,
+                calendarSummary = calendarSummary(settings),
+                onOpenCalendar = { onOpenStep(SettingsStep.CALENDAR) },
             )
         }
         val appearanceSection: @Composable () -> Unit = {
@@ -482,6 +494,15 @@ private enum class SettingsStep(val titleRes: Int) {
     SOURCE(R.string.picker_source_title),
     EXCLUSIONS(R.string.settings_exclusions_title),
     MIX(R.string.settings_mix),
+    CALENDAR(R.string.settings_calendar_title),
+}
+
+/** Kurzfassung für die Overlays-Karte: aus, alle oder die Anzahl der gewählten Kalender. */
+@Composable
+private fun calendarSummary(settings: AppSettings): String = when {
+    !settings.showCalendar -> stringResource(R.string.settings_calendar_off)
+    settings.calendarIds.isEmpty() -> stringResource(R.string.settings_calendar_all)
+    else -> stringResource(R.string.settings_calendar_count, settings.calendarIds.size)
 }
 
 @Composable
