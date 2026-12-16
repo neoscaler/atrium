@@ -11,6 +11,7 @@ android {
 }
 dependencies {
     api(project(":core:model"))
+    implementation(project(":core:common"))
     api(libs.datastore.preferences)
     api(libs.security.crypto)
     api(libs.kotlinx.coroutines.core)
