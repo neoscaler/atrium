@@ -117,7 +117,8 @@ jobs:
             > "$RUNNER_TEMP/emulator.log" 2>&1 &
           EMULATOR_PID=$!
           trap 'kill "$EMULATOR_PID" 2>/dev/null || true' EXIT
-          adb wait-for-device
-          timeout 600 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
-          adb shell input keyevent 82 || true
+          export ADB="$ANDROID_HOME/platform-tools/adb"
+          timeout 120 "$ADB" wait-for-device
+          timeout 600 bash -c 'until [ "$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
+          "$ADB" shell input keyevent 82 || true
           ./gradlew :app:connectedDebugAndroidTest --no-daemon
