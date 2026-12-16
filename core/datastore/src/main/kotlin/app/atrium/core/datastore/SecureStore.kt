@@ -46,21 +46,20 @@ class SecureStore @Inject constructor(
 
     fun save(config: ServerConfig) {
         val store = prefs ?: openStore()?.also { prefs = it } ?: return
-        runCatching {
+        val written = runCatching {
             store.edit()
                 .putString(KEY_URL, config.serverUrl)
                 .putString(KEY_API_KEY, config.apiKey)
-                .apply()
-        }.onSuccess {
-            _config.value = config
+                .commit()
         }.onFailure { e ->
             AppLogger.e("SecureStore", "could not write server config", e)
-        }
+        }.getOrDefault(false)
+        if (written) _config.value = config
     }
 
     fun clear() {
         prefs?.let { store ->
-            runCatching { store.edit().clear().apply() }
+            runCatching { store.edit().clear().commit() }
                 .onFailure { e -> AppLogger.e("SecureStore", "could not clear server config", e) }
         }
         _config.value = null
