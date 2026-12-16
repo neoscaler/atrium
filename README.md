@@ -25,13 +25,6 @@ window that happens to be full-screen.
 [![Build](https://img.shields.io/github/actions/workflow/status/neoscaler/atrium/ci.yml?style=flat-square&label=build)](https://github.com/neoscaler/atrium/actions/workflows/ci.yml)
 [![License](https://img.shields.io/github/license/neoscaler/atrium?style=flat-square&color=1E2630)](LICENSE)
 
-> [!WARNING]
-> atrium is in an early stage of development and is changing quickly. Screens,
-> settings and the setup flow may move or break between releases, and the
-> configuration format is not stable yet. Expect fixes and new features at a fast
-> pace, and check the [Releases](https://github.com/neoscaler/atrium/releases)
-> notes before updating.
-
 <img src="assets/demo.gif" alt="atrium slideshow: a pair of portrait photos and a full-bleed landscape photo, with clock, weather and photo details" width="800">
 
 ## Why atrium
@@ -80,13 +73,14 @@ both with clock, weather and location/EXIF overlays. Sample photos from
 - 📍 **Photo details**: location, date, people, camera and description — each toggleable, also on memory slides
 - 🏷️ **Memory badge**: “N years ago” on memory slides
 - 🌦️ **Weather**: current conditions for the tablet’s location (Open-Meteo, no API key)
+- 🗓️ **Calendar card**: upcoming events from the calendars synced on the tablet — Google, local and CalDAV (for example via DAVx5) — shown read-only above the clock
 - 📊 **Library stats**: photo/video/album/person/tag counts and how many assets match your current selection (asset counts need the `asset.statistics` scope)
 - 🌙 **Sleep window**: a black stage with a dim clock between set hours, tap wakes for 30 s
 - 🛡️ **Burn-in protection**: moves the clock and overlays a few pixels every few minutes
 - 🙂 **Face-aware crop**: keeps the largest face in frame; landscape screens pair two portraits side by side, portrait screens fit the whole photo on a blurred fill
 - 🔒 **API key encrypted**: stored in Android Keystore, never logged
 - 📶 **Quick setup**: LAN auto-discovery, manual fields with autofill, QR scan or deep link
-- 🧪 **Demo mode**: bundled sample photos, no Immich or network required
+- 🧪 **Demo mode** (debug builds only): bundled sample photos, no Immich or network required
 - ♻️ **24/7 ready**: capped caches, a single video player, ID-only state
 
 ## Install
@@ -117,7 +111,7 @@ repository indexes.
 Requirements:
 
 - Android 9 (API 28) or newer; designed for a tablet in a dock
-- Immich v3.x reachable from the tablet (LAN is enough)
+- Immich v3.x reachable from the tablet (LAN is enough); older servers are rejected during setup
 - An Immich API key with the read-only scopes below; no admin account and no
   password
 
@@ -158,6 +152,9 @@ tags, memories and faces.
    Screensaver → atrium*). It then starts automatically while docked or charging.
 5. Optional: enable Weather in Settings and allow location access (only asked
    when you switch it on).
+6. Optional: enable *Overlays → Calendar* and allow calendar access to show the
+   next events above the clock (read-only, from the calendars already synced on
+   the tablet).
 
 ## Partner libraries
 
@@ -180,6 +177,9 @@ normal media search.
 - Faces are used to improve cropping and to show names on the photo, never uploaded anywhere.
 - Weather uses the tablet’s current location; only those coordinates are sent to
   Open-Meteo. Nothing else leaves the device.
+- Calendar access is read-only through the Android calendar provider. atrium reads
+  events in a rolling 24-hour window, never edits them and never adds an account;
+  event titles can be hidden in Settings for shared rooms.
 - No writing, uploading or deleting: atrium is display-only.
 
 ## Development
@@ -209,7 +209,10 @@ normal media search.
 ```sh
 ./gradlew :app:assembleDebug     # build APK
 ./gradlew testDebugUnitTest      # or: scripts/test.sh
+./gradlew :app:lintDebug         # Android lint (also runs in CI)
+./gradlew :app:connectedDebugAndroidTest  # device smoke tests (emulator or tablet)
 scripts/dev.sh                   # build + tests + adb install + launch app
+scripts/soak.sh                  # 8 h 24/7 soak run on a connected device
 ```
 
 Speed (measured on this repo, with daemon):
@@ -235,6 +238,8 @@ builds and signs the APK, commits the new literals in `app/build.gradle.kts` and
 `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` as
 `chore(release): x.y.z`, tags that commit, publishes the GitHub release with a
 summary grouped by commit type and pushes the same APK to the F-Droid repository.
+If a hand-written changelog for that `versionCode` already exists in the repo,
+the workflow keeps it instead of overwriting it with commit subjects.
 
 Pushing a `v<x.y.z>` tag by hand still works and skips the version commit; the
 tag must be newer than the current release, otherwise the versionCode guard
@@ -259,6 +264,7 @@ atrium/
 │   ├── immich/        generated API client (src/generated) + repository
 │   ├── location/      device location for weather
 │   ├── weather/       Open-Meteo client
+│   ├── calendar/      Android calendar provider (read-only events)
 │   └── settings/      repository implementations
 ├── feature/
 │   ├── settings/      setup (LAN scan, fields, QR, validation) + settings

@@ -39,13 +39,13 @@ core/input      DisplayInput (touch now, D-Pad/Android TV later)
 core/media      ImmichMediaFactory: Coil ImageLoader + Media3 DataSource with x-api-key (Immich host only), caches capped for 24/7
 domain          Repository interfaces (SecureConfigRepository, AppSettingsRepository, ImmichRepository)
 data/immich     generated API client (src/generated, from official spec) + ImmichRepositoryImpl + Mapper
-data/weather    Open-Meteo (planned)
+data/weather    Open-Meteo client (device location, keyless)
 data/calendar   Android calendar provider behind READ_CALENDAR: Google, local and CalDAV (sync adapter)
 data/settings   Repository implementations
 data/immich/codegen  own Gradle 9 build: Immich spec → Kotlin/Ktor client (see codegen/README.md)
 feature/settings  Setup (LAN scan, fields, QR scan, deep link, validateToken) + Settings (M3 Expressive, rail on tablets)
 feature/player  PlayerViewModel (UDF), AssetFeed, PlayerScreen, Overlays, gestures via DisplayInput
-feature/dream   DreamsService (phase 5)
+feature/dream   DreamsService host (same player as app mode)
 ```
 
 ## Established decisions
@@ -55,6 +55,14 @@ feature/dream   DreamsService (phase 5)
   pinned to Immich **v3.4.0-rc.0** (commit `codegen/SPEC_PIN.txt`), slim `allowedPaths`,
   **v3 only**. Regenerate: see `codegen/README.md`.
 - **Android TV later** (after stable tablet); `core:input` + size classes stay TV-compatible.
+- Immich **v3+ is enforced at setup**: `ServerProbe` parses `/api/server/version` (v3 major/minor/patch
+  or the legacy v2 string) and fails with `AppError.UnsupportedServer` before token validation.
+- Backup/restore: `atrium_secure.xml` is excluded from cloud backup and device transfer (both backup
+  APIs). `SecureStore` catches an unreadable file/key, deletes prefs and the Keystore alias, and
+  starts unconfigured instead of crashing; config writes commit synchronously.
+- App mode adds `FLAG_KEEP_SCREEN_ON` while the activity is foreground. The dream keeps its own
+  night/screen-off behavior. A video whose ExoPlayer position does not advance for 45 s is skipped
+  by `VideoStallWatchdog` (paused while night mode), so one stream cannot hang a 24/7 run.
 - Video: **play to end, then next asset** (muted), auto-loop only configurable.
 - Slideshow pool: `AppSettings.poolMix` — the settings UI only exposes two values: *Prefer recent
   photos* on = `BALANCED` (2/3 recent + 1/3 random per page), off = `RANDOM` (random only).
@@ -158,7 +166,8 @@ feature/dream   DreamsService (phase 5)
 - UI: Material 3 Expressive. One `TopAppBar` (back + logo + title) on every width, no navigation rail —
   settings has no sibling destinations, back is an action, not a destination.
   Tablet (expanded): section cards in two columns (max 1200 dp); phone: single column (max 840 dp).
-- 24/7: Coil memory cache 10 % heap, disk 512 MB, one ExoPlayer instance, state holds only IDs/URLs.
+- 24/7: Coil memory cache 10 % heap, disk 512 MB, one ExoPlayer instance, state holds only IDs/URLs;
+  video stall watchdog; `scripts/soak.sh` runs up to 8 h on a device sampling PSS, frames and fatals.
 - Settings keys added with the exclusions/night work: `excluded_album_ids`, `excluded_person_ids`,
   `excluded_tag_ids`, `min_rating` (absent = off, 1..5), `sleep_window_enabled`, `sleep_start_minute`
   (1320), `sleep_end_minute` (420), `screen_off_when_dark` (false), `burn_in_protection` (true). Mix work adds `video_mix`,
@@ -244,6 +253,7 @@ scripts/dev.sh                # build + tests + adb install + launch app
   Commits since the last tag; the run resolves version + `versionCode`
   (`major*10000 + minor*100 + patch`), builds `assembleRelease`, commits the literals in
   `app/build.gradle.kts` and `fastlane/.../changelogs/<versionCode>.txt` as `chore(release): x.y.z`,
+  keeping a hand-written changelog if that versionCode file already exists,
   tags that commit, publishes the release (`atrium-<version>.apk`) and updates the F-Droid repo.
   A pushed `v<x.y.z>` tag still works and skips the version commit.
 - Versioning: SemVer `vMAJOR.MINOR.PATCH`, monotonic; the bump mapping and the commit
@@ -314,11 +324,13 @@ so the commit format is a contract, not a preference:
 ## Phase status
 
 0 ✅ Foundation · 1 ✅ Setup/Security (LAN scan, QR, deep link, Keystore) · 2 ✅ Immich data layer
-(codegen, repository, mapper, tests) · 3 ✅ Player UDF + Settings UI · 4 ⏳ Layout polish ·
-5 ⏳ **DreamsService** (next phase) · 6 ⏳ Weather + QR config sharing · 7 ⏳ 24/7 hardening (watchdog, 8h stress test) ·
-8 ⏳ Android TV target
+(codegen, repository, mapper, tests) · 3 ✅ Player UDF + Settings UI · 4 ✅ Layout polish ·
+5 ✅ DreamsService · 6 ✅ Weather + QR config sharing · 7 ✅ 24/7 hardening (stall watchdog, soak script,
+backup rules, v3 gate, device smoke tests) · 8 ⏳ Android TV target
 
 ## Test status
 
-13 unit tests green (ServerConfig, QrPayloadParser, AssetMapper, SmartCrop).
-Emulator smoke test (connectedAndroidTest) follows with phase 5/7.
+254 JVM/Robolectric unit tests green (41 test classes, includes screenshot goldens).
+4 on-device smoke tests in `app/src/androidTest` (Keystore round trip + missing-key recovery,
+app-mode keep-awake, calendar provider query), run in CI on an API 36 emulator.
+24/7 validation: `scripts/soak.sh` (8 h demo run, PSS/frame/fatal sampling).

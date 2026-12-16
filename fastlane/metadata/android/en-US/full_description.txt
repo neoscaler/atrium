@@ -12,10 +12,10 @@ Features:
 * Clock and date overlay
 * Location, EXIF capture date and "N years ago" memory badge
 * Weather for the tablet's location, no API key needed (Open-Meteo)
+* Calendar card above the clock: upcoming events from Google, local and CalDAV calendars synced on the tablet, read-only
 * Face-aware crop keeps faces in frame; landscape screens pair two portraits side by side
 * API key stored encrypted with the Android Keystore, never logged
 * Setup by LAN discovery, manual entry, QR scan or deep link
-* Demo mode with bundled sample photos, no Immich server required
 * Built for 24/7 operation: capped caches, one video player, ID-only state
 
 Requirements:
