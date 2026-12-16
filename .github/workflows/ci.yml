@@ -48,12 +48,12 @@ jobs:
           printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
             "$HOME/.android/atrium-signing.keystore" "$ATRIUM_KEYSTORE_PASSWORD" "$ATRIUM_KEY_ALIAS" "$ATRIUM_KEY_PASSWORD" > keystore.properties
 
-      # Compile + APK + Unit-Tests (Smoke-Test auf JVM-Ebene). Der zweite Lauf fängt nur
+      # Compile + APK + Lint + Unit-Tests (Smoke-Test auf JVM-Ebene). Der zweite Lauf fängt nur
       # Infrastruktur-Aussetzer (Netzwerk, abgestürzter Test-Worker) — echte Fehler bleiben rot.
       - name: Build and test
         run: |
           for attempt in 1 2; do
-            ./gradlew :app:assembleDebug testDebugUnitTest --no-daemon && exit 0
+            ./gradlew :app:assembleDebug :app:lintDebug testDebugUnitTest --no-daemon && exit 0
             echo "::warning::Gradle run failed (attempt $attempt), retrying once"
             sleep $((attempt * 10))
           done
@@ -66,3 +66,58 @@ jobs:
           path: app/build/outputs/apk/debug/app-debug.apk
           # Ein Rerun desselben Runs darf das vorhandene Artefakt ersetzen.
           overwrite: true
+
+  # On-device smoke tests: real Keystore round trip and recovery, app-mode keep-awake,
+  # and calendar provider queries with READ_CALENDAR.
+  instrumented:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Android SDK und Emulator
+        run: |
+          SDK="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDK" --licenses > /dev/null || true
+          for attempt in 1 2 3; do
+            if "$SDK" \
+              "platforms;android-37.2" "build-tools;36.0.0" "platform-tools" \
+              "emulator" "system-images;android-36;google_apis;x86_64"; then
+              exit 0
+            fi
+            echo "::warning::sdkmanager failed (attempt $attempt), retrying"
+            sleep $((attempt * 5))
+          done
+          exit 1
+
+      - name: Instrumented smoke tests
+        run: |
+          set -euo pipefail
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/android-avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd \
+            -n atrium-test -k "system-images;android-36;google_apis;x86_64" \
+            --device pixel_6 --force
+          "$ANDROID_HOME/emulator/emulator" -avd atrium-test \
+            -no-window -no-audio -no-boot-anim -no-snapshot \
+            -gpu swiftshader_indirect -camera-back none -enable-kvm \
+            > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          EMULATOR_PID=$!
+          trap 'kill "$EMULATOR_PID" 2>/dev/null || true' EXIT
+          adb wait-for-device
+          timeout 600 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
+          adb shell input keyevent 82 || true
+          ./gradlew :app:connectedDebugAndroidTest --no-daemon
