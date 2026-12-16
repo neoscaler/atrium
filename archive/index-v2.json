@@ -14,7 +14,7 @@
       }
     },
     "address": "https://neoscaler.github.io/atrium/archive",
-    "timestamp": 1797420167000,
+    "timestamp": 1797454447000,
     "categories": {
       "Internet": {
         "name": {
@@ -31,7 +31,7 @@
           "Internet"
         ],
         "issueTracker": "https://github.com/neoscaler/atrium/issues",
-        "lastUpdated": 1797420167000,
+        "lastUpdated": 1797454447000,
         "license": "MIT",
         "sourceCode": "https://github.com/neoscaler/atrium",
         "webSite": "https://github.com/neoscaler/atrium",
@@ -48,6 +48,54 @@
         "preferredSigner": "cca35ce9afcd150bd17dc9925b260d8c761bc81fc22959a71b515ab57c723ac3"
       },
       "versions": {
+        "fd4c8f278c614e8ccfd85b22e487252332ec3b474ce8c963a435bc4022e01a66": {
+          "added": 1797181169000,
+          "file": {
+            "name": "/atrium-0.23.0.apk",
+            "sha256": "fd4c8f278c614e8ccfd85b22e487252332ec3b474ce8c963a435bc4022e01a66",
+            "size": 6750486
+          },
+          "manifest": {
+            "nativecode": [
+              "arm64-v8a",
+              "armeabi-v7a"
+            ],
+            "versionName": "0.23.0",
+            "versionCode": 2300,
+            "usesSdk": {
+              "minSdkVersion": 28,
+              "targetSdkVersion": 36
+            },
+            "signer": {
+              "sha256": [
+                "cca35ce9afcd150bd17dc9925b260d8c761bc81fc22959a71b515ab57c723ac3"
+              ]
+            },
+            "usesPermission": [
+              {
+                "name": "android.permission.INTERNET"
+              },
+              {
+                "name": "android.permission.ACCESS_NETWORK_STATE"
+              },
+              {
+                "name": "android.permission.CAMERA"
+              },
+              {
+                "name": "android.permission.ACCESS_FINE_LOCATION"
+              },
+              {
+                "name": "android.permission.ACCESS_COARSE_LOCATION"
+              },
+              {
+                "name": "android.permission.WAKE_LOCK"
+              },
+              {
+                "name": "io.github.neoscaler.atrium.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+              }
+            ]
+          }
+        },
         "a5bda5df17db8edb8df2c9be331d1594d3eb455d1a40849eacb8215f58a10455": {
           "added": 1796598432000,
           "file": {
