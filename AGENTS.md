@@ -151,8 +151,10 @@ feature/dream   DreamsService (phase 5)
   local 30 s tick. Empty `calendarIds` means all visible calendars; a missing permission yields an
   empty list, never an error. The card is a translucent photo overlay (black + white type, the
   documented exception): `Up next` header, the next event promoted into its own tile, the second as a
-  quiet row with a divider. It stacks above the clock on the optical left edge, one event on Compact,
-  hidden in duo cells, and no card at all when nothing is upcoming.
+  quiet row with a divider. Type hierarchy is content first — the title is the largest line, the time
+  rides above it as an overline — and the tile spans the card width so the rows share one edge.
+  It stacks above the clock on the optical left edge, one event on Compact, hidden in duo cells, and
+  no card at all when nothing is upcoming.
 - UI: Material 3 Expressive. One `TopAppBar` (back + logo + title) on every width, no navigation rail —
   settings has no sibling destinations, back is an action, not a destination.
   Tablet (expanded): section cards in two columns (max 1200 dp); phone: single column (max 840 dp).

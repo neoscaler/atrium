@@ -10,6 +10,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
@@ -638,7 +639,7 @@ private data class CalendarCardRow(val time: String, val title: String?)
 
 /**
  * Eigene Karte mit Kopfzeile und einer hervorgehobenen ersten Zeile statt einer
- * Badge-Reihe: die nächste Verabredung ist der Inhalt, alles danach Beiwerk.
+ * Badge-Reihe. Hierarchie: Titel ist der Inhalt, die Uhrzeit die Beiinformation.
  */
 @Composable
 private fun CalendarCard(rows: List<CalendarCardRow>, size: OverlaySize) {
@@ -653,16 +654,16 @@ private fun CalendarCard(rows: List<CalendarCardRow>, size: OverlaySize) {
             modifier = Modifier
                 .widthIn(
                     max = when (size) {
-                        OverlaySize.Compact -> 208.dp
-                        OverlaySize.Regular -> 264.dp
-                        OverlaySize.Large -> 320.dp
+                        OverlaySize.Compact -> 224.dp
+                        OverlaySize.Regular -> 288.dp
+                        OverlaySize.Large -> 344.dp
                     },
                 )
                 .padding(
                     horizontal = if (large) 18.dp else 14.dp,
-                    vertical = if (large) 14.dp else 11.dp,
+                    vertical = if (large) 16.dp else 12.dp,
                 ),
-            verticalArrangement = Arrangement.spacedBy(if (large) 10.dp else 8.dp),
+            verticalArrangement = Arrangement.spacedBy(if (large) 12.dp else 10.dp),
         ) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -671,56 +672,59 @@ private fun CalendarCard(rows: List<CalendarCardRow>, size: OverlaySize) {
                 Icon(
                     painter = painterResource(LucideR.drawable.lucide_ic_calendar_days),
                     contentDescription = null,
-                    tint = Color.White.copy(alpha = 0.7f),
+                    tint = Color.White.copy(alpha = 0.65f),
                     modifier = Modifier.size(if (large) 16.dp else 14.dp),
                 )
                 Text(
                     text = stringResource(R.string.calendar_up_next),
                     style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.2.sp),
-                    color = Color.White.copy(alpha = 0.7f),
+                    color = Color.White.copy(alpha = 0.65f),
                     maxLines = 1,
                 )
             }
 
-            PrimaryEventTile(row = rows.first(), size = size)
+            PrimaryEvent(row = rows.first(), size = size)
 
             rows.drop(1).forEach { row ->
-                HorizontalDivider(color = Color.White.copy(alpha = 0.12f))
-                SecondaryEventRow(row = row, size = size)
+                HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
+                SecondaryEvent(row = row, size = size)
             }
         }
     }
 }
 
+/** Der nächste Termin: der Titel trägt die Karte, die Uhrzeit steht als Overline darüber. */
 @Composable
-private fun PrimaryEventTile(row: CalendarCardRow, size: OverlaySize) {
+private fun PrimaryEvent(row: CalendarCardRow, size: OverlaySize) {
+    val title = row.title
+    val timeStyle = if (title == null) {
+        size.primaryTitleStyle()
+    } else {
+        MaterialTheme.typography.labelLarge
+    }
     Surface(
         shape = MaterialTheme.shapes.large,
-        color = Color.White.copy(alpha = 0.08f),
+        color = Color.White.copy(alpha = 0.1f),
+        modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
             modifier = Modifier.padding(
-                horizontal = 12.dp,
-                vertical = if (size == OverlaySize.Large) 12.dp else 9.dp,
+                horizontal = if (size == OverlaySize.Large) 14.dp else 12.dp,
+                vertical = if (size == OverlaySize.Large) 14.dp else 10.dp,
             ),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(
                 text = row.time,
-                style = when (size) {
-                    OverlaySize.Compact -> MaterialTheme.typography.titleMediumEmphasized
-                    OverlaySize.Regular, OverlaySize.Large ->
-                        MaterialTheme.typography.headlineSmallEmphasized
-                }.copy(fontFeatureSettings = "tnum"),
-                color = Color.White,
+                style = timeStyle.copy(fontFeatureSettings = "tnum"),
+                color = if (title == null) Color.White else Color.White.copy(alpha = 0.72f),
                 maxLines = 1,
             )
-            val title = row.title
             if (title != null) {
                 Text(
                     text = title,
-                    style = size.metaStyle(),
-                    color = Color.White.copy(alpha = 0.88f),
+                    style = size.primaryTitleStyle(),
+                    color = Color.White,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -730,28 +734,43 @@ private fun PrimaryEventTile(row: CalendarCardRow, size: OverlaySize) {
 }
 
 @Composable
-private fun SecondaryEventRow(row: CalendarCardRow, size: OverlaySize) {
+private fun SecondaryEvent(row: CalendarCardRow, size: OverlaySize) {
+    val title = row.title
+    // Ohne Titel ist die Uhrzeit der Inhalt und rückt eine Stufe hoch.
+    val timeStyle = if (title == null) {
+        MaterialTheme.typography.labelLarge
+    } else {
+        MaterialTheme.typography.labelMedium
+    }
     Row(
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = row.time,
-            style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
-            color = Color.White.copy(alpha = 0.9f),
+            style = timeStyle.copy(fontFeatureSettings = "tnum"),
+            color = Color.White.copy(alpha = if (title == null) 0.9f else 0.7f),
             maxLines = 1,
         )
-        val title = row.title
         if (title != null) {
             Text(
                 text = title,
-                style = size.metaStyle(),
-                color = Color.White.copy(alpha = 0.8f),
+                style = when (size) {
+                    OverlaySize.Compact -> MaterialTheme.typography.bodyMedium
+                    OverlaySize.Regular, OverlaySize.Large -> MaterialTheme.typography.bodyLarge
+                },
+                color = Color.White.copy(alpha = 0.95f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
     }
+}
+
+@Composable
+private fun OverlaySize.primaryTitleStyle(): TextStyle = when (this) {
+    OverlaySize.Compact -> MaterialTheme.typography.titleLargeEmphasized
+    OverlaySize.Regular, OverlaySize.Large -> MaterialTheme.typography.headlineSmallEmphasized
 }
 
 private const val CALENDAR_CARD_WINDOW_HOURS = 24L
