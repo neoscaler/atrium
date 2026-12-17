@@ -1,0 +1,5 @@
+atrium 1.3.0 lightens the calendar card for a cleaner look.
+
+* Calendar cards now use a light white surface with dark text, date and pills
+* The stacked cards behind it use light tonal layers with a soft shadow, so the stack stays readable on bright photos
+* Layout and behavior are unchanged: top-right, next 24 hours, wrap-around swipe stack for 1 to 5 events
