@@ -157,8 +157,9 @@ feature/dream   DreamsService host (same player as app mode)
   and self-declined instances are filtered in the query; `Instances` needs a begin/end path, so the
   player asks for a 24 h window every 15 min (like weather) and the card re-derives its stack from a
   local 30 s tick. Empty `calendarIds` means all visible calendars; a missing permission yields an
-  empty list, never an error. The card is a translucent photo overlay (black + white type, the
-  documented exception) in the top right, hidden in duo cells and absent when nothing is upcoming.
+  empty list, never an error. The card is a light translucent photo overlay with dark type (the
+  white/black photo-overlay exception, still outside the color scheme) in the top right, hidden in
+  duo cells and absent when nothing is upcoming.
   It shows one open card at a time with date, time and title; up to 5 events (`calendarMaxEvents`
   1..5) from the next 24 hours sit behind it as stylized stacked cards peeking above, and a vertical
   swipe moves through the stack in a wrap-around cycle, so all selected cards stay stacked

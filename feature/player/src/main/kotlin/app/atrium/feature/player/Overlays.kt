@@ -809,8 +809,8 @@ private fun CalendarCardStack(
             val inset = layerInset * depth
             Surface(
                 shape = shape,
-                color = Color.Black.copy(
-                    alpha = (0.46f - (depth - 1) * 0.05f).coerceAtLeast(0.28f),
+                color = Color.White.copy(
+                    alpha = (0.86f - (depth - 1) * 0.08f).coerceAtLeast(0.5f),
                 ),
                 modifier = Modifier
                     .align(Alignment.TopEnd)
@@ -829,9 +829,9 @@ private fun CalendarCardStack(
         Box(Modifier.fillMaxWidth().padding(top = stackPeek)) {
             Surface(
                 shape = shape,
-                color = Color.Black.copy(alpha = 0.62f),
-                contentColor = Color.White,
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f)),
+                color = Color.White.copy(alpha = 0.94f),
+                contentColor = Color.Black,
+                border = BorderStroke(1.dp, Color.Black.copy(alpha = 0.08f)),
                 modifier = Modifier
                     .fillMaxWidth()
                     .shadow(elevation = if (size == OverlaySize.Large) 16.dp else 10.dp, shape = shape, clip = false)
@@ -925,7 +925,7 @@ private fun CalendarCardContent(
             Icon(
                 painter = painterResource(LucideR.drawable.lucide_ic_calendar_days),
                 contentDescription = null,
-                tint = Color.White.copy(alpha = 0.65f),
+                tint = Color.Black.copy(alpha = 0.55f),
                 modifier = Modifier.size(if (large) 16.dp else 14.dp),
             )
             Text(
@@ -934,7 +934,7 @@ private fun CalendarCardContent(
                     letterSpacing = 0.8.sp,
                     fontFeatureSettings = "tnum",
                 ),
-                color = Color.White.copy(alpha = 0.72f),
+                color = Color.Black.copy(alpha = 0.62f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
@@ -942,8 +942,8 @@ private fun CalendarCardContent(
             if (totalCount > 1) {
                 Surface(
                     shape = MaterialTheme.shapes.extraLarge,
-                    color = Color.White.copy(alpha = 0.14f),
-                    contentColor = Color.White.copy(alpha = 0.92f),
+                    color = Color.Black.copy(alpha = 0.08f),
+                    contentColor = Color.Black.copy(alpha = 0.78f),
                 ) {
                     Text(
                         text = stringResource(R.string.calendar_position, position + 1, totalCount),
@@ -957,8 +957,8 @@ private fun CalendarCardContent(
                 if (row.allDay) {
                     Surface(
                         shape = MaterialTheme.shapes.extraLarge,
-                        color = Color.White.copy(alpha = 0.14f),
-                        contentColor = Color.White.copy(alpha = 0.95f),
+                        color = Color.Black.copy(alpha = 0.08f),
+                        contentColor = Color.Black.copy(alpha = 0.82f),
                     ) {
                         Text(
                             text = row.time,
@@ -973,7 +973,7 @@ private fun CalendarCardContent(
                     Text(
                         text = row.time,
                         style = size.timeStyle().copy(fontFeatureSettings = "tnum"),
-                        color = Color.White,
+                        color = Color.Black.copy(alpha = 0.9f),
                         maxLines = 1,
                     )
                 }
@@ -983,7 +983,7 @@ private fun CalendarCardContent(
             Text(
                 text = title,
                 style = size.primaryTitleStyle(),
-                color = Color.White,
+                color = Color.Black.copy(alpha = 0.9f),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -991,7 +991,7 @@ private fun CalendarCardContent(
             Text(
                 text = row.time,
                 style = size.primaryTitleStyle().copy(fontFeatureSettings = "tnum"),
-                color = Color.White,
+                color = Color.Black.copy(alpha = 0.9f),
                 maxLines = 1,
             )
         }
