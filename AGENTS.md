@@ -65,7 +65,7 @@ feature/dream   DreamsService host (same player as app mode)
   by `VideoStallWatchdog` (paused while night mode), so one stream cannot hang a 24/7 run.
 - Video: **play to end, then next asset** (muted), auto-loop only configurable.
 - Slideshow pool: `AppSettings.poolMix` defaults to `RANDOM` (random only); the settings UI exposes
-  two values: *Prefer recent photos* on = `BALANCED` (2/3 recent + 1/3 random per page), off =
+  two values: *Prefer recent photos* on = `BALANCED` (1/3 recent + 2/3 random per page), off =
   `RANDOM`. `RECENT` stays in the enum for the engine but is not reachable; stored `RECENT` reads as
   `BALANCED`, absent key as `RANDOM`. Sampling uses Immich `/search/random` (`asset.read`, v3.2+)
   with the endpoint max of 1000 (`RANDOM_BATCH_SIZE`) once per deck, locally shuffled and filtered

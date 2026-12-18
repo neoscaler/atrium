@@ -537,7 +537,7 @@ class AssetFeed @Inject constructor(
     companion object {
         /** Metadata records per page; photo slides per session chunk. */
         const val PAGE_SIZE = 100
-        const val RECENT_PART = 66
+        const val RECENT_PART = 33
         const val RANDOM_PART = PAGE_SIZE - RECENT_PART
         /** Maximalgröße von `/search/random`; ein Stapel deckt mehrere Seiten ab. */
         const val RANDOM_BATCH_SIZE = 1000

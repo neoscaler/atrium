@@ -78,7 +78,7 @@
     <string name="settings_summary_recent_first">recent first</string>
     <string name="settings_summary_random_mix">random mix</string>
     <string name="settings_prefer_recent">Prefer recent photos</string>
-    <string name="settings_prefer_recent_on">Two thirds newest, one third from the whole library</string>
+    <string name="settings_prefer_recent_on">One third newest, two thirds from the whole library</string>
     <string name="settings_prefer_recent_off">Evenly from the whole library</string>
     <string name="settings_also_included">Also included</string>
     <string name="settings_memories_paused">Paused · videos only</string>
