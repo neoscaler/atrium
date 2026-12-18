@@ -115,6 +115,7 @@ class SettingsStore @Inject constructor(
         poolMix = when (
             this[Keys.POOL_MIX]?.let { runCatching { PoolMix.valueOf(it) }.getOrNull() }
         ) {
+            null -> PoolMix.RANDOM
             PoolMix.RANDOM -> PoolMix.RANDOM
             else -> PoolMix.BALANCED
         },

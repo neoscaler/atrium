@@ -68,7 +68,7 @@ class ExclusionsTest {
 
         val reset = settings.resetMix()
 
-        assertEquals(PoolMix.BALANCED, reset.poolMix)
+        assertEquals(PoolMix.RANDOM, reset.poolMix)
         assertEquals(VideoMix.ONE_IN_50, reset.videoMix)
         assertEquals(setOf(MemoryKind.ON_THIS_DAY), reset.memoryTypes)
         assertEquals(MemoryCadence.EVERY_60, reset.memoryCadence)

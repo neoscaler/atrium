@@ -10,5 +10,5 @@ interface ShowHistoryRepository {
     suspend fun recordShown(assetIds: Collection<String>)
 }
 
-/** Fenster der zuletzt gezeigten Assets; entspricht ~4 h bei 30 s Intervall. */
-const val SHOW_HISTORY_SIZE = 500
+/** Fenster der zuletzt gezeigten Assets; entspricht ~42 h bei 30 s Intervall. */
+const val SHOW_HISTORY_SIZE = 5000

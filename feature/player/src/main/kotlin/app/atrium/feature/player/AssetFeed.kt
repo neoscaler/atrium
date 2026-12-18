@@ -91,6 +91,8 @@ class AssetFeed @Inject constructor(
         private var albumCursor: String? = null
         private var albumExhausted = false
         private val recentBuffer = ArrayDeque<MediaAsset>()
+        private val randomImageDeck = ArrayDeque<MediaAsset>()
+        private var randomImagePoolComplete = false
         private val videoQueue = ArrayDeque<MediaAsset>()
         private var videoCarry = 0.0
         private var slidesUntilMemoryBlock = INITIAL_MEMORY_BLOCK_DELAY
@@ -108,7 +110,9 @@ class AssetFeed @Inject constructor(
                         if (page.isNotEmpty() || !hasMore()) break
                         attempt++
                     }
-                    if (page.isEmpty() && imagesExhausted && !ignoreHistory && recent.isNotEmpty()) {
+                    if (page.isEmpty() && !ignoreHistory && recent.isNotEmpty() &&
+                        (imagesExhausted || randomImagePoolComplete)
+                    ) {
                         // Historie deckt den sichtbaren Bereich: einmal ohne Sichtfenster neu scannen.
                         ignoreHistory = true
                         resetCursors()
@@ -209,13 +213,47 @@ class AssetFeed @Inject constructor(
         }
 
         private suspend fun fetchImages(respectHistory: Boolean): List<MediaAsset> {
-            val sampled = suspend { randomAssets(MediaKind.IMAGE, RANDOM_PART) }
             return when (settings.poolMix) {
                 PoolMix.RECENT -> takeRecent(PAGE_SIZE, respectHistory)
                 // Ohne Random-Endpoint (Immich < 3.2) bleibt die neueste Auswahl statt eines leeren Pools.
-                PoolMix.RANDOM -> sampled() ?: takeRecent(PAGE_SIZE, respectHistory)
-                PoolMix.BALANCED -> takeRecent(RECENT_PART, respectHistory) + (sampled() ?: emptyList())
+                PoolMix.RANDOM -> drawRandomImages(PAGE_SIZE, respectHistory)
+                    ?: takeRecent(PAGE_SIZE, respectHistory)
+                PoolMix.BALANCED -> takeRecent(RECENT_PART, respectHistory) +
+                    (drawRandomImages(RANDOM_PART, respectHistory) ?: emptyList())
             }
+        }
+
+        /**
+         * Immich zieht pro Aufruf unabhängig mit Zurücklegen. Ein großer Stapel
+         * lokal gemischt und gegen [seen]/Historie gefiltert macht daraus eine
+         * Sitzung ohne Wiederholung und spart viele kleine Random-Abfragen.
+         */
+        private suspend fun drawRandomImages(count: Int, respectHistory: Boolean): List<MediaAsset>? {
+            if (randomUnavailable || randomExhausted) return null
+            val result = ArrayList<MediaAsset>(count)
+            val picked = HashSet<String>()
+            var attempts = 0
+            while (result.size < count && attempts < MAX_RANDOM_BATCH_ATTEMPTS) {
+                if (randomImageDeck.isEmpty()) {
+                    if (randomImagePoolComplete) break
+                    val batch = randomAssets(MediaKind.IMAGE, RANDOM_BATCH_SIZE)
+                        ?: return result.ifEmpty { null }
+                    // Weniger als das Limit geliefert heißt: Immich hat den ganzen Pool ausgeschöpft.
+                    if (batch.size < RANDOM_BATCH_SIZE) randomImagePoolComplete = true
+                    val fresh = batch
+                        .filter { it.id !in seen && !(respectHistory && it.id in recent) && it.id !in picked }
+                        .distinctBy { it.id }
+                        .shuffled(random)
+                    if (fresh.isNotEmpty()) randomImageDeck.addAll(fresh)
+                }
+                while (result.size < count && randomImageDeck.isNotEmpty()) {
+                    val asset = randomImageDeck.removeFirst()
+                    if (asset.id in seen || (respectHistory && asset.id in recent)) continue
+                    if (picked.add(asset.id)) result += asset
+                }
+                attempts++
+            }
+            return result
         }
 
         /**
@@ -425,6 +463,8 @@ class AssetFeed @Inject constructor(
             imagesExhausted = false
             videosExhausted = false
             recentBuffer.clear()
+            randomImageDeck.clear()
+            randomImagePoolComplete = false
             videoQueue.clear()
         }
 
@@ -499,6 +539,8 @@ class AssetFeed @Inject constructor(
         const val PAGE_SIZE = 100
         const val RECENT_PART = 66
         const val RANDOM_PART = PAGE_SIZE - RECENT_PART
+        /** Maximalgröße von `/search/random`; ein Stapel deckt mehrere Seiten ab. */
+        const val RANDOM_BATCH_SIZE = 1000
         /** Album page size; a whole album is walked cursor by cursor, oldest first. */
         const val ALBUM_PAGE_SIZE = 100
         /** Neueste Fotos pro Mischblock; verteilt einen Schub neuer Aufnahmen über Seiten. */
@@ -511,6 +553,7 @@ class AssetFeed @Inject constructor(
         /** Fenster für das Aktuelles-Badge. */
         const val RECENT_WEEKS = 4L
         private const val MAX_PAGE_ATTEMPTS = 2
+        private const val MAX_RANDOM_BATCH_ATTEMPTS = 2
         private const val MAX_HISTORY_SKIP_PAGES = 10
         private const val MAX_VIDEO_FILL_ATTEMPTS = 2
     }

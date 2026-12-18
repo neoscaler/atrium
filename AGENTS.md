@@ -64,27 +64,27 @@ feature/dream   DreamsService host (same player as app mode)
   night/screen-off behavior. A video whose ExoPlayer position does not advance for 45 s is skipped
   by `VideoStallWatchdog` (paused while night mode), so one stream cannot hang a 24/7 run.
 - Video: **play to end, then next asset** (muted), auto-loop only configurable.
-- Slideshow pool: `AppSettings.poolMix` — the settings UI only exposes two values: *Prefer recent
-  photos* on = `BALANCED` (2/3 recent + 1/3 random per page), off = `RANDOM` (random only).
-  `RECENT` stays in the enum for the engine but is not reachable; stored `RECENT` reads as
-  `BALANCED`. Pages of ~100 images (~66 recent / 34 random) are loaded on demand 20 slides before
-  the end; no bulk 1000/500 fetch. Sampling uses Immich `/search/random`
-  (`asset.read`, v3.2+); if it fails, the feed falls back to the recent pool. Shuffle is gone —
-  the feed always shuffles. The recent share is fetched as shuffled blocks of
+- Slideshow pool: `AppSettings.poolMix` defaults to `RANDOM` (random only); the settings UI exposes
+  two values: *Prefer recent photos* on = `BALANCED` (2/3 recent + 1/3 random per page), off =
+  `RANDOM`. `RECENT` stays in the enum for the engine but is not reachable; stored `RECENT` reads as
+  `BALANCED`, absent key as `RANDOM`. Sampling uses Immich `/search/random` (`asset.read`, v3.2+)
+  with the endpoint max of 1000 (`RANDOM_BATCH_SIZE`) once per deck, locally shuffled and filtered
+  against `seen`/history; if it fails, the feed falls back to the recent pool. Pages of ~100 images
+  are loaded on demand 20 slides before the end. The recent share is fetched as shuffled blocks of
   `RECENT_BUFFER_SIZE` (300), so a burst of new photos spreads over several pages instead of
   filling the first one.
-- Show history: the last `SHOW_HISTORY_SIZE` (500, ~4 h at 30 s) shown asset ids live in
+- Show history: the last `SHOW_HISTORY_SIZE` (5000, ~42 h at 30 s) shown asset ids live in
   `ShowHistoryRepository` (SharedPreferences) and are skipped by every new session, so a session
   resumes behind what was already on screen instead of restarting at the newest photos. When the
-  window covers the whole visible pool, the feed re-scans once without history (otherwise a small
-  library would starve). Sessions also shuffle the memory pool and skip remembered memories.
-  Random pages that only return seen assets end the session (`randomExhausted`) instead of letting
-  the deck circle forever. The player keeps the deck at `MAX_ASSETS` as a sliding window (old
-  slides drop from the front), so a large library is walked through, not truncated at the newest
-  2000.
+  window covers the whole visible pool (timeline exhausted or random batch complete), the feed
+  re-scans once without history (otherwise a small library would starve). Sessions also shuffle the
+  memory pool and skip remembered memories. Random pages that only return seen assets end the
+  session (`randomExhausted`) instead of letting the deck circle forever. The player keeps the deck
+  at `MAX_ASSETS` as a sliding window (old slides drop from the front), so a large library is walked
+  through, not truncated at the newest 2000.
 - Mix model: `VideoMix` (off, 1-in-100/50/20/10/4, only) replaces the old boolean+percent, and
   `MemoryCadence` (off, 30/60/120/240 min) replaces the memory percent. Defaults for fresh
-  installs: 30 s photos, `ONE_IN_50`, `EVERY_60`. The video planner carries the fractional rate
+  installs: 30 s photos, `ONE_IN_50`, `EVERY_60`, `RANDOM`. The video planner carries the fractional rate
   across pages and inserts one video per random gap, so >50 % no longer breaks and no two videos
   are adjacent. Memories arrive as contiguous blocks of `MEMORY_BLOCK_SIZE` (3), starting after
   the first slide; the slide cadence is derived from the display interval, so the wall-clock gap

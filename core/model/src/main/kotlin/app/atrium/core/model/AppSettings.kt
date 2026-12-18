@@ -167,8 +167,8 @@ data class AppSettings(
     val memoryTypes: Set<MemoryKind> = setOf(MemoryKind.ON_THIS_DAY),
     /** Wie oft ein Block Erinnerungen eingeschoben wird. */
     val memoryCadence: MemoryCadence = MemoryCadence.EVERY_60,
-    /** Reichweite des Bilderpools: nur neueste Assets oder mit älteren gemischt. */
-    val poolMix: PoolMix = PoolMix.BALANCED,
+    /** Reichweite des Bilderpools: komplett zufällig oder mit neueren gemischt. */
+    val poolMix: PoolMix = PoolMix.RANDOM,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     /** Wallpaper-derived M3 colors (Android 12+). Off keeps the atrium palette. */
     val dynamicColor: Boolean = false,
@@ -292,7 +292,7 @@ fun AppSettings.resetExclusions(): AppSettings = copy(
 
 /** Setzt nur die Mischung zurück, nicht Quellen oder Ausschlüsse. */
 fun AppSettings.resetMix(): AppSettings = copy(
-    poolMix = PoolMix.BALANCED,
+    poolMix = PoolMix.RANDOM,
     videoMix = VideoMix.ONE_IN_50,
     memoryTypes = setOf(MemoryKind.ON_THIS_DAY),
     memoryCadence = MemoryCadence.EVERY_60,

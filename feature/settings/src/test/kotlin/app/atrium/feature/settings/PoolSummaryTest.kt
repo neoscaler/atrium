@@ -13,13 +13,13 @@ import org.junit.Test
 class PoolSummaryTest {
 
     @Test
-    fun `Standard zeigt Fotos, seltene Videos, stuendliche Memories und bevorzugt Neueres`() {
+    fun `Standard zeigt Fotos, seltene Videos, stuendliche Memories und gleichmaessig zufaellig`() {
         val summary = AppSettings().poolSummary()
 
         assertEquals(PoolContent.PHOTOS_AND_VIDEOS, summary.content)
         assertEquals(VideoMix.ONE_IN_50, summary.videos)
         assertEquals(MemoryCadence.EVERY_60, summary.memories)
-        assertTrue(summary.preferRecent)
+        assertFalse(summary.preferRecent)
         assertFalse(summary.videoOnly)
     }
 
@@ -66,9 +66,9 @@ class PoolSummaryTest {
     }
 
     @Test
-    fun `Zufallsmodus gilt nicht als neueres zuerst`() {
-        val summary = AppSettings(poolMix = PoolMix.RANDOM).poolSummary()
+    fun `BALANCED gilt als neueres zuerst`() {
+        val summary = AppSettings(poolMix = PoolMix.BALANCED).poolSummary()
 
-        assertFalse(summary.preferRecent)
+        assertTrue(summary.preferRecent)
     }
 }
