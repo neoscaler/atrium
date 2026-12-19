@@ -43,8 +43,8 @@ android {
         ndk { abiFilters += setOf("arm64-v8a", "armeabi-v7a") }
         // Version from the release tag (CI passes -P); the literals are the fallback
         // and what F-Droid's update checker reads statically. Bump both together.
-        versionName = (findProperty("versionName") as String?) ?: "1.3.0"
-        versionCode = (findProperty("versionCode") as String?)?.toIntOrNull() ?: 10300
+        versionName = (findProperty("versionName") as String?) ?: "1.4.0"
+        versionCode = (findProperty("versionCode") as String?)?.toIntOrNull() ?: 10400
     }
     // Byte-identical rebuilds: the dependency blob is signed by Google and would
     // otherwise make every build unique (breaks F-Droid reproducible verification).

@@ -1,0 +1,3 @@
+New: immich: Support Immich v4.0 alongside v3.x
+New: player: Shift balanced pool toward random
+New: player: Draw random batches and extend show history
