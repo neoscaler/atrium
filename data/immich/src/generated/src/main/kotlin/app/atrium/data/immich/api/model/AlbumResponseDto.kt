@@ -19,6 +19,7 @@ public data class AlbumResponseDto(
   public val hasSharedLink: Boolean,
   public val id: String,
   public val isActivityEnabled: Boolean,
+  public val isPinned: Boolean = false,
   public val lastModifiedAssetTimestamp: String? = null,
   public val order: AssetOrder? = null,
   public val shared: Boolean,

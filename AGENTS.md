@@ -2,7 +2,7 @@
 
 Native Android app (Kotlin + Jetpack Compose): an Android tablet (e.g. Pixel Tablet in its dock)
 becomes a smart-home display + native screensaver (DreamsService). Direct
-Immich v3 API via API key — no WebView, no middleware, no Docker.
+Immich v3/v4 API via API key — no WebView, no middleware, no Docker.
 
 ## Language & communication
 
@@ -52,10 +52,13 @@ feature/dream   DreamsService host (same player as app mode)
 
 - HTTP: **Ktor 3** everywhere. DI: **Hilt**.
 - Immich client: **codegen from the official OpenAPI spec** (Litote plugin, Gradle 9 in `codegen/`),
-  pinned to Immich **v3.4.0-rc.0** (commit `codegen/SPEC_PIN.txt`), slim `allowedPaths`,
-  **v3 only**. Regenerate: see `codegen/README.md`.
+  pinned to Immich **v4.0.0** (commit `codegen/SPEC_PIN.txt`), slim `allowedPaths`,
+  **v3.x and v4.x compatible**. Regenerate with `codegen/generate.sh`: it clears the generated
+  tree, runs the generator and gives `AlbumResponseDto.isPinned` a `false` default (v3.x servers
+  omit it; v4 dropped `albums`/`facets` from search responses, which v3.x extras are ignored
+  via `ignoreUnknownKeys`). See `codegen/README.md`.
 - **Android TV later** (after stable tablet); `core:input` + size classes stay TV-compatible.
-- Immich **v3+ is enforced at setup**: `ServerProbe` parses `/api/server/version` (v3 major/minor/patch
+- Immich **v3+ is enforced at setup** (v3.x and v4.x are supported): `ServerProbe` parses `/api/server/version` (v3 major/minor/patch
   or the legacy v2 string) and fails with `AppError.UnsupportedServer` before token validation.
 - Backup/restore: `atrium_secure.xml` is excluded from cloud backup and device transfer (both backup
   APIs). `SecureStore` catches an unreadable file/key, deletes prefs and the Keystore alias, and

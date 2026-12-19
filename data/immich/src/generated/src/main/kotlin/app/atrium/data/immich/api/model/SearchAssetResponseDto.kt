@@ -8,7 +8,6 @@ import kotlinx.serialization.Serializable
 @Serializable
 public data class SearchAssetResponseDto(
   public val count: Long,
-  public val facets: List<SearchFacetResponseDto>,
   public val items: List<AssetResponseDto>,
   public val nextCursor: String? = null,
 )

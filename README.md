@@ -2,7 +2,7 @@
 
 Turns an Android tablet into a full-screen display for your Immich library.
 atrium is a native Android app (Kotlin + Jetpack Compose) that talks directly
-to Immich over its v3 API with an API key: no WebView, no embedded browser, no
+to Immich over its REST API (v3 and v4) with an API key: no WebView, no embedded browser, no
 companion server, no container, no middleware.
 
 The same player runs two ways: as a normal app, and as a real Android
@@ -111,7 +111,7 @@ repository indexes.
 Requirements:
 
 - Android 9 (API 28) or newer; designed for a tablet in a dock
-- Immich v3.x reachable from the tablet (LAN is enough); older servers are rejected during setup
+- Immich v3.x or v4.x reachable from the tablet (LAN is enough); older servers are rejected during setup
 - An Immich API key with the read-only scopes below; no admin account and no
   password
 
@@ -189,7 +189,7 @@ normal media search.
 - Kotlin 2.x, Coroutines/Flow, Jetpack Compose (Material 3, edge-to-edge)
 - Clean Architecture + UDF; Hilt (DI)
 - Ktor 3 (HTTP), kotlinx.serialization; Immich API client generated from the
-  official OpenAPI spec (see `codegen/`), pinned to Immich v3.x
+  official OpenAPI spec (see `codegen/`), pinned to Immich v4.x and compatible with v3.x
 - Coil 3 (images), Media3 ExoPlayer (video), DataStore + EncryptedSharedPreferences
 
 ### Prerequisites

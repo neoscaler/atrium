@@ -7,7 +7,7 @@ import app.atrium.`data`.immich.api.model.AssetVisibility
 import app.atrium.`data`.immich.api.model.UpdateAssetDto
 import io.ktor.client.call.body
 import io.ktor.client.request.`get`
-import io.ktor.client.request.put
+import io.ktor.client.request.patch
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.Headers
@@ -178,7 +178,7 @@ public class DefaultAssetsClient(
 
   override suspend fun updateAsset(request: UpdateAssetDto, id: String): AssetsClient.UpdateAssetResponse {
     try {
-      val response = configuration.client.put("assets/{id}".replace("/{id}", "/${id.encodeURLPathPart()}")) {
+      val response = configuration.client.patch("assets/{id}".replace("/{id}", "/${id.encodeURLPathPart()}")) {
         setBody(request)
         contentType(ContentType.Application.Json)
       }
