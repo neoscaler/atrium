@@ -1,6 +1,6 @@
 plugins {
     java
-    id("org.litote.openapi.ktor.client.generator.gradle") version "0.10.0"
+    id("org.litote.openapi.ktor.client.generator.gradle") version "0.11.0"
 }
 
 java {
