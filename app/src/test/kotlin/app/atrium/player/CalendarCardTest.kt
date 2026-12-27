@@ -115,6 +115,87 @@ class CalendarCardTest {
     }
 
     @Test
+    fun `stack rotates once per hour when no timed event is near`() {
+        val events = listOf(
+            event(1, "First event", LocalDateTime.of(2024, 11, 21, 11, 15)),
+            event(2, "Second event", LocalDateTime.of(2024, 11, 21, 18, 0)),
+            event(3, "Third event", LocalDateTime.of(2024, 11, 22, 8, 0)),
+        )
+        composeRule.setContent {
+            CompositionLocalProvider(LocalClock provides { LocalDateTime.of(2024, 11, 21, 9, 41) }) {
+                AtriumTheme(darkTheme = true) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopEnd) {
+                        CalendarOverlay(
+                            events = events,
+                            size = OverlaySize.Regular,
+                            maxEvents = 3,
+                            hideTitles = false,
+                        )
+                    }
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("First event").assertExists()
+        composeRule.onNodeWithText("1 / 3").assertExists()
+
+        composeRule.mainClock.advanceTimeBy(60 * 60 * 1000L)
+        composeRule.mainClock.advanceTimeBy(500)
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Second event").assertExists()
+        composeRule.onNodeWithText("2 / 3").assertExists()
+
+        composeRule.mainClock.advanceTimeBy(60 * 60 * 1000L)
+        composeRule.mainClock.advanceTimeBy(500)
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Third event").assertExists()
+        composeRule.onNodeWithText("3 / 3").assertExists()
+    }
+
+    @Test
+    fun `timed event within an hour stays pinned over rotation and swipes`() {
+        val allDayStart = LocalDate.of(2024, 11, 21).atStartOfDay(ZoneOffset.UTC).toInstant()
+        val events = listOf(
+            CalendarEvent(
+                id = 1,
+                title = "Holiday",
+                start = allDayStart,
+                end = allDayStart.plus(Duration.ofDays(1)),
+                allDay = true,
+            ),
+            event(2, "Soon", LocalDateTime.of(2024, 11, 21, 10, 15)),
+            event(3, "Later", LocalDateTime.of(2024, 11, 21, 18, 0)),
+        )
+        composeRule.setContent {
+            CompositionLocalProvider(LocalClock provides { LocalDateTime.of(2024, 11, 21, 9, 41) }) {
+                AtriumTheme(darkTheme = true) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopEnd) {
+                        CalendarOverlay(
+                            events = events,
+                            size = OverlaySize.Regular,
+                            maxEvents = 3,
+                            hideTitles = false,
+                        )
+                    }
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Soon").assertExists()
+        composeRule.onNodeWithText("Holiday").assertDoesNotExist()
+        composeRule.onNodeWithText("1 / 3").assertExists()
+
+        composeRule.onNodeWithText("Soon").performTouchInput {
+            swipe(start = center, end = Offset(center.x, center.y - 300f), durationMillis = 200)
+        }
+        composeRule.mainClock.advanceTimeBy(60 * 60 * 1000L)
+        composeRule.mainClock.advanceTimeBy(500)
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Soon").assertExists()
+        composeRule.onNodeWithText("1 / 3").assertExists()
+    }
+
+    @Test
     fun `multi-day all-day event shows the remaining last day, not the past start`() {
         // Tuesday to Thursday all-day event, viewed on Wednesday evening.
         val start = LocalDate.of(2024, 11, 19).atStartOfDay(ZoneOffset.UTC).toInstant()

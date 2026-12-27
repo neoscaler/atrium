@@ -1,5 +1,6 @@
 package app.atrium.core.model
 
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -32,9 +33,21 @@ val CalendarEvent.allDayStart: LocalDate?
 val CalendarEvent.allDayEnd: LocalDate?
     get() = if (allDay) end.atZone(ZoneOffset.UTC).toLocalDate() else null
 
+/** Ab diesem Vorlauf gilt ein Termin mit Uhrzeit als nah und wird ohne Rotation gezeigt. */
+const val CALENDAR_IMMINENT_WINDOW_MINUTES = 60L
+
+/** Laufender oder in den nächsten [CALENDAR_IMMINENT_WINDOW_MINUTES] beginnender Termin mit Uhrzeit. */
+fun imminentTimedEvent(events: List<CalendarEvent>, now: Instant): CalendarEvent? {
+    val horizon = now.plus(Duration.ofMinutes(CALENDAR_IMMINENT_WINDOW_MINUTES))
+    return events
+        .filter { !it.allDay && it.end.isAfter(now) && !it.start.isAfter(horizon) }
+        .minByOrNull { it.start }
+}
+
 /**
  * Auswahl für die Karte: laufende und kommende Einträge bis [until], ganztägige vor
- * den Terminen des Tages, danach nach Beginn. Höchstens [max] Zeilen.
+ * den Terminen des Tages, danach nach Beginn. Ein naher Termin mit Uhrzeit rückt an
+ * die Spitze und wird nicht vom Limit verdrängt. Höchstens [max] Zeilen.
  */
 fun upcomingEvents(
     events: List<CalendarEvent>,
@@ -46,7 +59,7 @@ fun upcomingEvents(
     if (max <= 0) return emptyList()
     val today = now.atZone(zone).toLocalDate()
     val lastDay = until.atZone(zone).toLocalDate()
-    return events
+    val visible = events
         .filter { event ->
             val firstDay = event.allDayStart
             if (firstDay != null) {
@@ -58,5 +71,6 @@ fun upcomingEvents(
         }
         .sortedWith(compareBy({ !it.allDay }, { it.start }))
         .distinctBy { it.id }
-        .take(max)
+    val imminent = imminentTimedEvent(visible, now) ?: return visible.take(max)
+    return (listOf(imminent) + visible.filterNot { it.id == imminent.id }).take(max)
 }

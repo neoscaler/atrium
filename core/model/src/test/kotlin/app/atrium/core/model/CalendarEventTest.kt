@@ -99,4 +99,33 @@ class CalendarEventTest {
 
         assertTrue(upcomingEvents(listOf(event), now, until, zone, max = 0).isEmpty())
     }
+
+    @Test
+    fun `timed event within an hour leads over all-day and survives the cap`() {
+        val allDayToday = allDay(1, "2024-11-21")
+        val soon = timed(2, "2024-11-21T09:30:00Z")
+        val later = timed(3, "2024-11-21T12:00:00Z")
+
+        val visible = upcomingEvents(listOf(allDayToday, soon, later), now, until, zone, max = 1)
+
+        assertEquals(listOf(2L), visible.map { it.id })
+    }
+
+    @Test
+    fun `timed event later than an hour keeps the all-day lead`() {
+        val allDayToday = allDay(1, "2024-11-21")
+        val later = timed(2, "2024-11-21T10:00:00Z")
+
+        val visible = upcomingEvents(listOf(allDayToday, later), now, until, zone, max = 2)
+
+        assertEquals(listOf(1L, 2L), visible.map { it.id })
+    }
+
+    @Test
+    fun `running timed event is imminent`() {
+        val running = timed(1, "2024-11-21T08:30:00Z", minutes = 60)
+        val later = timed(2, "2024-11-21T12:00:00Z")
+
+        assertEquals(1L, imminentTimedEvent(listOf(later, running), now)?.id)
+    }
 }

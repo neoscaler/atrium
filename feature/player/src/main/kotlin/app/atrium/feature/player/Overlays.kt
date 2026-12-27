@@ -78,6 +78,7 @@ import app.atrium.core.model.allDayStart
 import app.atrium.core.model.clockSuffixPattern
 import app.atrium.core.model.clockTimePattern
 import app.atrium.core.model.formatTemperature
+import app.atrium.core.model.imminentTimedEvent
 import app.atrium.core.model.resolvesTo24Hour
 import app.atrium.core.model.upcomingEvents
 import com.composables.icons.lucide.R as LucideR
@@ -672,26 +673,38 @@ fun CalendarOverlay(
         )
     }
 
+    val lockedId = imminentTimedEvent(upcoming, instant)?.id
     var selectedId by remember { mutableStateOf(rows.first().id) }
-    val selectedIndex = rows.indexOfFirst { it.id == selectedId }.takeIf { it >= 0 } ?: 0
-    LaunchedEffect(rows) {
-        if (rows.none { it.id == selectedId }) selectedId = rows.first().id
+    val activeId = lockedId ?: selectedId
+    val selectedIndex = rows.indexOfFirst { it.id == activeId }.takeIf { it >= 0 } ?: 0
+    val rowIds = rows.map { it.id }
+    LaunchedEffect(rowIds, lockedId) {
+        if (lockedId == null && selectedId !in rowIds) selectedId = rowIds.first()
     }
+    LaunchedEffect(rowIds, lockedId, activeId) {
+        if (lockedId != null || rows.size <= 1) return@LaunchedEffect
+        delay(CALENDAR_ROTATE_MS)
+        val current = rows.indexOfFirst { it.id == activeId }
+        if (current >= 0) {
+            selectedId = rows[(current + 1) % rows.size].id
+        }
+    }
+    val canCycle = lockedId == null && rows.size > 1
 
     CalendarCardStack(
         current = rows[selectedIndex],
         position = selectedIndex,
         totalCount = rows.size,
-        canPrevious = rows.size > 1,
-        canNext = rows.size > 1,
+        canPrevious = canCycle,
+        canNext = canCycle,
         size = size,
         onNext = {
-            if (rows.size > 1) {
+            if (canCycle) {
                 selectedId = rows[(selectedIndex + 1) % rows.size].id
             }
         },
         onPrevious = {
-            if (rows.size > 1) {
+            if (canCycle) {
                 selectedId = rows[(selectedIndex - 1 + rows.size) % rows.size].id
             }
         },
@@ -708,6 +721,7 @@ private data class CalendarCardRow(
 )
 
 private const val CALENDAR_CARD_WINDOW_HOURS = 24L
+private const val CALENDAR_ROTATE_MS = 60 * 60 * 1000L
 private val CALENDAR_SWIPE_THRESHOLD = 48.dp
 private val CALENDAR_SWIPE_VELOCITY_THRESHOLD = 420.dp
 private val CALENDAR_SWIPE_OUT = 140.dp
@@ -744,6 +758,7 @@ private fun CalendarCardStack(
         OverlaySize.Large -> 10.dp
     }
     val behindCount = if (totalCount > 1) totalCount - 1 else 0
+    val swipeEnabled = canPrevious || canNext
     val stackPeek by animateDpAsState(
         targetValue = peek * behindCount,
         label = "calendarStackPeek",
@@ -762,8 +777,8 @@ private fun CalendarCardStack(
     val hintLift = remember { Animatable(0f) }
     val settleSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
 
-    LaunchedEffect(totalCount, hasSwiped) {
-        if (totalCount > 1 && !hasSwiped) {
+    LaunchedEffect(swipeEnabled, hasSwiped) {
+        if (swipeEnabled && !hasSwiped) {
             try {
                 hintLift.animateTo(hintPx, tween(80))
                 hintLift.animateTo(0f, tween(100))
@@ -840,7 +855,7 @@ private fun CalendarCardStack(
                     .draggable(
                         state = dragState,
                         orientation = Orientation.Vertical,
-                        enabled = totalCount > 1,
+                        enabled = swipeEnabled,
                         onDragStarted = { hasSwiped = true },
                         onDragStopped = { velocity ->
                             val advance = canNext &&
