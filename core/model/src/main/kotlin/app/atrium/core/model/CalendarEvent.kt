@@ -33,21 +33,21 @@ val CalendarEvent.allDayStart: LocalDate?
 val CalendarEvent.allDayEnd: LocalDate?
     get() = if (allDay) end.atZone(ZoneOffset.UTC).toLocalDate() else null
 
-/** Ab diesem Vorlauf gilt ein Termin mit Uhrzeit als nah und wird ohne Rotation gezeigt. */
-const val CALENDAR_IMMINENT_WINDOW_MINUTES = 60L
+/** Vorlauf, in dem Termine mit Uhrzeit die anderen Einträge von der Karte verdrängen. */
+const val CALENDAR_PRIORITY_WINDOW_HOURS = 6L
 
-/** Laufender oder in den nächsten [CALENDAR_IMMINENT_WINDOW_MINUTES] beginnender Termin mit Uhrzeit. */
-fun imminentTimedEvent(events: List<CalendarEvent>, now: Instant): CalendarEvent? {
-    val horizon = now.plus(Duration.ofMinutes(CALENDAR_IMMINENT_WINDOW_MINUTES))
+/** Laufende oder in den nächsten [CALENDAR_PRIORITY_WINDOW_HOURS] beginnende Termine mit Uhrzeit. */
+fun priorityTimedEvents(events: List<CalendarEvent>, now: Instant): List<CalendarEvent> {
+    val horizon = now.plus(Duration.ofHours(CALENDAR_PRIORITY_WINDOW_HOURS))
     return events
         .filter { !it.allDay && it.end.isAfter(now) && !it.start.isAfter(horizon) }
-        .minByOrNull { it.start }
+        .sortedBy { it.start }
 }
 
 /**
  * Auswahl für die Karte: laufende und kommende Einträge bis [until], ganztägige vor
- * den Terminen des Tages, danach nach Beginn. Ein naher Termin mit Uhrzeit rückt an
- * die Spitze und wird nicht vom Limit verdrängt. Höchstens [max] Zeilen.
+ * den Terminen des Tages, danach nach Beginn. Gibt es Termine mit Uhrzeit innerhalb
+ * von [CALENDAR_PRIORITY_WINDOW_HOURS], bleiben nur diese übrig. Höchstens [max] Zeilen.
  */
 fun upcomingEvents(
     events: List<CalendarEvent>,
@@ -71,6 +71,6 @@ fun upcomingEvents(
         }
         .sortedWith(compareBy({ !it.allDay }, { it.start }))
         .distinctBy { it.id }
-    val imminent = imminentTimedEvent(visible, now) ?: return visible.take(max)
-    return (listOf(imminent) + visible.filterNot { it.id == imminent.id }).take(max)
+    val priority = priorityTimedEvents(visible, now)
+    return (if (priority.isNotEmpty()) priority else visible).take(max)
 }

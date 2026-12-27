@@ -56,7 +56,7 @@ class CalendarEventTest {
     fun `all day rows lead, spanning days survive, ended days drop`() {
         val spanning = allDay(1, "2024-11-20", days = 3)
         val endedToday = allDay(2, "2024-11-20", days = 1)
-        val appointment = timed(3, "2024-11-21T10:00:00Z")
+        val appointment = timed(3, "2024-11-21T16:00:00Z")
 
         val visible = upcomingEvents(
             listOf(appointment, endedToday, spanning),
@@ -101,20 +101,38 @@ class CalendarEventTest {
     }
 
     @Test
-    fun `timed event within an hour leads over all-day and survives the cap`() {
+    fun `timed events within six hours replace all-day and later rows`() {
         val allDayToday = allDay(1, "2024-11-21")
         val soon = timed(2, "2024-11-21T09:30:00Z")
-        val later = timed(3, "2024-11-21T12:00:00Z")
+        val laterNear = timed(3, "2024-11-21T14:00:00Z")
+        val later = timed(4, "2024-11-21T16:00:00Z")
 
-        val visible = upcomingEvents(listOf(allDayToday, soon, later), now, until, zone, max = 1)
+        val visible = upcomingEvents(
+            listOf(allDayToday, soon, laterNear, later),
+            now,
+            until,
+            zone,
+            max = 5,
+        )
 
-        assertEquals(listOf(2L), visible.map { it.id })
+        assertEquals(listOf(2L, 3L), visible.map { it.id })
     }
 
     @Test
-    fun `timed event later than an hour keeps the all-day lead`() {
+    fun `priority timed events still respect the cap`() {
+        val soon = timed(1, "2024-11-21T09:30:00Z")
+        val laterNear = timed(2, "2024-11-21T14:00:00Z")
+
+        assertEquals(
+            listOf(1L),
+            upcomingEvents(listOf(soon, laterNear), now, until, zone, max = 1).map { it.id },
+        )
+    }
+
+    @Test
+    fun `timed event later than six hours keeps the all-day lead`() {
         val allDayToday = allDay(1, "2024-11-21")
-        val later = timed(2, "2024-11-21T10:00:00Z")
+        val later = timed(2, "2024-11-21T16:00:00Z")
 
         val visible = upcomingEvents(listOf(allDayToday, later), now, until, zone, max = 2)
 
@@ -122,10 +140,10 @@ class CalendarEventTest {
     }
 
     @Test
-    fun `running timed event is imminent`() {
+    fun `running timed event is a priority event`() {
         val running = timed(1, "2024-11-21T08:30:00Z", minutes = 60)
-        val later = timed(2, "2024-11-21T12:00:00Z")
+        val later = timed(2, "2024-11-21T16:00:00Z")
 
-        assertEquals(1L, imminentTimedEvent(listOf(later, running), now)?.id)
+        assertEquals(listOf(1L), priorityTimedEvents(listOf(later, running), now).map { it.id })
     }
 }

@@ -78,7 +78,6 @@ import app.atrium.core.model.allDayStart
 import app.atrium.core.model.clockSuffixPattern
 import app.atrium.core.model.clockTimePattern
 import app.atrium.core.model.formatTemperature
-import app.atrium.core.model.imminentTimedEvent
 import app.atrium.core.model.resolvesTo24Hour
 import app.atrium.core.model.upcomingEvents
 import com.composables.icons.lucide.R as LucideR
@@ -673,38 +672,35 @@ fun CalendarOverlay(
         )
     }
 
-    val lockedId = imminentTimedEvent(upcoming, instant)?.id
     var selectedId by remember { mutableStateOf(rows.first().id) }
-    val activeId = lockedId ?: selectedId
-    val selectedIndex = rows.indexOfFirst { it.id == activeId }.takeIf { it >= 0 } ?: 0
+    val selectedIndex = rows.indexOfFirst { it.id == selectedId }.takeIf { it >= 0 } ?: 0
     val rowIds = rows.map { it.id }
-    LaunchedEffect(rowIds, lockedId) {
-        if (lockedId == null && selectedId !in rowIds) selectedId = rowIds.first()
+    LaunchedEffect(rowIds) {
+        if (selectedId !in rowIds) selectedId = rowIds.first()
     }
-    LaunchedEffect(rowIds, lockedId, activeId) {
-        if (lockedId != null || rows.size <= 1) return@LaunchedEffect
+    LaunchedEffect(rowIds, selectedId) {
+        if (rows.size <= 1) return@LaunchedEffect
         delay(CALENDAR_ROTATE_MS)
-        val current = rows.indexOfFirst { it.id == activeId }
+        val current = rows.indexOfFirst { it.id == selectedId }
         if (current >= 0) {
             selectedId = rows[(current + 1) % rows.size].id
         }
     }
-    val canCycle = lockedId == null && rows.size > 1
 
     CalendarCardStack(
         current = rows[selectedIndex],
         position = selectedIndex,
         totalCount = rows.size,
-        canPrevious = canCycle,
-        canNext = canCycle,
+        canPrevious = rows.size > 1,
+        canNext = rows.size > 1,
         size = size,
         onNext = {
-            if (canCycle) {
+            if (rows.size > 1) {
                 selectedId = rows[(selectedIndex + 1) % rows.size].id
             }
         },
         onPrevious = {
-            if (canCycle) {
+            if (rows.size > 1) {
                 selectedId = rows[(selectedIndex - 1 + rows.size) % rows.size].id
             }
         },
