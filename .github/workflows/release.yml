@@ -185,10 +185,15 @@ jobs:
 
       # Release-APK (signiert mit CI-Key, siehe app/build.gradle.kts) + Unit-Tests. Der zweite
       # Lauf fängt nur Infrastruktur-Aussetzer (Netzwerk, abgestürzter Test-Worker).
+      # R8, Lint und Tests laufen parallel; 6 GB Heap und 2 Worker verhindern OOM,
+      # timeout verhindert einen nach OOM hängenden Gradle-Prozess.
       - name: Build and test
         run: |
           for attempt in 1 2; do
-            ./gradlew :app:assembleRelease testDebugUnitTest --no-daemon \
+            timeout 30m ./gradlew :app:assembleRelease testDebugUnitTest --no-daemon \
+              --max-workers=2 \
+              "-Dorg.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g" \
+              "-Pkotlin.daemon.jvmargs=-Xmx2g" \
               -PversionName="$VERSION" \
               -PversionCode="$VERSION_CODE" && exit 0
             echo "::warning::Gradle run failed (attempt $attempt), retrying once"
