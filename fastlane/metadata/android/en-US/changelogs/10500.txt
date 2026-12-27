@@ -1,0 +1,4 @@
+New: player: Rotate calendar cards hourly and pin imminent events
+Fixed: player: Widen calendar focus window to six hours
+Fixed: gradle: Remove 4g heap override
+Maintenance: release: Give release build more heap and a timeout
