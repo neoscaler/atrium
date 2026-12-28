@@ -1,0 +1,2 @@
+New: player: Dismiss calendar stack with right swipe
+Fixed: player: Keep all-day calendar rows in stack
