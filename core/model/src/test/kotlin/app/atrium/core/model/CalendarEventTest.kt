@@ -101,7 +101,7 @@ class CalendarEventTest {
     }
 
     @Test
-    fun `timed events within six hours replace all-day and later rows`() {
+    fun `timed events within six hours lead, all-day and later rows stay visible`() {
         val allDayToday = allDay(1, "2024-11-21")
         val soon = timed(2, "2024-11-21T09:30:00Z")
         val laterNear = timed(3, "2024-11-21T14:00:00Z")
@@ -115,7 +115,7 @@ class CalendarEventTest {
             max = 5,
         )
 
-        assertEquals(listOf(2L, 3L), visible.map { it.id })
+        assertEquals(listOf(2L, 3L, 1L, 4L), visible.map { it.id })
     }
 
     @Test

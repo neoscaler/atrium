@@ -167,8 +167,9 @@ feature/dream   DreamsService host (same player as app mode)
   1..5) from the next 24 hours sit behind it as stylized stacked cards peeking above, and a vertical
   swipe moves through the stack in a wrap-around cycle, so all selected cards stay stacked
   behind the open one. The stack auto-advances once per hour. Running timed events or ones
-  starting within 6 hours replace all-day and later rows on the card, and only those rotate
-  among themselves until they end. Multi-day all-day events show their remaining end day
+  starting within 6 hours lead the stack and are the only rows that rotate automatically
+  until they end; all-day and later rows stay in the stack and remain swipeable. Multi-day
+  all-day events show their remaining end day
   ("Until Thu") or a future range instead of a past start day. On Compact it drops below the
   top badge row to avoid overlap.
 - UI: Material 3 Expressive. One `TopAppBar` (back + logo + title) on every width, no navigation rail —

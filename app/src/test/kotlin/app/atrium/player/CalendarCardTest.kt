@@ -183,21 +183,33 @@ class CalendarCardTest {
         }
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Soon").assertExists()
-        composeRule.onNodeWithText("Holiday").assertDoesNotExist()
-        composeRule.onNodeWithText("Later").assertDoesNotExist()
-        composeRule.onNodeWithText("1 / 2").assertExists()
+        composeRule.onNodeWithText("1 / 4").assertExists()
 
         composeRule.mainClock.advanceTimeBy(60 * 60 * 1000L)
         composeRule.mainClock.advanceTimeBy(500)
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Later near").assertExists()
-        composeRule.onNodeWithText("2 / 2").assertExists()
+        composeRule.onNodeWithText("2 / 4").assertExists()
 
         composeRule.mainClock.advanceTimeBy(60 * 60 * 1000L)
         composeRule.mainClock.advanceTimeBy(500)
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Soon").assertExists()
-        composeRule.onNodeWithText("1 / 2").assertExists()
+        composeRule.onNodeWithText("1 / 4").assertExists()
+
+        composeRule.onNodeWithText("Soon").performTouchInput {
+            swipe(start = center, end = Offset(center.x, center.y - 300f), durationMillis = 200)
+        }
+        composeRule.mainClock.advanceTimeBy(500)
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Later near").assertExists()
+        composeRule.onNodeWithText("Later near").performTouchInput {
+            swipe(start = center, end = Offset(center.x, center.y - 300f), durationMillis = 200)
+        }
+        composeRule.mainClock.advanceTimeBy(500)
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Holiday").assertExists()
+        composeRule.onNodeWithText("3 / 4").assertExists()
     }
 
     @Test

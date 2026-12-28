@@ -78,6 +78,7 @@ import app.atrium.core.model.allDayStart
 import app.atrium.core.model.clockSuffixPattern
 import app.atrium.core.model.clockTimePattern
 import app.atrium.core.model.formatTemperature
+import app.atrium.core.model.priorityTimedEvents
 import app.atrium.core.model.resolvesTo24Hour
 import app.atrium.core.model.upcomingEvents
 import com.composables.icons.lucide.R as LucideR
@@ -675,15 +676,21 @@ fun CalendarOverlay(
     var selectedId by remember { mutableStateOf(rows.first().id) }
     val selectedIndex = rows.indexOfFirst { it.id == selectedId }.takeIf { it >= 0 } ?: 0
     val rowIds = rows.map { it.id }
+    val priorityIds = priorityTimedEvents(upcoming, instant).mapTo(HashSet()) { it.id }
+    val rotatingIds = if (priorityIds.isEmpty()) {
+        rowIds
+    } else {
+        rowIds.filter { it in priorityIds }
+    }
     LaunchedEffect(rowIds) {
         if (selectedId !in rowIds) selectedId = rowIds.first()
     }
     LaunchedEffect(rowIds, selectedId) {
-        if (rows.size <= 1) return@LaunchedEffect
+        if (rotatingIds.size <= 1) return@LaunchedEffect
         delay(CALENDAR_ROTATE_MS)
-        val current = rows.indexOfFirst { it.id == selectedId }
+        val current = rotatingIds.indexOf(selectedId)
         if (current >= 0) {
-            selectedId = rows[(current + 1) % rows.size].id
+            selectedId = rotatingIds[(current + 1) % rotatingIds.size]
         }
     }
 

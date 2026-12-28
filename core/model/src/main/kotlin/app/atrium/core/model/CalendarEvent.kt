@@ -45,9 +45,9 @@ fun priorityTimedEvents(events: List<CalendarEvent>, now: Instant): List<Calenda
 }
 
 /**
- * Auswahl für die Karte: laufende und kommende Einträge bis [until], ganztägige vor
- * den Terminen des Tages, danach nach Beginn. Gibt es Termine mit Uhrzeit innerhalb
- * von [CALENDAR_PRIORITY_WINDOW_HOURS], bleiben nur diese übrig. Höchstens [max] Zeilen.
+ * Auswahl für die Karte: laufende und kommende Einträge bis [until]. Gibt es Termine
+ * mit Uhrzeit innerhalb von [CALENDAR_PRIORITY_WINDOW_HOURS], führen diese die Liste
+ * an; ganztägige und spätere Termine bleiben dahinter sichtbar. Höchstens [max] Zeilen.
  */
 fun upcomingEvents(
     events: List<CalendarEvent>,
@@ -72,5 +72,7 @@ fun upcomingEvents(
         .sortedWith(compareBy({ !it.allDay }, { it.start }))
         .distinctBy { it.id }
     val priority = priorityTimedEvents(visible, now)
-    return (if (priority.isNotEmpty()) priority else visible).take(max)
+    if (priority.isEmpty()) return visible.take(max)
+    val priorityIds = priority.mapTo(HashSet()) { it.id }
+    return (priority + visible.filterNot { it.id in priorityIds }).take(max)
 }
