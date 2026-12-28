@@ -69,6 +69,8 @@ class PlayerViewModel @Inject constructor(
         val weather: WeatherNow? = null,
         /** Termine im Anzeigefenster; die Karte wählt daraus mit der aktuellen Uhrzeit. */
         val events: List<CalendarEvent> = emptyList(),
+        /** Kalenderstapel nach rechts weggeschwipst; kommt nach [CALENDAR_HIDE_MS] zurück. */
+        val calendarHidden: Boolean = false,
         val windowLandscape: Boolean = false,
         /** Album slideshow is active; [albumBrowserOpen] shows the album grid instead. */
         val album: Album? = null,
@@ -94,6 +96,7 @@ class PlayerViewModel @Inject constructor(
     private var feedExhausted = false
     private var lastWeatherLoad = 0L
     private var lastCalendarLoad = 0L
+    private var calendarHideJob: Job? = null
     /** Kalenderauswahl der letzten Abfrage; ein Wechsel lädt sofort neu. */
     private var calendarKey = ""
     /** Main slideshow parked while an album plays; restoring it keeps the exact position. */
@@ -112,6 +115,7 @@ class PlayerViewModel @Inject constructor(
         const val WEATHER_REFRESH_MS = 10 * 60 * 1000L
         const val CALENDAR_REFRESH_MS = 15 * 60 * 1000L
         const val CALENDAR_WINDOW_HOURS = 24L
+        const val CALENDAR_HIDE_MS = 2 * 60 * 60 * 1000L
         const val ERROR_RETRY_MS = 30_000L
         /** Next page is requested this many slides before the end of the list. */
         const val APPEND_THRESHOLD = 20
@@ -372,6 +376,15 @@ class PlayerViewModel @Inject constructor(
     }
 
     fun hideControls() = _state.update { it.copy(showControls = false) }
+
+    fun dismissCalendar() {
+        _state.update { it.copy(calendarHidden = true) }
+        calendarHideJob?.cancel()
+        calendarHideJob = viewModelScope.launch {
+            delay(CALENDAR_HIDE_MS)
+            _state.update { it.copy(calendarHidden = false) }
+        }
+    }
 
     fun onVideoEnded(assetId: String) = advanceIfCurrent(assetId)
 

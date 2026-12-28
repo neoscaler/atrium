@@ -361,7 +361,8 @@ fun PlayerScreen(
         val details = state.settings.showExif || state.settings.showPeople ||
             state.settings.showCamera || state.settings.showDescription
         // Terminkarte nur auf einem ganzen Bild: in einer Paar-Zelle fehlt die Höhe.
-        val calendarVisible = state.settings.showCalendar && !duo && state.events.isNotEmpty()
+        val calendarVisible = state.settings.showCalendar && !duo && state.events.isNotEmpty() &&
+            !state.calendarHidden
         val showBottomBar = state.settings.showClock ||
             (state.settings.showWeather && weather != null) ||
             (details && current != null) ||
@@ -449,6 +450,7 @@ fun PlayerScreen(
                 maxEvents = state.settings.calendarMaxEvents,
                 hideTitles = state.settings.calendarHideTitles,
                 clockFormat = state.settings.clockFormat,
+                onDismiss = viewModel::dismissCalendar,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .windowInsetsPadding(

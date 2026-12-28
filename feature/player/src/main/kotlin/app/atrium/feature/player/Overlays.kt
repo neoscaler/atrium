@@ -599,6 +599,7 @@ fun CalendarOverlay(
     maxEvents: Int,
     hideTitles: Boolean,
     clockFormat: ClockFormat = ClockFormat.AUTO,
+    onDismiss: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val clock: () -> LocalDateTime = LocalClock.current
@@ -711,6 +712,7 @@ fun CalendarOverlay(
                 selectedId = rows[(selectedIndex - 1 + rows.size) % rows.size].id
             }
         },
+        onDismiss = onDismiss,
         modifier = modifier,
     )
 }
@@ -730,6 +732,8 @@ private val CALENDAR_SWIPE_VELOCITY_THRESHOLD = 420.dp
 private val CALENDAR_SWIPE_OUT = 140.dp
 private val CALENDAR_DRAG_VISUAL = 24.dp
 private val CALENDAR_PEEK_HINT = 4.dp
+private val CALENDAR_DISMISS_MARGIN = 96.dp
+private const val CALENDAR_DISMISS_ANIM_MS = 180
 
 @Composable
 private fun CalendarCardStack(
@@ -741,6 +745,7 @@ private fun CalendarCardStack(
     size: OverlaySize,
     onNext: () -> Unit,
     onPrevious: () -> Unit,
+    onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
@@ -761,7 +766,8 @@ private fun CalendarCardStack(
         OverlaySize.Large -> 10.dp
     }
     val behindCount = if (totalCount > 1) totalCount - 1 else 0
-    val swipeEnabled = canPrevious || canNext
+    var dismissing by remember { mutableStateOf(false) }
+    val swipeEnabled = (canPrevious || canNext) && !dismissing
     val stackPeek by animateDpAsState(
         targetValue = peek * behindCount,
         label = "calendarStackPeek",
@@ -772,7 +778,9 @@ private fun CalendarCardStack(
     val peekPx = with(density) { peek.toPx() }
     val visualLimitPx = with(density) { CALENDAR_DRAG_VISUAL.toPx() }
     val hintPx = with(density) { CALENDAR_PEEK_HINT.toPx() }
+    val dismissDistancePx = with(density) { (cardWidth + CALENDAR_DISMISS_MARGIN).toPx() }
     var dragOffset by remember { mutableFloatStateOf(0f) }
+    var dismissOffset by remember { mutableFloatStateOf(0f) }
     var cardHeightPx by remember { mutableIntStateOf(0) }
     var hasSwiped by remember { mutableStateOf(false) }
     var swipeDirection by remember { mutableIntStateOf(1) }
@@ -793,6 +801,11 @@ private fun CalendarCardStack(
 
     val dragState = rememberDraggableState { delta ->
         dragOffset = (dragOffset + delta).coerceIn(-swipeOutPx, swipeOutPx)
+    }
+    val dismissDragState = rememberDraggableState { delta ->
+        if (!dismissing) {
+            dismissOffset = (dismissOffset + delta).coerceAtLeast(0f)
+        }
     }
     val dragFraction = (dragOffset / swipeOutPx).coerceIn(-1f, 1f)
     val visualOffset = dragFraction * visualLimitPx
@@ -822,7 +835,33 @@ private fun CalendarCardStack(
         }
     }
 
-    Box(modifier = modifier.width(cardWidth)) {
+    Box(
+        modifier = modifier
+            .width(cardWidth)
+            .graphicsLayer { translationX = dismissOffset }
+            .draggable(
+                state = dismissDragState,
+                orientation = Orientation.Horizontal,
+                enabled = !dismissing,
+                onDragStopped = { velocity ->
+                    if (dismissOffset > thresholdPx || velocity > velocityThresholdPx) {
+                        dismissing = true
+                        animate(
+                            initialValue = dismissOffset,
+                            targetValue = dismissDistancePx,
+                            animationSpec = tween(CALENDAR_DISMISS_ANIM_MS),
+                        ) { value, _ -> dismissOffset = value }
+                        onDismiss()
+                    } else {
+                        animate(
+                            initialValue = dismissOffset,
+                            targetValue = 0f,
+                            animationSpec = settleSpec,
+                        ) { value, _ -> dismissOffset = value }
+                    }
+                },
+            ),
+    ) {
         for (depth in behindCount downTo 1) {
             val inset = layerInset * depth
             Surface(

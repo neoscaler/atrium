@@ -21,6 +21,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -210,6 +211,37 @@ class CalendarCardTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Holiday").assertExists()
         composeRule.onNodeWithText("3 / 4").assertExists()
+    }
+
+    @Test
+    fun `swiping the stack right dismisses it`() {
+        var dismissed = false
+        composeRule.setContent {
+            CompositionLocalProvider(LocalClock provides { LocalDateTime.of(2024, 11, 21, 9, 41) }) {
+                AtriumTheme(darkTheme = true) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopEnd) {
+                        CalendarOverlay(
+                            events = listOf(
+                                event(1, "First event", LocalDateTime.of(2024, 11, 21, 10, 0)),
+                            ),
+                            size = OverlaySize.Regular,
+                            maxEvents = 3,
+                            hideTitles = false,
+                            onDismiss = { dismissed = true },
+                        )
+                    }
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("First event").assertExists()
+
+        composeRule.onNodeWithText("First event").performTouchInput {
+            swipe(start = center, end = Offset(center.x + 300f, center.y), durationMillis = 150)
+        }
+        composeRule.mainClock.advanceTimeBy(500)
+        composeRule.waitForIdle()
+        assertTrue(dismissed)
     }
 
     @Test
