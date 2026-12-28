@@ -14,7 +14,7 @@
       }
     },
     "address": "https://neoscaler.github.io/atrium/repo",
-    "timestamp": 1798396757000,
+    "timestamp": 1798447018000,
     "categories": {
       "Internet": {
         "name": {
@@ -31,7 +31,7 @@
           "Internet"
         ],
         "issueTracker": "https://github.com/neoscaler/atrium/issues",
-        "lastUpdated": 1798396754000,
+        "lastUpdated": 1798447015000,
         "license": "MIT",
         "sourceCode": "https://github.com/neoscaler/atrium",
         "webSite": "https://github.com/neoscaler/atrium",
@@ -48,6 +48,57 @@
         "preferredSigner": "cca35ce9afcd150bd17dc9925b260d8c761bc81fc22959a71b515ab57c723ac3"
       },
       "versions": {
+        "f313f31d7e8863e14ddd639911e96e61f7053521942558582bf79fd6d6980349": {
+          "added": 1798447015000,
+          "file": {
+            "name": "/atrium-1.6.0.apk",
+            "sha256": "f313f31d7e8863e14ddd639911e96e61f7053521942558582bf79fd6d6980349",
+            "size": 6795710
+          },
+          "manifest": {
+            "nativecode": [
+              "arm64-v8a",
+              "armeabi-v7a"
+            ],
+            "versionName": "1.6.0",
+            "versionCode": 10600,
+            "usesSdk": {
+              "minSdkVersion": 28,
+              "targetSdkVersion": 36
+            },
+            "signer": {
+              "sha256": [
+                "cca35ce9afcd150bd17dc9925b260d8c761bc81fc22959a71b515ab57c723ac3"
+              ]
+            },
+            "usesPermission": [
+              {
+                "name": "android.permission.INTERNET"
+              },
+              {
+                "name": "android.permission.ACCESS_NETWORK_STATE"
+              },
+              {
+                "name": "android.permission.CAMERA"
+              },
+              {
+                "name": "android.permission.READ_CALENDAR"
+              },
+              {
+                "name": "android.permission.ACCESS_FINE_LOCATION"
+              },
+              {
+                "name": "android.permission.ACCESS_COARSE_LOCATION"
+              },
+              {
+                "name": "android.permission.WAKE_LOCK"
+              },
+              {
+                "name": "io.github.neoscaler.atrium.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+              }
+            ]
+          }
+        },
         "06c6f16ea77fa2d2273b829e22222f5d1627af9315d488afdae7e9385aee285f": {
           "added": 1798396754000,
           "file": {
@@ -113,57 +164,6 @@
             ],
             "versionName": "1.4.0",
             "versionCode": 10400,
-            "usesSdk": {
-              "minSdkVersion": 28,
-              "targetSdkVersion": 36
-            },
-            "signer": {
-              "sha256": [
-                "cca35ce9afcd150bd17dc9925b260d8c761bc81fc22959a71b515ab57c723ac3"
-              ]
-            },
-            "usesPermission": [
-              {
-                "name": "android.permission.INTERNET"
-              },
-              {
-                "name": "android.permission.ACCESS_NETWORK_STATE"
-              },
-              {
-                "name": "android.permission.CAMERA"
-              },
-              {
-                "name": "android.permission.READ_CALENDAR"
-              },
-              {
-                "name": "android.permission.ACCESS_FINE_LOCATION"
-              },
-              {
-                "name": "android.permission.ACCESS_COARSE_LOCATION"
-              },
-              {
-                "name": "android.permission.WAKE_LOCK"
-              },
-              {
-                "name": "io.github.neoscaler.atrium.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
-              }
-            ]
-          }
-        },
-        "727a36a2ac19a6e5024f678d9c883a481f3d2d1060043a0a8ec50f812d4fd1e7": {
-          "added": 1797507082000,
-          "file": {
-            "name": "/atrium-1.3.0.apk",
-            "sha256": "727a36a2ac19a6e5024f678d9c883a481f3d2d1060043a0a8ec50f812d4fd1e7",
-            "size": 6812094
-          },
-          "manifest": {
-            "nativecode": [
-              "arm64-v8a",
-              "armeabi-v7a"
-            ],
-            "versionName": "1.3.0",
-            "versionCode": 10300,
             "usesSdk": {
               "minSdkVersion": 28,
               "targetSdkVersion": 36

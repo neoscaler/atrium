@@ -14,7 +14,7 @@
       }
     },
     "address": "https://neoscaler.github.io/atrium/repo",
-    "timestamp": 1796593948000,
+    "timestamp": 1798447018000,
     "categories": {
       "Internet": {
         "name": {
@@ -31,7 +31,7 @@
           "Internet"
         ],
         "issueTracker": "https://github.com/neoscaler/atrium/issues",
-        "lastUpdated": 1796593944000,
+        "lastUpdated": 1798447015000,
         "license": "MIT",
         "sourceCode": "https://github.com/neoscaler/atrium",
         "webSite": "https://github.com/neoscaler/atrium",
@@ -48,20 +48,20 @@
         "preferredSigner": "cca35ce9afcd150bd17dc9925b260d8c761bc81fc22959a71b515ab57c723ac3"
       },
       "versions": {
-        "41ae7783604ac429f86580885f03f458cf1baf432fa9a4980c86a53ce0dfee9d": {
-          "added": 1796593944000,
+        "f313f31d7e8863e14ddd639911e96e61f7053521942558582bf79fd6d6980349": {
+          "added": 1798447015000,
           "file": {
-            "name": "/atrium-0.21.0.apk",
-            "sha256": "41ae7783604ac429f86580885f03f458cf1baf432fa9a4980c86a53ce0dfee9d",
-            "size": 6749458
+            "name": "/atrium-1.6.0.apk",
+            "sha256": "f313f31d7e8863e14ddd639911e96e61f7053521942558582bf79fd6d6980349",
+            "size": 6795710
           },
           "manifest": {
             "nativecode": [
               "arm64-v8a",
               "armeabi-v7a"
             ],
-            "versionName": "0.21.0",
-            "versionCode": 2100,
+            "versionName": "1.6.0",
+            "versionCode": 10600,
             "usesSdk": {
               "minSdkVersion": 28,
               "targetSdkVersion": 36
@@ -80,6 +80,9 @@
               },
               {
                 "name": "android.permission.CAMERA"
+              },
+              {
+                "name": "android.permission.READ_CALENDAR"
               },
               {
                 "name": "android.permission.ACCESS_FINE_LOCATION"
@@ -96,20 +99,20 @@
             ]
           }
         },
-        "07d4f75f6ad8de91b519929f0cf5535cab14880cdc0918c7da339e84afccfdd3": {
-          "added": 1796584658000,
+        "06c6f16ea77fa2d2273b829e22222f5d1627af9315d488afdae7e9385aee285f": {
+          "added": 1798396754000,
           "file": {
-            "name": "/atrium-0.20.1.apk",
-            "sha256": "07d4f75f6ad8de91b519929f0cf5535cab14880cdc0918c7da339e84afccfdd3",
-            "size": 6749458
+            "name": "/atrium-1.5.0.apk",
+            "sha256": "06c6f16ea77fa2d2273b829e22222f5d1627af9315d488afdae7e9385aee285f",
+            "size": 6795710
           },
           "manifest": {
             "nativecode": [
               "arm64-v8a",
               "armeabi-v7a"
             ],
-            "versionName": "0.20.1",
-            "versionCode": 2001,
+            "versionName": "1.5.0",
+            "versionCode": 10500,
             "usesSdk": {
               "minSdkVersion": 28,
               "targetSdkVersion": 36
@@ -128,6 +131,9 @@
               },
               {
                 "name": "android.permission.CAMERA"
+              },
+              {
+                "name": "android.permission.READ_CALENDAR"
               },
               {
                 "name": "android.permission.ACCESS_FINE_LOCATION"
@@ -144,20 +150,20 @@
             ]
           }
         },
-        "2a3d00620763bce9e578b3ea8f18f4fee25644a0d6bd4b3f291b47e58a73d57a": {
-          "added": 1796576992000,
+        "12120c5269765ea2d6548e411f120c0c8ff4108bbbd9e9601eba465ee722fec3": {
+          "added": 1797705433000,
           "file": {
-            "name": "/atrium-0.19.0.apk",
-            "sha256": "2a3d00620763bce9e578b3ea8f18f4fee25644a0d6bd4b3f291b47e58a73d57a",
-            "size": 6697570
+            "name": "/atrium-1.4.0.apk",
+            "sha256": "12120c5269765ea2d6548e411f120c0c8ff4108bbbd9e9601eba465ee722fec3",
+            "size": 6795710
           },
           "manifest": {
             "nativecode": [
               "arm64-v8a",
               "armeabi-v7a"
             ],
-            "versionName": "0.19.0",
-            "versionCode": 1900,
+            "versionName": "1.4.0",
+            "versionCode": 10400,
             "usesSdk": {
               "minSdkVersion": 28,
               "targetSdkVersion": 36
@@ -176,6 +182,9 @@
               },
               {
                 "name": "android.permission.CAMERA"
+              },
+              {
+                "name": "android.permission.READ_CALENDAR"
               },
               {
                 "name": "android.permission.ACCESS_FINE_LOCATION"
